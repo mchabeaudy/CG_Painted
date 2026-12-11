@@ -1,6 +1,6 @@
 package com.codingame.game.map.block.blocks;
 
-import com.codingame.game.map.Point;
+import com.codingame.game.model.Point;
 import com.codingame.game.map.block.Block;
 import java.util.ArrayList;
 import java.util.List;

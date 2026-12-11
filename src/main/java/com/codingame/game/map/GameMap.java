@@ -1,12 +1,7 @@
 package com.codingame.game.map;
 
-import static com.codingame.game.Constants.MAP_HEIGHT_LEVEL1;
-import static com.codingame.game.Constants.MAP_HEIGHT_LEVEL234;
-import static com.codingame.game.Constants.MAP_WIDTH_LEVEL1;
-import static com.codingame.game.Constants.MAP_WIDTH_LEVEL234;
-import static com.codingame.game.map.MapElement.NEUTRAL;
-import static com.codingame.game.map.MapElement.WALL;
-import static java.util.stream.IntStream.range;
+import static com.codingame.game.model.Cell.NEUTRAL;
+import static com.codingame.game.model.Cell.WALL;
 
 import com.codingame.game.map.block.Block;
 import com.codingame.game.map.block.blocks.Block01;
@@ -18,96 +13,122 @@ import com.codingame.game.map.block.blocks.Block21;
 import com.codingame.game.map.block.blocks.Block22;
 import com.codingame.game.map.block.blocks.Corner;
 import com.codingame.game.map.block.blocks.StartBlock;
+import com.codingame.game.model.Box;
+import com.codingame.game.model.Cell;
+import com.codingame.game.model.Direction;
+import com.codingame.game.model.Point;
+import com.codingame.game.model.Teleport;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Deque;
 import java.util.List;
 import java.util.Random;
-import lombok.Getter;
 
-@Getter
+/**
+ * Random map generator.
+ *
+ * <p>The board is assembled from hand made wall blocks. The left half is mirrored on the right
+ * half so both teams always get the exact same map. Squares that no robot can ever reach are
+ * turned into walls so that the score only counts squares that can actually be painted.
+ */
 public class GameMap {
 
-
+    private final int width;
+    private final int height;
+    private final Cell[][] cells;
     private final List<Teleport> teleports = new ArrayList<>();
     private final List<Box> boxes = new ArrayList<>();
-    private MapElement[][] elements;
-    private int width;
-    private int height;
+    private int attempts;
 
-    public GameMap(Random random, int gameLevel) {
-        initDimensions(gameLevel);
-        initMap(gameLevel, random);
-    }
-
-    private void initMap(int gameLevel, Random random) {
-        switch (gameLevel) {
-
-            case 1:
-                buildLevel1();
-                break;
-            case 2:
-                buildMap(random, false);
-                break;
-            case 3:
-            case 4:
-                buildMap(random, true);
-                break;
-            default:
-                throw new IllegalArgumentException(
-                        "Level " + gameLevel + " has not been implemented");
+    /**
+     * @param walls           generate random walls
+     * @param specialElements teleports (75% of the maps) and boxes (75% of those) may be generated
+     * @param spawns          robots starting squares, used to remove unreachable areas
+     */
+    public GameMap(Random random, int width, int height, boolean walls, boolean specialElements,
+            Collection<Point> spawns) {
+        this.width = width;
+        this.height = height;
+        this.cells = new Cell[height][width];
+        clear();
+        if (walls) {
+            // Random blocks sometimes close a whole area of the board (teleports included). Such maps
+            // are drawn again: the random generator keeps going so the result is still deterministic.
+            for (attempts = 1; ; attempts++) {
+                int attempt = attempts;
+                buildWalls(random, specialElements);
+                boolean[][] reachable = reachableSquares(spawns);
+                if (isAcceptable(reachable)) {
+                    fillUnreachableSquares(reachable);
+                    break;
+                }
+                if (attempt == MAX_ATTEMPTS) {
+                    // never observed in practice: keep the map but drop elements that cannot be used
+                    teleports.removeIf(t -> !isReachable(reachable, t.getPosition()));
+                    boxes.removeIf(b -> !isReachable(reachable, b.getPosition()));
+                    fillUnreachableSquares(reachable);
+                    break;
+                }
+                clear();
+            }
         }
     }
 
-    private void initDimensions(int gameLevel) {
-        switch (gameLevel) {
-            case 1:
-                width = MAP_WIDTH_LEVEL1;
-                height = MAP_HEIGHT_LEVEL1;
-                break;
-            case 2:
-            case 3:
-            case 4:
-                width = MAP_WIDTH_LEVEL234;
-                height = MAP_HEIGHT_LEVEL234;
-                break;
-            default:
-                throw new IllegalArgumentException(
-                        "Level " + gameLevel + " has not been implemented");
+    /** Small pockets are turned into walls, bigger closed areas cause a new map to be drawn. */
+    static final int MAX_UNREACHABLE_SQUARES = 6;
+    private static final int MAX_ATTEMPTS = 100;
+
+    private void clear() {
+        for (Cell[] row : cells) {
+            Arrays.fill(row, NEUTRAL);
         }
-        elements = new MapElement[height][width];
+        teleports.clear();
+        boxes.clear();
     }
 
-    private void buildLevel1() {
-        range(0, height).forEach(y -> range(0, width).forEach(x -> elements[y][x] = NEUTRAL));
+    private boolean isAcceptable(boolean[][] reachable) {
+        int unreachable = 0;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if (!reachable[y][x] && cells[y][x] != WALL) {
+                    unreachable++;
+                }
+            }
+        }
+        boolean elementsReachable = teleports.stream().allMatch(t -> isReachable(reachable, t.getPosition()))
+                && boxes.stream().allMatch(b -> isReachable(reachable, b.getPosition()));
+        return elementsReachable && unreachable <= MAX_UNREACHABLE_SQUARES;
     }
 
-    public void buildMap(Random random, boolean withElements) {
-        boolean addElements = withElements && random.nextInt(4) < 3;
+    private static boolean isReachable(boolean[][] reachable, Point p) {
+        return reachable[p.getY()][p.getX()];
+    }
+
+    private void buildWalls(Random random, boolean specialElements) {
+        boolean addElements = specialElements && random.nextInt(4) < 3;
         if (addElements) {
             boolean crossTp = random.nextBoolean();
-            Teleport tp1a = new Teleport(1, 1, 1);
-            Teleport tp2a = new Teleport(1, height - 2, 2);
+            Teleport tp1a = new Teleport(Point.of(1, 1), 1);
+            Teleport tp2a = new Teleport(Point.of(1, height - 2), 2);
+            Teleport tp1b = new Teleport(crossTp ? Point.of(width - 2, height - 2) : Point.of(width - 2, 1), 1);
+            Teleport tp2b = new Teleport(crossTp ? Point.of(width - 2, 1) : Point.of(width - 2, height - 2), 2);
+            Teleport.link(tp1a, tp1b);
+            Teleport.link(tp2a, tp2b);
             teleports.add(tp1a);
             teleports.add(tp2a);
-            Teleport tp1b = crossTp ? new Teleport(width - 2, height - 2, 1) : new Teleport(width - 2, 1, 1);
-            Teleport tp2b = crossTp ? new Teleport(width - 2, 1, 2) : new Teleport(width - 2, height - 2, 2);
             teleports.add(tp1b);
             teleports.add(tp2b);
-            tp1a.setPaired(tp1b);
-            tp1b.setPaired(tp1a);
-            tp2a.setPaired(tp2b);
-            tp2b.setPaired(tp2a);
-            boolean withBoxes = random.nextInt(4) < 3;
-            if (withBoxes) {
-                boxes.add(new Box(2, 2));
-                boxes.add(new Box(2, height - 3));
-                boxes.add(new Box(width - 3, height - 3));
-                boxes.add(new Box(width - 3, 2));
+            if (random.nextInt(4) < 3) {
+                boxes.add(new Box(1, Point.of(2, 2)));
+                boxes.add(new Box(2, Point.of(2, height - 3)));
+                boxes.add(new Box(3, Point.of(width - 3, height - 3)));
+                boxes.add(new Box(4, Point.of(width - 3, 2)));
             }
         }
 
-        range(0, height).forEach(y -> range(0, width).forEach(x -> elements[y][x] = NEUTRAL));
-
-        // up left
+        // up left quarter
         Block block00 = Corner.of(addElements, random, 0, 0);
         Block block01 = Block01.of(addElements, random, 0, 4);
         Block block02 = StartBlock.of(random, 0, 7);
@@ -118,18 +139,8 @@ public class GameMap {
         Block block21 = Block21.of(random, 8, 4);
         Block block22 = Block22.of(random, 8, 8);
 
-        // up right
-        Block block30 = block20.verticalFlip(width);
-        Block block40 = block10.verticalFlip(width);
-        Block block50 = block00.verticalFlip(width);
-        Block block31 = block21.verticalFlip(width);
-        Block block41 = block11.verticalFlip(width);
-        Block block51 = block01.verticalFlip(width);
-        Block block32 = block22.verticalFlip(width);
-        Block block42 = block12.verticalFlip(width);
-        Block block52 = block02.verticalFlip(width);
-
-        // down left
+        // down left quarter: the corner is mirrored (teleports and boxes are symmetrical), the rest
+        // is drawn again so the top and bottom of the map differ
         Block block03 = Block01.of(addElements, random, 0, 4).horizontalFlip(height);
         Block block04 = block00.horizontalFlip(height);
         Block block13 = Block11.of(random, 4, 3).horizontalFlip(height);
@@ -137,49 +148,83 @@ public class GameMap {
         Block block23 = Block21.of(random, 8, 4).horizontalFlip(height);
         Block block24 = Block20.of(random, 8, 0).horizontalFlip(height);
 
-        // down right
-        Block block33 = block23.verticalFlip(width);
-        Block block43 = block13.verticalFlip(width);
-        Block block53 = block03.verticalFlip(width);
-        Block block34 = block24.verticalFlip(width);
-        Block block44 = block14.verticalFlip(width);
-        Block block54 = block04.verticalFlip(width);
+        List<Block> leftBlocks = Arrays.asList(block00, block01, block02, block10, block11, block12, block20,
+                block21, block22, block03, block04, block13, block14, block23, block24);
 
-        List<Block> blocks = new ArrayList<>();
-        blocks.add(block00);
-        blocks.add(block10);
-        blocks.add(block20);
-        blocks.add(block30);
-        blocks.add(block40);
-        blocks.add(block50);
-        blocks.add(block01);
-        blocks.add(block11);
-        blocks.add(block21);
-        blocks.add(block31);
-        blocks.add(block41);
-        blocks.add(block51);
-        blocks.add(block02);
-        blocks.add(block12);
-        blocks.add(block22);
-        blocks.add(block32);
-        blocks.add(block42);
-        blocks.add(block52);
-        blocks.add(block03);
-        blocks.add(block13);
-        blocks.add(block23);
-        blocks.add(block33);
-        blocks.add(block43);
-        blocks.add(block53);
-        blocks.add(block04);
-        blocks.add(block14);
-        blocks.add(block24);
-        blocks.add(block34);
-        blocks.add(block44);
-        blocks.add(block54);
+        // the right half is the mirror image of the left half
+        List<Block> blocks = new ArrayList<>(leftBlocks);
+        leftBlocks.forEach(b -> blocks.add(b.verticalFlip(width)));
 
         blocks.forEach(b -> b.getWalls()
-                .forEach(p -> elements[b.getY() + p.getY()][b.getX() + p.getX()] = WALL));
+                .forEach(p -> cells[b.getY() + p.getY()][b.getX() + p.getX()] = WALL));
     }
 
+    /**
+     * Squares reachable from the spawns. Teleports count as connections, boxes are ignored as they
+     * can be moved.
+     */
+    private boolean[][] reachableSquares(Collection<Point> spawns) {
+        boolean[][] reachable = new boolean[height][width];
+        Deque<Point> queue = new ArrayDeque<>();
+        for (Point spawn : spawns) {
+            reachable[spawn.getY()][spawn.getX()] = true;
+            queue.add(spawn);
+        }
+        while (!queue.isEmpty()) {
+            Point current = queue.poll();
+            List<Point> neighbours = new ArrayList<>();
+            for (Direction d : Direction.values()) {
+                neighbours.add(current.add(d));
+            }
+            teleports.stream()
+                    .filter(t -> t.getPosition().equals(current))
+                    .forEach(t -> neighbours.add(t.getPaired().getPosition()));
+            for (Point next : neighbours) {
+                if (next.getX() < 0 || next.getY() < 0 || next.getX() >= width || next.getY() >= height) {
+                    continue;
+                }
+                if (reachable[next.getY()][next.getX()] || cells[next.getY()][next.getX()] == WALL) {
+                    continue;
+                }
+                reachable[next.getY()][next.getX()] = true;
+                queue.add(next);
+            }
+        }
+        return reachable;
+    }
 
+    private void fillUnreachableSquares(boolean[][] reachable) {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if (!reachable[y][x]) {
+                    cells[y][x] = WALL;
+                }
+            }
+        }
+    }
+
+    /** Number of maps drawn before an acceptable one was found. */
+    public int getAttempts() {
+        return attempts;
+    }
+
+    public int getWidth() {
+        return width;
+    }
+
+    public int getHeight() {
+        return height;
+    }
+
+    public Cell[][] getCells() {
+        return cells;
+    }
+
+    public List<Teleport> getTeleports() {
+        return teleports;
+    }
+
+    public List<Box> getBoxes() {
+        return boxes;
+    }
 }
