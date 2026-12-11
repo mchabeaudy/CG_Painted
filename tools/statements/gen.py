@@ -49,37 +49,48 @@ CELLS = {
 }
 
 
+# CodinGame's statement sanitizer drops the CSS `display` property (inline-table, inline-block, flex),
+# so tables would stack as blocks. Everything that must sit side by side is laid out in the cells of
+# one table row, and tables are centred with `margin: auto`.
+
+LAYOUT = '<table style="border-collapse: collapse; margin: %s;"><tr>%s</tr>%s</table>'
+LAYOUT_TD = '<td style="padding: %s; vertical-align: middle; border: none;%s">%s</td>'
+
+
+def cell(ch):
+    bg, txt = CELLS[ch]
+    color = '#222' if ch in '.*' else '#fff'
+    if ch == 'S':
+        txt = '&#9679;&#8902;'
+    return ('<td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: %s; '
+            'color: %s; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;">%s</td>'
+            % (bg, color, txt))
+
+
 def grid(rows):
-    out = ['<table style="border-collapse: collapse; display: inline-table; margin: 6px 10px; vertical-align: middle;">']
-    for row in rows:
-        out.append('<tr>')
-        for ch in row:
-            bg, txt = CELLS[ch]
-            color = '#222' if ch in '.*' else '#fff'
-            if ch == 'S':
-                txt = '&#9679;&#8902;'
-            out.append('<td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: %s; '
-                       'color: %s; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;">%s</td>'
-                       % (bg, color, txt))
-        out.append('</tr>')
-    out.append('</table>')
-    return ''.join(out)
+    return ('<table style="border-collapse: collapse; margin: 0;">%s</table>'
+            % ''.join('<tr>%s</tr>' % ''.join(cell(ch) for ch in row) for row in rows))
 
 
 def example(before, after, caption):
-    arrow = '<span style="font-size: 22px; vertical-align: middle;">&rarr;</span>'
-    return ('<div style="text-align: center; margin: 10px 0;">%s%s%s'
-            '<div style="font-size: 13px; font-style: italic; margin-top: 2px;">%s</div></div>'
-            % (grid(before), arrow, grid(after), caption))
+    cells = (LAYOUT_TD % ('0', '', grid(before))
+             + LAYOUT_TD % ('0 14px', ' font-size: 22px;', '&rarr;')
+             + LAYOUT_TD % ('0', '', grid(after)))
+    return ('%s<div style="text-align: center; font-size: 13px; font-style: italic; margin: 4px 0 10px;">%s</div>'
+            % (LAYOUT % ('10px auto 0', cells, ''), caption))
 
 
 def legend():
-    def sw(ch):
-        return grid([ch]).replace('margin: 6px 10px', 'margin: 0 4px')
-    return ('<div style="text-align: center; font-size: 13px;">%s %s &nbsp; %s %s &nbsp; %s %s &nbsp; %s %s &nbsp; %s %s &nbsp; %s %s</div>'
-            % (sw('b'), t('your paint', 'votre peinture'), sw('o'), t('opponent paint', 'peinture adverse'),
-               sw('.'), t('neutral', 'neutre'), sw('#'), t('wall', 'mur'),
-               sw('B') + sw('O'), t('robots', 'robots'), sw('+'), t('captured', 'capturée')))
+    def sw(*chs):
+        return LAYOUT_TD % ('0 4px 0 12px', '', grid([''.join(chs)]))
+
+    def label(text):
+        return LAYOUT_TD % ('3px 0', ' font-size: 13px; text-align: left;', text)
+    items = [(('b',), t('your paint', 'votre peinture')), (('o',), t('opponent paint', 'peinture adverse')),
+             (('.',), t('neutral', 'neutre')), (('#',), t('wall', 'mur')),
+             (('B', 'O'), t('robots', 'robots')), (('+',), t('captured', 'capturée'))]
+    rows = [''.join(sw(*chs) + label(text) for chs, text in items[i:i + 3]) for i in (0, 3)]
+    return LAYOUT % ('6px auto', rows[0], '<tr>%s</tr>' % rows[1])
 
 
 # ---------------------------------------------------------------- sections
