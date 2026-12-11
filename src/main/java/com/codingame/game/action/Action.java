@@ -5,21 +5,20 @@ import com.codingame.game.model.Point;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
- * A robot instruction parsed from a player's output line.
+ * A robot command parsed from a player's output line.
  *
  * <pre>
  * WAIT [message]
  * MOVE UP|DOWN|LEFT|RIGHT [message]
  * MOVE x y [message]
- * PUSH UP|DOWN|LEFT|RIGHT [message]
- * PULL UP|DOWN|LEFT|RIGHT [message]
- * TELEPORT [message]
+ * SHOOT UP|DOWN|LEFT|RIGHT [message]     (league 3+)
  * </pre>
  *
- * Keywords are case insensitive. Anything after the parameters is an optional message displayed
- * above the robot in the viewer.
+ * Keywords are case insensitive and extra spaces are tolerated. Anything after the parameters is
+ * an optional message displayed above the robot in the viewer.
  */
 public final class Action {
 
@@ -27,8 +26,6 @@ public final class Action {
     public static final Action WAIT_ACTION = new Action(ActionType.WAIT, null, null, null);
 
     private static final Pattern INTEGER = Pattern.compile("-?\\d{1,9}");
-    private static final String EXPECTED =
-            "Expected WAIT, MOVE <direction>, MOVE <x> <y>, PUSH <direction>, PULL <direction> or TELEPORT";
 
     private final ActionType type;
     private final Direction direction;
@@ -42,27 +39,33 @@ public final class Action {
         this.message = message;
     }
 
-    public static Action fromInput(String input) throws InvalidAction {
+    /**
+     * Parses one output line.
+     *
+     * @param league level of the league: commands that are not available yet are invalid
+     * @throws InvalidAction with a message explaining what is wrong
+     */
+    public static Action parse(String input, int league) throws InvalidAction {
         String trimmed = input == null ? "" : input.trim();
         if (trimmed.isEmpty()) {
-            throw new InvalidAction("Empty instruction. " + EXPECTED);
+            throw new InvalidAction("Empty command. " + expected(league));
         }
         String[] args = trimmed.split("\\s+");
         Optional<ActionType> type = ActionType.fromString(args[0]);
         if (!type.isPresent()) {
-            throw new InvalidAction("Unknown instruction '" + truncate(args[0]) + "'. " + EXPECTED);
+            throw new InvalidAction("Unknown command '" + truncate(args[0]) + "'. " + expected(league));
+        }
+        if (!type.get().isAvailableIn(league)) {
+            throw new InvalidAction(type.get() + " is not available in this league. " + expected(league));
         }
         switch (type.get()) {
-            case WAIT:
-            case TELEPORT:
-                return new Action(type.get(), null, null, message(args, 1));
             case MOVE:
                 return parseMove(args);
-            case PUSH:
-            case PULL:
-                return new Action(type.get(), parseDirection(args, type.get()), null, message(args, 2));
+            case SHOOT:
+                return new Action(ActionType.SHOOT, parseDirection(args), null, message(args, 2));
+            case WAIT:
             default:
-                throw new InvalidAction("Unknown instruction '" + truncate(args[0]) + "'. " + EXPECTED);
+                return new Action(ActionType.WAIT, null, null, message(args, 1));
         }
     }
 
@@ -83,12 +86,32 @@ public final class Action {
         return new Action(ActionType.MOVE, null, target, message(args, 3));
     }
 
-    private static Direction parseDirection(String[] args, ActionType type) throws InvalidAction {
+    private static Direction parseDirection(String[] args) throws InvalidAction {
         if (args.length < 2) {
-            throw new InvalidAction(type + " must be followed by a direction (UP, DOWN, LEFT, RIGHT)");
+            throw new InvalidAction("SHOOT must be followed by a direction (UP, DOWN, LEFT, RIGHT)");
         }
         return Direction.fromString(args[1]).orElseThrow(() -> new InvalidAction(
-                "Unknown direction '" + truncate(args[1]) + "' for " + type + ". Expected UP, DOWN, LEFT or RIGHT"));
+                "Unknown direction '" + truncate(args[1]) + "' for SHOOT. Expected UP, DOWN, LEFT or RIGHT"));
+    }
+
+    private static String expected(int league) {
+        String commands = Arrays.stream(ActionType.values())
+                .filter(type -> type.isAvailableIn(league))
+                .map(Action::syntax)
+                .collect(Collectors.joining(", "));
+        return "Expected one of: " + commands;
+    }
+
+    private static String syntax(ActionType type) {
+        switch (type) {
+            case MOVE:
+                return "MOVE <direction>, MOVE <x> <y>";
+            case SHOOT:
+                return "SHOOT <direction>";
+            case WAIT:
+            default:
+                return "WAIT";
+        }
     }
 
     private static String message(String[] args, int from) {
@@ -107,7 +130,7 @@ public final class Action {
         return type;
     }
 
-    /** Null for WAIT, TELEPORT and MOVE x y. */
+    /** Direction of MOVE dir and SHOOT dir, null otherwise. */
     public Direction getDirection() {
         return direction;
     }
@@ -122,7 +145,7 @@ public final class Action {
         return message;
     }
 
-    /** Canonical instruction, without the message. */
+    /** Canonical command, without the message. */
     public String instruction() {
         if (direction != null) {
             return type + " " + direction;

@@ -1,48 +1,59 @@
 package com.codingame.game.model;
 
 /**
- * Content of a board square, with the character sent to the players.
+ * Content of a board square: a wall, a neutral square or a square painted by one of the two
+ * players.
  */
 public enum Cell {
-    WALL('x'),
-    NEUTRAL('.'),
-    TEAM1('1'),
-    TEAM2('2');
+    WALL,
+    NEUTRAL,
+    PLAYER0,
+    PLAYER1;
 
-    private final char display;
-
-    Cell(char display) {
-        this.display = display;
-    }
-
-    public char getDisplay() {
-        return display;
+    /** The cell painted by the given player (0 or 1). */
+    public static Cell ofPlayer(int player) {
+        switch (player) {
+            case 0:
+                return PLAYER0;
+            case 1:
+                return PLAYER1;
+            default:
+                throw new IllegalArgumentException("Unknown player " + player);
+        }
     }
 
     public boolean isPaintable() {
         return this != WALL;
     }
 
-    /** Team owning this square, 0 if none. */
-    public int getTeam() {
+    /** Index of the player who painted this square, -1 for walls and neutral squares. */
+    public int getOwner() {
         switch (this) {
-            case TEAM1:
-                return 1;
-            case TEAM2:
-                return 2;
-            default:
+            case PLAYER0:
                 return 0;
+            case PLAYER1:
+                return 1;
+            default:
+                return -1;
         }
     }
 
-    public static Cell ofTeam(int team) {
-        switch (team) {
-            case 1:
-                return TEAM1;
-            case 2:
-                return TEAM2;
+    public boolean isOwnedBy(int player) {
+        return getOwner() == player;
+    }
+
+    /**
+     * Character sent to a player: '#' wall, '.' neutral, '0' painted by the reader, '1' painted by
+     * the reader's opponent.
+     */
+    public char toInputChar(int reader) {
+        switch (this) {
+            case WALL:
+                return '#';
+            case NEUTRAL:
+                return '.';
             default:
-                throw new IllegalArgumentException("Unknown team " + team);
+                return getOwner() == reader ? '0' : '1';
         }
     }
 }

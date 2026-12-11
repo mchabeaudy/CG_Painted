@@ -22,7 +22,6 @@ public class DemoExporter {
     public static void main(String[] args) throws Exception {
         int league = args.length > 0 ? Integer.parseInt(args[0]) : 4;
         long seed = args.length > 1 ? Long.parseLong(args[1]) : 3L;
-        int players = league == 4 ? 4 : 2;
 
         Path bossDir = Paths.get("target", "bosses", "level" + league);
         Files.createDirectories(bossDir);
@@ -32,13 +31,13 @@ public class DemoExporter {
             throw new IllegalStateException("Boss does not compile");
         }
         String java = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
-        String[] names = {"Picasso", "Monet", "Dali", "Kahlo"};
+        String[] names = {"Picasso", "Monet"};
 
         MultiplayerGameRunner runner = new MultiplayerGameRunner();
         runner.setLeagueLevel(league);
         runner.setSeed(seed);
-        for (int i = 0; i < players; i++) {
-            runner.addAgent(new String[]{java, "-cp", bossDir.toString(), "Player"}, names[i]);
+        for (String name : names) {
+            runner.addAgent(new String[]{java, "-cp", bossDir.toString(), "Player"}, name);
         }
         GameResult result = runner.simulate();
         if (result.failCause != null) {

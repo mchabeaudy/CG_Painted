@@ -51,17 +51,17 @@ public final class Layout {
     public final String background;
     /** White area in the middle of the artwork where the board is drawn. */
     public final Rect frame;
-    public final Rect team1Score;
-    public final Rect team2Score;
+    public final Rect player0Score;
+    public final Rect player1Score;
     public final List<PlayerSlot> players;
     public final int scoreFontSize;
 
-    private Layout(String background, Rect frame, Rect team1Score, Rect team2Score, int scoreFontSize,
+    private Layout(String background, Rect frame, Rect player0Score, Rect player1Score, int scoreFontSize,
             PlayerSlot... players) {
         this.background = background;
         this.frame = frame;
-        this.team1Score = team1Score;
-        this.team2Score = team2Score;
+        this.player0Score = player0Score;
+        this.player1Score = player1Score;
         this.scoreFontSize = scoreFontSize;
         this.players = Arrays.asList(players);
     }
@@ -72,9 +72,8 @@ public final class Layout {
                 return league1();
             case 2:
             case 3:
-                return league23();
             case 4:
-                return league4();
+                return league234();
             default:
                 throw new IllegalArgumentException("No layout for league " + level);
         }
@@ -88,22 +87,12 @@ public final class Layout {
                 new PlayerSlot(s.rect(4544, 1123, 5051, 1631), s.rect(4250, 736, 5334, 906)));
     }
 
-    private static Layout league23() {
+    private static Layout league234() {
         Scaler s = new Scaler(4000, 2250);
         return new Layout("background2.png", new Rect(287, 9, 1342, 1066),
                 s.rect(114, 1386, 565, 1633), s.rect(3537, 1386, 3888, 1633), 62,
                 new PlayerSlot(s.rect(132, 898, 440, 1205), s.rect(10, 593, 564, 719)),
                 new PlayerSlot(s.rect(3558, 898, 3866, 1205), s.rect(3440, 593, 4000, 719)));
-    }
-
-    private static Layout league4() {
-        Scaler s = new Scaler(4000, 2250);
-        return new Layout("background3.png", new Rect(287, 10, 1342, 1066),
-                s.rect(113, 1056, 465, 1305), s.rect(3537, 1056, 3888, 1305), 62,
-                new PlayerSlot(s.rect(166, 713, 403, 950), s.rect(10, 479, 564, 602)),
-                new PlayerSlot(s.rect(166, 1407, 403, 1644), s.rect(10, 1816, 564, 1943)),
-                new PlayerSlot(s.rect(3596, 713, 3833, 950), s.rect(3439, 479, 4000, 602)),
-                new PlayerSlot(s.rect(3596, 1407, 3833, 1644), s.rect(3439, 1816, 4000, 1943)));
     }
 
     /** Converts artwork coordinates to viewer coordinates. */
