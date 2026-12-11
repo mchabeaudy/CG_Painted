@@ -17,30 +17,38 @@ import java.util.Random;
  */
 final class CavesStyle implements StyleBuilder {
 
+    /** Seed placement attempts. */
+    private static final int SEED_ATTEMPTS = 300;
+    /** A free square with at most this many free neighbours and this many rock sides is a notch. */
+    private static final int NOTCH_FREE_NEIGHBOURS = 1;
+    private static final int NOTCH_MIN_ROCK_AROUND = 6;
+    /** A rock square with at most this many rock neighbours is a speck. */
+    private static final int SPECK_MAX_ROCK_AROUND = 1;
+
     @Override
     public void build(MapGrid grid, Random random) {
-        int w = grid.getWidth();
-        int h = grid.getHeight();
         double target = 0.24 + 0.09 * random.nextDouble();
         int spacing = 4 + random.nextInt(3);
         double edgeSeeds = 0.15 + 0.25 * random.nextDouble();
         double roundness = 1.2 + 1.3 * random.nextDouble();
 
+        List<List<int[]>> masses = plantSeeds(grid, random, spacing, edgeSeeds);
+        int goal = (int) Math.round(target * grid.getWidth() * grid.getHeight());
+        growMasses(grid, masses, goal, roundness, random);
+        polish(grid);
+    }
+
+    /** Plants one rock mass per accepted seed (and its mirror image) and returns the masses. */
+    private static List<List<int[]>> plantSeeds(MapGrid grid, Random random, int spacing, double edgeSeeds) {
         List<List<int[]>> masses = new ArrayList<>();
         List<int[]> seeds = new ArrayList<>();
-        for (int attempt = 0; attempt < 300; attempt++) {
-            int x;
-            int y;
-            if (random.nextDouble() < edgeSeeds) {
-                // a seed on the board edge
-                boolean vertical = random.nextBoolean();
-                x = vertical ? (random.nextBoolean() ? 0 : w - 1) : random.nextInt(w);
-                y = vertical ? random.nextInt(h) : (random.nextBoolean() ? 0 : h - 1);
-            } else {
-                x = 1 + random.nextInt(w - 2);
-                y = 1 + random.nextInt(h - 2);
-            }
-            if (farFrom(grid, seeds, x, y, spacing)) {
+        for (int attempt = 0; attempt < SEED_ATTEMPTS; attempt++) {
+            int[] seed = random.nextDouble() < edgeSeeds
+                    ? randomEdgeSquare(grid, random)
+                    : randomInnerSquare(grid, random);
+            int x = seed[0];
+            int y = seed[1];
+            if (farFrom(seeds, x, y, spacing)) {
                 seeds.add(new int[] {x, y});
                 seeds.add(new int[] {grid.mirrorX(x), grid.mirrorY(x, y)});
                 List<int[]> mass = new ArrayList<>();
@@ -49,8 +57,27 @@ final class CavesStyle implements StyleBuilder {
                 grid.set(x, y, true);
             }
         }
+        return masses;
+    }
 
-        int goal = (int) Math.round(target * w * h);
+    private static int[] randomEdgeSquare(MapGrid grid, Random random) {
+        int w = grid.getWidth();
+        int h = grid.getHeight();
+        boolean vertical = random.nextBoolean();
+        int x = vertical ? (random.nextBoolean() ? 0 : w - 1) : random.nextInt(w);
+        int y = vertical ? random.nextInt(h) : (random.nextBoolean() ? 0 : h - 1);
+        return new int[] {x, y};
+    }
+
+    private static int[] randomInnerSquare(MapGrid grid, Random random) {
+        int x = 1 + random.nextInt(grid.getWidth() - 2);
+        int y = 1 + random.nextInt(grid.getHeight() - 2);
+        return new int[] {x, y};
+    }
+
+    /** Round-robin growth of the masses until the wall goal is reached or nothing can grow. */
+    private static void growMasses(MapGrid grid, List<List<int[]>> masses, int goal, double roundness,
+            Random random) {
         boolean grew = true;
         while (grid.wallCount() < goal && grew) {
             grew = false;
@@ -61,10 +88,9 @@ final class CavesStyle implements StyleBuilder {
                 grew |= grow(grid, mass, random, roundness);
             }
         }
-        polish(grid);
     }
 
-    private static boolean farFrom(MapGrid grid, List<int[]> seeds, int x, int y, int spacing) {
+    private static boolean farFrom(List<int[]> seeds, int x, int y, int spacing) {
         for (int[] s : seeds) {
             if (Math.abs(s[0] - x) < spacing && Math.abs(s[1] - y) < spacing) {
                 return false;
@@ -85,14 +111,8 @@ final class CavesStyle implements StyleBuilder {
                 if (!grid.isFree(x, y)) {
                     continue;
                 }
-                int touching = 0;
-                for (int[] e : MapGrid.DIRS) {
-                    // squares of the board only: the edge must not attract the growth
-                    if (grid.inside(x + e[0], y + e[1]) && grid.isWall(x + e[0], y + e[1])) {
-                        touching++;
-                    }
-                }
-                double weight = Math.pow(roundness, touching);
+                // squares of the board only: the edge must not attract the growth
+                double weight = Math.pow(roundness, grid.boardWallNeighbours(x, y));
                 options.add(new int[] {x, y});
                 weights.add(weight);
                 total += weight;
@@ -101,16 +121,20 @@ final class CavesStyle implements StyleBuilder {
         if (options.isEmpty()) {
             return false;
         }
-        double r = random.nextDouble() * total;
-        int i = 0;
-        while (i < options.size() - 1 && r >= weights.get(i)) {
-            r -= weights.get(i);
-            i++;
-        }
-        int[] chosen = options.get(i);
+        int[] chosen = options.get(pickWeighted(weights, random.nextDouble() * total));
         grid.set(chosen[0], chosen[1], true);
         mass.add(chosen);
         return true;
+    }
+
+    /** Index at which the running sum of {@code weights} first exceeds {@code r} (last as fallback). */
+    private static int pickWeighted(List<Double> weights, double r) {
+        int i = 0;
+        while (i < weights.size() - 1 && r >= weights.get(i)) {
+            r -= weights.get(i);
+            i++;
+        }
+        return i;
     }
 
     /** Removes rock specks (at most one rock neighbour) and fills free notches (3 rock sides). */
@@ -120,10 +144,11 @@ final class CavesStyle implements StyleBuilder {
         boolean[][] next = grid.toArray();
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                int rock = rockAround(grid, x, y);
-                if (grid.isWall(x, y) && rock <= 1) {
+                int rock = grid.boardWallsAround(x, y);
+                if (grid.isWall(x, y) && rock <= SPECK_MAX_ROCK_AROUND) {
                     next[y][x] = false;
-                } else if (grid.isFree(x, y) && grid.freeNeighbours(x, y) == 1 && rock >= 6) {
+                } else if (grid.isFree(x, y) && grid.freeNeighbours(x, y) == NOTCH_FREE_NEIGHBOURS
+                        && rock >= NOTCH_MIN_ROCK_AROUND) {
                     next[y][x] = true;
                 }
             }
@@ -133,18 +158,5 @@ final class CavesStyle implements StyleBuilder {
                 grid.set(x, y, next[y][x]);
             }
         }
-    }
-
-    /** Rock squares among the 8 neighbours inside the board. */
-    private static int rockAround(MapGrid grid, int x, int y) {
-        int around = 0;
-        for (int dy = -1; dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
-                if ((dx != 0 || dy != 0) && grid.inside(x + dx, y + dy) && grid.isWall(x + dx, y + dy)) {
-                    around++;
-                }
-            }
-        }
-        return around;
     }
 }

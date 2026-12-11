@@ -12,53 +12,59 @@ public final class Connectivity {
     /** Closed areas up to this size are walled up instead of being linked by a tunnel. */
     static final int MAX_FILLED_POCKET = 2;
 
+    /** Upper bound on repair rounds (one area is merged or removed per round). */
+    private static final int MAX_REPAIR_ROUNDS = 200;
+
     private Connectivity() {
     }
 
     /**
      * Labels the free squares by connected component (4-neighbourhood).
      *
-     * @return labels[y][x] = component index (0..), -1 for walls; sizes in {@code sizes[0]}
+     * @return labels[y][x] = component index (0..), -1 for walls; sizes in {@code sizesOut[0]}
      */
     public static int[][] components(MapGrid grid, int[][] sizesOut) {
         int w = grid.getWidth();
         int h = grid.getHeight();
-        int[][] labels = new int[h][w];
-        for (int[] row : labels) {
-            Arrays.fill(row, -1);
-        }
+        int[][] labels = filledGrid(w, h, -1);
         int[] sizes = new int[w * h];
         int count = 0;
         int[] queue = new int[w * h];
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                if (labels[y][x] >= 0 || !grid.isFree(x, y)) {
-                    continue;
+                if (labels[y][x] < 0 && grid.isFree(x, y)) {
+                    sizes[count] = labelComponent(grid, labels, queue, x, y, count);
+                    count++;
                 }
-                int head = 0;
-                int tail = 0;
-                queue[tail++] = y * w + x;
-                labels[y][x] = count;
-                while (head < tail) {
-                    int cur = queue[head++];
-                    int cx = cur % w;
-                    int cy = cur / w;
-                    for (int[] d : MapGrid.DIRS) {
-                        int nx = cx + d[0];
-                        int ny = cy + d[1];
-                        if (grid.isFree(nx, ny) && labels[ny][nx] < 0) {
-                            labels[ny][nx] = count;
-                            queue[tail++] = ny * w + nx;
-                        }
-                    }
-                }
-                sizes[count++] = tail;
             }
         }
         if (sizesOut != null) {
             sizesOut[0] = Arrays.copyOf(sizes, count);
         }
         return labels;
+    }
+
+    /** Flood fill from (x, y) writing {@code label}; returns the number of squares labelled. */
+    private static int labelComponent(MapGrid grid, int[][] labels, int[] queue, int x, int y, int label) {
+        int w = grid.getWidth();
+        int head = 0;
+        int tail = 0;
+        queue[tail++] = y * w + x;
+        labels[y][x] = label;
+        while (head < tail) {
+            int cur = queue[head++];
+            int cx = cur % w;
+            int cy = cur / w;
+            for (int[] d : MapGrid.DIRS) {
+                int nx = cx + d[0];
+                int ny = cy + d[1];
+                if (grid.isFree(nx, ny) && labels[ny][nx] < 0) {
+                    labels[ny][nx] = label;
+                    queue[tail++] = ny * w + nx;
+                }
+            }
+        }
+        return tail;
     }
 
     public static int componentCount(MapGrid grid) {
@@ -76,10 +82,7 @@ public final class Connectivity {
     public static int[][] distances(MapGrid grid, int... sources) {
         int w = grid.getWidth();
         int h = grid.getHeight();
-        int[][] dist = new int[h][w];
-        for (int[] row : dist) {
-            Arrays.fill(row, -1);
-        }
+        int[][] dist = filledGrid(w, h, -1);
         int[] queue = new int[w * h];
         int head = 0;
         int tail = 0;
@@ -111,26 +114,15 @@ public final class Connectivity {
      * removed). Changes are symmetric.
      */
     public static void connect(MapGrid grid) {
-        for (int guard = 0; guard < 200; guard++) {
+        for (int guard = 0; guard < MAX_REPAIR_ROUNDS; guard++) {
             int[][] sizesHolder = new int[1][];
             int[][] labels = components(grid, sizesHolder);
             int[] sizes = sizesHolder[0];
             if (sizes.length <= 1) {
                 return;
             }
-            int main = 0;
-            for (int i = 1; i < sizes.length; i++) {
-                if (sizes[i] > sizes[main]) {
-                    main = i;
-                }
-            }
-            // handle the smallest other area first
-            int other = -1;
-            for (int i = 0; i < sizes.length; i++) {
-                if (i != main && (other < 0 || sizes[i] < sizes[other])) {
-                    other = i;
-                }
-            }
+            int main = indexOfLargest(sizes);
+            int other = indexOfSmallestExcept(sizes, main);
             if (sizes[other] <= MAX_FILLED_POCKET) {
                 fillComponent(grid, labels, other);
             } else {
@@ -138,6 +130,26 @@ public final class Connectivity {
             }
         }
         throw new IllegalStateException("could not connect the map");
+    }
+
+    private static int indexOfLargest(int[] sizes) {
+        int best = 0;
+        for (int i = 1; i < sizes.length; i++) {
+            if (sizes[i] > sizes[best]) {
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private static int indexOfSmallestExcept(int[] sizes, int excluded) {
+        int best = -1;
+        for (int i = 0; i < sizes.length; i++) {
+            if (i != excluded && (best < 0 || sizes[i] < sizes[best])) {
+                best = i;
+            }
+        }
+        return best;
     }
 
     private static void fillComponent(MapGrid grid, int[][] labels, int component) {
@@ -150,12 +162,28 @@ public final class Connectivity {
         }
     }
 
-    /** 0-1 BFS from the area {@code from}: crossing a wall costs 1, then carve the cheapest path. */
+    /** Carves the cheapest path (fewest walls crossed) from component {@code from} to {@code to}. */
     private static void tunnel(MapGrid grid, int[][] labels, int from, int to) {
+        int w = grid.getWidth();
+        int[] prev = new int[w * grid.getHeight()];
+        int target = cheapestPath(grid, labels, from, to, prev);
+        for (int cur = target; cur >= 0; cur = prev[cur]) {
+            if (grid.isWall(cur % w, cur / w)) {
+                grid.set(cur % w, cur / w, false);
+            }
+        }
+    }
+
+    /**
+     * 0-1 BFS from the area {@code from}: crossing a wall costs 1.
+     *
+     * @param prev filled with the predecessor of every reached square (-1 for sources)
+     * @return flat index of the first square reached in {@code to}, or -1
+     */
+    private static int cheapestPath(MapGrid grid, int[][] labels, int from, int to, int[] prev) {
         int w = grid.getWidth();
         int h = grid.getHeight();
         int[] dist = new int[w * h];
-        int[] prev = new int[w * h];
         Arrays.fill(dist, Integer.MAX_VALUE);
         ArrayDeque<Integer> deque = new ArrayDeque<>();
         for (int y = 0; y < h; y++) {
@@ -167,14 +195,12 @@ public final class Connectivity {
                 }
             }
         }
-        int target = -1;
         while (!deque.isEmpty()) {
             int cur = deque.pollFirst();
             int cx = cur % w;
             int cy = cur / w;
             if (labels[cy][cx] == to) {
-                target = cur;
-                break;
+                return cur;
             }
             for (int[] d : MapGrid.DIRS) {
                 int nx = cx + d[0];
@@ -195,10 +221,14 @@ public final class Connectivity {
                 }
             }
         }
-        for (int cur = target; cur >= 0; cur = prev[cur]) {
-            if (grid.isWall(cur % w, cur / w)) {
-                grid.set(cur % w, cur / w, false);
-            }
+        return -1;
+    }
+
+    private static int[][] filledGrid(int w, int h, int value) {
+        int[][] cells = new int[h][w];
+        for (int[] row : cells) {
+            Arrays.fill(row, value);
         }
+        return cells;
     }
 }

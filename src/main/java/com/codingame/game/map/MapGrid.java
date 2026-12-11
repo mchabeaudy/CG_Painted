@@ -110,6 +110,30 @@ public final class MapGrid {
         return n;
     }
 
+    /** Number of walls among the 4 neighbours, squares outside the board not counted. */
+    public int boardWallNeighbours(int x, int y) {
+        int n = 0;
+        for (int[] d : DIRS) {
+            if (inside(x + d[0], y + d[1]) && isWall(x + d[0], y + d[1])) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Number of walls among the 8 surrounding squares, squares outside the board not counted. */
+    public int boardWallsAround(int x, int y) {
+        int n = 0;
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if ((dx != 0 || dy != 0) && inside(x + dx, y + dy) && isWall(x + dx, y + dy)) {
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
     public int wallCount() {
         int n = 0;
         for (boolean[] row : walls) {
