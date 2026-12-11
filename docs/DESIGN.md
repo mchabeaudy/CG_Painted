@@ -45,13 +45,15 @@ Each turn, in this order:
      (A follows B) works.
 3. **Portals.** A robot that entered a portal square this turn is transported to the linked
    portal, unless a robot stands there or another robot is transported to the same portal (then
-   it stays on the entrance).
+   it stays on the entrance). Arriving through a portal never triggers another jump, and only
+   the square where the robot ends up is painted.
 4. **Shots** (simultaneous, from the positions after movement). `SHOOT dir` paints, with the
    shooter's colour, the squares in that direction starting next to the shooter, up to
    `SHOOT_RANGE` squares. It stops before a wall or the edge. If the shot reaches a square
    holding a robot it paints that square and stops; an **enemy** robot hit is **stunned** for
    `STUN_DURATION` turns. A square painted by both players' shots in the same turn keeps its
    previous colour. Shooting requires `cooldown == 0`; otherwise the command does nothing.
+   (The square of a robot hit by an enemy shot is repainted by that robot at step 5.)
 5. **Painting.** Every robot (stunned or not) paints the square it stands on.
 6. **Bombs.** A robot standing on a bomb picks it up: every non-wall square at Manhattan
    distance ≤ `BOMB_RADIUS` gets the robot owner's colour. A square reached by both players'
@@ -61,10 +63,12 @@ Each turn, in this order:
    at most `MAX_CAPTURE_SIZE = 25` squares is captured: all its squares get P's colour. Areas captured by both players the same turn keep
    their colours. (The area holding the opponent's robots is never captured, so you must cut
    areas off: your paint, walls and the board edges are the borders.)
-8. **Bomb spawn** (league 3+). Every `BOMB_INTERVAL` turns (turns 8, 16, ...), if fewer than
-   `MAX_BOMBS` bombs are on the board, a symmetric pair of bombs appears on random non-wall
-   squares without robot, bomb or portal (the second is the mirror image of the first by the
-   map symmetry). Bombs can appear on painted squares.
+8. **Bomb spawn** (league 3+). At the end of every `BOMB_INTERVAL`-th turn (turns 8, 16, ...),
+   if a new pair keeps the board at `MAX_BOMBS` bombs or fewer (i.e. at most 2 bombs are on the
+   board), a symmetric pair of bombs appears on random non-wall squares without robot, bomb or
+   portal (the second is the mirror image of the first by the map symmetry; squares that are
+   their own mirror image are excluded). Bombs can appear on painted squares. Players first see
+   them in the input of the next turn (turn 9, 17, ...).
 9. **Timers.** A robot that shot this turn gets `cooldown = SHOOT_COOLDOWN`, others
    `cooldown = max(0, cooldown - 1)`. A robot that was stunned at the start of the turn gets
    `stun - 1`. Robots hit this turn get `stun = STUN_DURATION`.
