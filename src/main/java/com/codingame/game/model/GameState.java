@@ -49,7 +49,9 @@ public class GameState {
     public GameState(Board board, List<Robot> robots, List<Portal> portals, UnaryOperator<Point> mirror,
             boolean bombSpawning, Random random) {
         this.board = board;
-        this.robots = robots.stream().sorted(Comparator.comparingInt(Robot::getId)).collect(Collectors.toUnmodifiableList());
+        this.robots = robots.stream()
+                .sorted(Comparator.comparingInt(Robot::getId))
+                .collect(Collectors.toUnmodifiableList());
         this.portals = List.copyOf(portals);
         this.pathFinder = new PathFinder(board, portals);
         this.mirror = mirror;
