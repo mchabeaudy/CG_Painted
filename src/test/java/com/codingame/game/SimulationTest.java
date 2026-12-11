@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
@@ -23,7 +24,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Plays complete games with the league bosses (config/levelN/Boss.java), each in its own JVM like
- * on CodinGame. Also makes sure every boss compiles.
+ * on CodinGame: every boss compiles, plays clean games, beats the boss of the previous league and
+ * answers in time. The win rates use {@link BossArena}, a light referee much faster than the
+ * CodinGame runner (checked against it by {@link #arenaPlaysLikeTheReferee()}).
  */
 class SimulationTest {
 
@@ -50,11 +53,13 @@ class SimulationTest {
                         + " int bombs = in.nextInt(); for (int i = 0; i < bombs * 2; i++) in.nextInt();"
                         + " for (int i = 0; i < k; i++) System.out.println(String.join(\" \", a)); } } }");
         compile(compiler, workDir.resolve("Fixed.java"), "fixed");
+        compile(compiler, Paths.get("src", "test", "resources", "bots", "Beginner.java"), "beginner");
+        compile(compiler, Paths.get("src", "test", "resources", "bots", "RandomBot.java"), "random");
     }
 
     private static void compile(JavaCompiler compiler, Path source, String name) throws IOException {
         Path out = Files.createDirectories(workDir.resolve(name));
-        int status = compiler.run(null, null, null, "-d", out.toString(), source.toString());
+        int status = compiler.run(null, null, null, "-proc:none", "-d", out.toString(), source.toString());
         assertEquals(0, status, source + " does not compile");
     }
 
@@ -98,7 +103,53 @@ class SimulationTest {
         assertTrue(summaryContains(result, "Map: "), "the map style is in the summary");
     }
 
-    // TODO check that each league boss beats the previous one once the real bosses are written
+    /** Seeds per pairing in the win rate tests, each played from both sides. */
+    private static final int SEEDS = 10;
+
+    private static BossArena.Series arenaSeries(int level, String bot, String opponent) throws Exception {
+        return BossArena.series(level, SEEDS, Arrays.asList(agent(bot)), Arrays.asList(agent(opponent)),
+                Math.max(1, Runtime.getRuntime().availableProcessors() - 1));
+    }
+
+    private static void assertBeats(int level, String bot, String opponent, double minWinRate) throws Exception {
+        BossArena.Series s = arenaSeries(level, bot, opponent);
+        String stats = String.format("league %d: %s vs %s: %d wins, %d draws, %d losses, errors %s", level, bot,
+                opponent, s.wins, s.draws, s.losses, s.errorMessages);
+        System.out.println(stats);
+        assertEquals(0, s.errors, stats);
+        assertTrue(s.winRate() >= minWinRate, stats);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {2, 3, 4})
+    void eachBossBeatsTheBossOfThePreviousLeague(int level) throws Exception {
+        assertBeats(level, "boss" + level, "boss" + (level - 1), 0.8);
+    }
+
+    @Test
+    void league1BossBeatsRandomAndIdleBotsButNotABeginner() throws Exception {
+        assertBeats(1, "boss1", "random", 0.95);
+        assertBeats(1, "boss1", "fixed WAIT", 1.0);
+        // the simple "go to the nearest neutral square" bot of the statement must beat it
+        assertBeats(1, "beginner", "boss1", 0.7);
+    }
+
+    @Test
+    void league4BossAnswersQuickly() {
+        // biggest maps, one game at a time; the limit is 50 ms, keep a safety margin
+        double max = BossArena.maxTurnTime(3, Arrays.asList(agent("boss4")));
+        System.out.println("league 4 boss max turn time: " + max + " ms");
+        assertTrue(max < 30, "max turn time " + max + " ms");
+    }
+
+    @Test
+    void arenaPlaysLikeTheReferee() {
+        long seed = 99L;
+        GameResult referee = play(3, seed, "boss3", "boss2");
+        BossArena.Result arena = BossArena.play(3, seed, Arrays.asList(agent("boss3")), Arrays.asList(agent("boss2")));
+        assertEquals(referee.scores.get(0), arena.scores[0]);
+        assertEquals(referee.scores.get(1), arena.scores[1]);
+    }
 
     @Test
     void bossBeatsAnIdlePlayer() {
