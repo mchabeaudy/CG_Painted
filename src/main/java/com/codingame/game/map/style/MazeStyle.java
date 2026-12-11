@@ -37,21 +37,43 @@ final class MazeStyle implements StyleBuilder {
 
         List<Segment> cols = Partition.corridors(Partition.palindrome(grid.getWidth(), random, 1, 2, wideBias));
         List<Segment> rows = Partition.corridors(Partition.palindrome(grid.getHeight(), random, 1, 2, wideBias));
-        int nc = cols.size();
-        int nr = rows.size();
+        Lattice lattice = new Lattice(cols, rows);
 
         grid.fillAll(true);
-        for (Segment c : cols) {
-            for (Segment r : rows) {
+        carveCells(grid, lattice);
+        openSpanningTree(grid, lattice, random, narrowDoor);
+        braidDeadEnds(grid, lattice, random, braid, extra, narrowDoor);
+    }
+
+    /** Lattice of cells: column and row segments, a cell being their cross product. */
+    private record Lattice(List<Segment> cols, List<Segment> rows) {
+        int columnCount() {
+            return cols.size();
+        }
+
+        int rowCount() {
+            return rows.size();
+        }
+
+        boolean contains(int i, int j) {
+            return i >= 0 && j >= 0 && i < columnCount() && j < rowCount();
+        }
+    }
+
+    private static void carveCells(MapGrid grid, Lattice lattice) {
+        for (Segment c : lattice.cols()) {
+            for (Segment r : lattice.rows()) {
                 grid.fill(c.start, r.start, c.end(), r.end(), false);
             }
         }
+    }
 
-        // randomized DFS over the lattice
-        boolean[][] visited = new boolean[nr][nc];
+    /** Randomized depth-first search over the lattice, opening the passage to each new cell. */
+    private static void openSpanningTree(MapGrid grid, Lattice lattice, Random random, double narrowDoor) {
+        boolean[][] visited = new boolean[lattice.rowCount()][lattice.columnCount()];
         List<int[]> stack = new ArrayList<>();
-        int si = random.nextInt(nc);
-        int sj = random.nextInt(nr);
+        int si = random.nextInt(lattice.columnCount());
+        int sj = random.nextInt(lattice.rowCount());
         markVisited(visited, grid, si, sj);
         stack.add(new int[] {si, sj});
         while (!stack.isEmpty()) {
@@ -60,7 +82,7 @@ final class MazeStyle implements StyleBuilder {
             for (int[] d : MapGrid.DIRS) {
                 int ni = cur[0] + d[0];
                 int nj = cur[1] + d[1];
-                if (ni >= 0 && nj >= 0 && ni < nc && nj < nr && !visited[nj][ni]) {
+                if (lattice.contains(ni, nj) && !visited[nj][ni]) {
                     next.add(new int[] {ni, nj});
                 }
             }
@@ -69,23 +91,26 @@ final class MazeStyle implements StyleBuilder {
                 continue;
             }
             int[] n = next.get(random.nextInt(next.size()));
-            open(grid, cols, rows, cur[0], cur[1], n[0], n[1], random, narrowDoor);
+            open(grid, lattice, cur[0], cur[1], n[0], n[1], random, narrowDoor);
             markVisited(visited, grid, n[0], n[1]);
             stack.add(n);
         }
+    }
 
-        // braid dead ends, then extra loops
-        for (int j = 0; j < nr; j++) {
-            for (int i = 0; i < nc; i++) {
+    /** Knocks down a wall of dead-end cells (probability {@code braid}) and of any cell ({@code extra}). */
+    private static void braidDeadEnds(MapGrid grid, Lattice lattice, Random random, double braid, double extra,
+            double narrowDoor) {
+        for (int j = 0; j < lattice.rowCount(); j++) {
+            for (int i = 0; i < lattice.columnCount(); i++) {
                 List<int[]> closed = new ArrayList<>();
                 int openCount = 0;
                 for (int[] d : MapGrid.DIRS) {
                     int ni = i + d[0];
                     int nj = j + d[1];
-                    if (ni < 0 || nj < 0 || ni >= nc || nj >= nr) {
+                    if (!lattice.contains(ni, nj)) {
                         continue;
                     }
-                    if (isOpen(grid, cols, rows, i, j, ni, nj)) {
+                    if (isOpen(grid, lattice, i, j, ni, nj)) {
                         openCount++;
                     } else {
                         closed.add(new int[] {ni, nj});
@@ -96,7 +121,7 @@ final class MazeStyle implements StyleBuilder {
                 }
                 if ((openCount <= 1 && random.nextDouble() < braid) || random.nextDouble() < extra) {
                     int[] n = closed.get(random.nextInt(closed.size()));
-                    open(grid, cols, rows, i, j, n[0], n[1], random, narrowDoor);
+                    open(grid, lattice, i, j, n[0], n[1], random, narrowDoor);
                 }
             }
         }
@@ -115,20 +140,19 @@ final class MazeStyle implements StyleBuilder {
     }
 
     /** Wall squares between two adjacent lattice cells: {x0, y0, x1, y1}. */
-    private static int[] passage(List<Segment> cols, List<Segment> rows, int i, int j, int ni, int nj) {
+    private static int[] passage(Lattice lattice, int i, int j, int ni, int nj) {
         if (ni != i) {
-            Segment r = rows.get(j);
-            int x = cols.get(Math.min(i, ni)).end() + 1;
+            Segment r = lattice.rows().get(j);
+            int x = lattice.cols().get(Math.min(i, ni)).end() + 1;
             return new int[] {x, r.start, x, r.end()};
         }
-        Segment c = cols.get(i);
-        int y = rows.get(Math.min(j, nj)).end() + 1;
+        Segment c = lattice.cols().get(i);
+        int y = lattice.rows().get(Math.min(j, nj)).end() + 1;
         return new int[] {c.start, y, c.end(), y};
     }
 
-    private static boolean isOpen(MapGrid grid, List<Segment> cols, List<Segment> rows, int i, int j, int ni,
-            int nj) {
-        int[] p = passage(cols, rows, i, j, ni, nj);
+    private static boolean isOpen(MapGrid grid, Lattice lattice, int i, int j, int ni, int nj) {
+        int[] p = passage(lattice, i, j, ni, nj);
         for (int y = p[1]; y <= p[3]; y++) {
             for (int x = p[0]; x <= p[2]; x++) {
                 if (grid.isFree(x, y)) {
@@ -139,9 +163,9 @@ final class MazeStyle implements StyleBuilder {
         return false;
     }
 
-    private static void open(MapGrid grid, List<Segment> cols, List<Segment> rows, int i, int j, int ni, int nj,
-            Random random, double narrowDoor) {
-        int[] p = passage(cols, rows, i, j, ni, nj);
+    private static void open(MapGrid grid, Lattice lattice, int i, int j, int ni, int nj, Random random,
+            double narrowDoor) {
+        int[] p = passage(lattice, i, j, ni, nj);
         int len = Math.max(p[2] - p[0], p[3] - p[1]) + 1;
         if (len == 2 && random.nextDouble() < narrowDoor) {
             int k = random.nextInt(2);
