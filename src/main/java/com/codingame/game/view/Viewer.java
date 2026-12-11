@@ -187,47 +187,47 @@ public class Viewer {
         hud.update(0, scores(), 0, new boolean[Rules.PLAYER_COUNT]);
     }
 
-    /** Static floor and walls, rendered once in a buffered group. */
+    /** Static floor (one tiling sprite) and walls with their shadows, rendered once in a buffered group. */
     private void initGround() {
         BufferedGroup ground = graphics.createBufferedGroup().setZIndex(Z_GROUND);
+        ground.add(graphics.createTilingSprite().setImage("ground.png")
+                .setBaseWidth(tile * board.getWidth()).setBaseHeight(tile * board.getHeight())
+                .setTileScale((double) tile / ART));
         int shadowOffset = Math.max(3, tile / 8);
         List<Entity<?>> walls = new ArrayList<>();
-        List<Entity<?>> shadows = new ArrayList<>();
         for (Point p : board.points()) {
-            int x = p.getX() * tile;
-            int y = p.getY() * tile;
-            ground.add(graphics.createSprite().setImage("ground.png")
-                    .setBaseWidth(tile).setBaseHeight(tile).setX(x).setY(y));
             if (board.get(p) == Cell.WALL) {
-                shadows.add(graphics.createSprite().setImage("shadow.png")
+                int x = p.getX() * tile;
+                int y = p.getY() * tile;
+                ground.add(graphics.createSprite().setImage("shadow.png")
                         .setBaseWidth(tile + shadowOffset).setBaseHeight(tile + shadowOffset)
                         .setX(x).setY(y + shadowOffset / 2));
                 walls.add(graphics.createSprite().setImage("wall.png")
                         .setBaseWidth(tile).setBaseHeight(tile).setX(x).setY(y));
             }
         }
-        shadows.forEach(ground::add);
         walls.forEach(ground::add);
         boardGroup.add(ground);
     }
 
     private void initPaint() {
         paint = new Sprite[board.getHeight()][board.getWidth()];
+        Group layer = graphics.createGroup().setZIndex(Z_PAINT);
+        boardGroup.add(layer);
         for (Point p : board.points()) {
             Cell cell = board.get(p);
             if (cell.isPaintable()) {
                 Sprite sprite = graphics.createSprite().setImage("paint.png")
                         .setBaseWidth(tile).setBaseHeight(tile)
                         .setAnchor(0.5)
-                        .setX(centerX(p.getX())).setY(centerY(p.getY()))
-                        .setZIndex(Z_PAINT);
+                        .setX(centerX(p.getX())).setY(centerY(p.getY()));
                 if (cell.getOwner() >= 0) {
                     sprite.setTint(Palette.PLAYER[cell.getOwner()]).setAlpha(PAINT_ALPHA);
                 } else {
                     sprite.setAlpha(0);
                 }
                 paint[p.getY()][p.getX()] = sprite;
-                boardGroup.add(sprite);
+                layer.add(sprite);
             }
         }
     }
