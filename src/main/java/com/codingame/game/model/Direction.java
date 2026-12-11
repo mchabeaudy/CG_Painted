@@ -35,19 +35,6 @@ public enum Direction {
         return spriteSuffix;
     }
 
-    public Direction opposite() {
-        switch (this) {
-            case UP:
-                return DOWN;
-            case DOWN:
-                return UP;
-            case LEFT:
-                return RIGHT;
-            default:
-                return LEFT;
-        }
-    }
-
     /** Case insensitive parsing, returns empty for anything that is not one of the 4 directions. */
     public static Optional<Direction> fromString(String value) {
         if (value == null) {
@@ -60,15 +47,5 @@ public enum Direction {
             }
         }
         return Optional.empty();
-    }
-
-    /** Direction of a single step between two adjacent points, or null if they are not adjacent. */
-    public static Direction between(Point from, Point to) {
-        for (Direction d : values()) {
-            if (from.add(d).equals(to)) {
-                return d;
-            }
-        }
-        return null;
     }
 }

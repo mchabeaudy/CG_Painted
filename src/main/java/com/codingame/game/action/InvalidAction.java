@@ -1,23 +1,9 @@
 package com.codingame.game.action;
 
-public class InvalidAction extends Exception{
-
-    public InvalidAction() {
-    }
+/** A player output line that is not a valid command. The message explains what is wrong. */
+public class InvalidAction extends Exception {
 
     public InvalidAction(String message) {
         super(message);
-    }
-
-    public InvalidAction(String message, Throwable cause) {
-        super(message, cause);
-    }
-
-    public InvalidAction(Throwable cause) {
-        super(cause);
-    }
-
-    public InvalidAction(String message, Throwable cause, boolean enableSuppression, boolean writableStackTrace) {
-        super(message, cause, enableSuppression, writableStackTrace);
     }
 }
