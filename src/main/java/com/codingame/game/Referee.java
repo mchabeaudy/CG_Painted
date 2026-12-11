@@ -34,7 +34,7 @@ public class Referee extends AbstractReferee {
 
     static final int FIRST_TURN_MAX_TIME = 1000;
     static final int TURN_MAX_TIME = 50;
-    static final int FRAME_DURATION = 600;
+    static final int FRAME_DURATION = 800;
     /** Captures at least this big get a tooltip on the replay timeline. */
     static final int BIG_CAPTURE = 10;
 
