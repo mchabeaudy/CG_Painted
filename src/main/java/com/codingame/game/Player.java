@@ -6,9 +6,9 @@ import com.codingame.gameengine.core.AbstractMultiplayerPlayer;
 import java.util.ArrayList;
 import java.util.List;
 
+/** A player of the game, controlling {@link #getRobotCount()} robots. */
 public class Player extends AbstractMultiplayerPlayer {
 
-    private int teamId;
     private int robotCount;
 
     @Override
@@ -16,21 +16,17 @@ public class Player extends AbstractMultiplayerPlayer {
         return robotCount;
     }
 
-    /** One action per robot, in increasing robot id order. */
-    public List<Action> getActions() throws TimeoutException, InvalidAction {
+    /**
+     * One action per robot, in increasing robot id order.
+     *
+     * @param league level of the league, which decides the available commands
+     */
+    public List<Action> getActions(int league) throws TimeoutException, InvalidAction {
         List<Action> actions = new ArrayList<>();
         for (String output : getOutputs()) {
-            actions.add(Action.fromInput(output));
+            actions.add(Action.parse(output, league));
         }
         return actions;
-    }
-
-    public int getTeamId() {
-        return teamId;
-    }
-
-    public void setTeamId(int teamId) {
-        this.teamId = teamId;
     }
 
     public int getRobotCount() {

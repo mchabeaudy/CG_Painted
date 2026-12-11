@@ -2,11 +2,18 @@ package com.codingame.game;
 
 import com.codingame.game.action.Action;
 import com.codingame.game.action.InvalidAction;
-import com.codingame.game.map.GameMap;
+import com.codingame.game.map.GeneratedMap;
+import com.codingame.game.map.MapGenerator;
+import com.codingame.game.model.Board;
+import com.codingame.game.model.Direction;
 import com.codingame.game.model.GameState;
-import com.codingame.game.model.Outcome;
 import com.codingame.game.model.Point;
+import com.codingame.game.model.Portal;
 import com.codingame.game.model.Robot;
+import com.codingame.game.model.Rules;
+import com.codingame.game.model.TurnResult;
+import com.codingame.game.model.event.Explosion;
+import com.codingame.game.model.event.ShotEvent;
 import com.codingame.game.view.Viewer;
 import com.codingame.gameengine.core.AbstractPlayer.TimeoutException;
 import com.codingame.gameengine.core.AbstractReferee;
@@ -18,21 +25,18 @@ import com.codingame.gameengine.module.toggle.ToggleModule;
 import com.codingame.gameengine.module.tooltip.TooltipModule;
 import com.google.inject.Inject;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
-import java.util.Set;
 import java.util.stream.Collectors;
 
+/** Runs a game: protocol with the players (docs/DESIGN.md section 5), summary and end screen. */
 public class Referee extends AbstractReferee {
 
-    public static final int MAX_TURNS = 100;
     static final int FIRST_TURN_MAX_TIME = 1000;
-    /**
-     * 4 players x 100 turns x 50ms = 20s, safely below the 30s the engine allows for a whole game.
-     */
     static final int TURN_MAX_TIME = 50;
-    static final int FRAME_DURATION = 500;
+    static final int FRAME_DURATION = 800;
+    /** Captures at least this big get a tooltip on the replay timeline. */
+    static final int BIG_CAPTURE = 10;
 
     @Inject
     private MultiplayerGameManager<Player> gameManager;
@@ -46,152 +50,170 @@ public class Referee extends AbstractReferee {
     private ToggleModule toggleModule;
 
     private League league;
+    private GeneratedMap map;
     private GameState state;
     private Viewer viewer;
-    private final List<Robot> robots = new ArrayList<>();
 
     @Override
     public void init() {
         league = League.of(gameManager.getLeagueLevel());
-        if (gameManager.getPlayerCount() != league.getPlayerCount()) {
-            throw new IllegalStateException("League " + league.getLevel() + " needs " + league.getPlayerCount()
-                    + " players, got " + gameManager.getPlayerCount());
+        if (gameManager.getPlayerCount() != Rules.PLAYER_COUNT) {
+            throw new IllegalStateException("Painted is played by " + Rules.PLAYER_COUNT + " players, got "
+                    + gameManager.getPlayerCount());
         }
-        gameManager.setMaxTurns(MAX_TURNS);
+        gameManager.setMaxTurns(Rules.MAX_TURNS);
         gameManager.setTurnMaxTime(TURN_MAX_TIME);
         gameManager.setFirstTurnMaxTime(FIRST_TURN_MAX_TIME);
         gameManager.setFrameDuration(FRAME_DURATION);
-
-        for (Player player : gameManager.getPlayers()) {
-            player.setTeamId(league.teamOf(player.getIndex()));
-            player.setRobotCount(league.robotsPerPlayer());
-        }
+        gameManager.getPlayers().forEach(p -> p.setRobotCount(league.getRobotsPerPlayer()));
 
         Random random = new Random(gameManager.getSeed());
-        List<Point> spawns = league.getRobots().stream().map(r -> r.start).collect(Collectors.toList());
-        GameMap map = new GameMap(random, league.getWidth(), league.getHeight(), league.hasWalls(),
-                league.hasSpecialElements(), spawns);
-        for (League.RobotSpec spec : league.getRobots()) {
-            robots.add(new Robot(spec.id, league.teamOf(spec.playerIndex), spec.playerIndex, spec.initiative,
-                    spec.start, spec.initialFacing(league.getWidth())));
-        }
-        state = new GameState(map.getCells(), robots, map.getBoxes(), map.getTeleports());
-        state.paint();
+        map = MapGenerator.generate(random, league.getMapSpec());
+        state = new GameState(new Board(map.getWalls()), createRobots(), createPortals(), map::mirror,
+                league.hasBombs(), random);
+        state.paintSpawns();
 
-        viewer = new Viewer(graphicEntityModule, tooltipModule, toggleModule, league, state, MAX_TURNS);
+        viewer = new Viewer(graphicEntityModule, tooltipModule, toggleModule, league, state, map.getStyle());
         viewer.init(gameManager.getPlayers());
+    }
+
+    /** Player 0 owns the robots 0 .. k-1, player 1 the robots k .. 2k-1. */
+    private List<Robot> createRobots() {
+        List<Robot> robots = new ArrayList<>();
+        int k = league.getRobotsPerPlayer();
+        for (int player = 0; player < Rules.PLAYER_COUNT; player++) {
+            Direction facing = player == 0 ? Direction.RIGHT : Direction.LEFT;
+            List<Point> spawns = map.getSpawns().get(player);
+            for (int i = 0; i < k; i++) {
+                robots.add(new Robot(player * k + i, player, spawns.get(i), facing));
+            }
+        }
+        return robots;
+    }
+
+    private List<Portal> createPortals() {
+        List<Portal> portals = new ArrayList<>();
+        for (Point[] pair : map.getPortalPairs()) {
+            portals.add(new Portal(pair[0], pair[1]));
+            portals.add(new Portal(pair[1], pair[0]));
+        }
+        return portals;
     }
 
     @Override
     public void gameTurn(int turn) {
-        robots.forEach(r -> r.rotateInitiative(robots.size()));
-
         for (Player player : gameManager.getActivePlayers()) {
             if (turn == 1) {
                 sendInitialInput(player);
             }
-            sendTurnInput(player);
+            sendTurnInput(player, turn);
             player.execute();
         }
-
         for (Player player : gameManager.getActivePlayers()) {
             readActions(player);
         }
+        if (gameManager.getActivePlayers().size() < Rules.PLAYER_COUNT) {
+            viewer.showEliminations();
+            endGame();
+            return;
+        }
 
-        Set<Integer> active = activePlayerIndexes();
-        List<Outcome> outcomes = robots.stream()
-                .filter(r -> active.contains(r.getPlayerIndex()))
-                .sorted(Comparator.comparingInt(Robot::getInitiative))
-                .map(state::resolve)
-                .collect(Collectors.toList());
-        List<Point> painted = state.paint();
-
-        viewer.update(turn, outcomes, painted, active);
-        addSummary(outcomes);
-
-        if (turn >= MAX_TURNS || !bothTeamsStillPlaying()) {
+        TurnResult result = state.playTurn(turn);
+        viewer.update(result);
+        if (turn == 1) {
+            gameManager.addToGameSummary(String.format("Map: %s (%dx%d)", map.getStyle().getDisplayName(),
+                    map.getWidth(), map.getHeight()));
+        }
+        reportEvents(result);
+        if (turn >= Rules.MAX_TURNS) {
             endGame();
         }
     }
 
     private void sendInitialInput(Player player) {
         player.sendInputLine(Integer.toString(player.getIndex()));
-        player.sendInputLine(Integer.toString(player.getTeamId()));
-        player.sendInputLine(Integer.toString(state.getWidth()));
-        player.sendInputLine(Integer.toString(state.getHeight()));
-        player.sendInputLine(Integer.toString(state.getTeleports().size()));
-        player.sendInputLine(Integer.toString(state.getBoxes().size()));
-        player.sendInputLine(Integer.toString(robots.size()));
-        player.sendInputLine(Integer.toString(league.robotsPerPlayer()));
-        state.getTeleports().forEach(tp -> player.sendInputLine(tp.toInputLine()));
+        player.sendInputLine(map.getWidth() + " " + map.getHeight());
+        player.sendInputLine(Integer.toString(league.getRobotsPerPlayer()));
+        player.sendInputLine(Integer.toString(state.getPortals().size()));
+        state.getPortals().forEach(portal -> player.sendInputLine(portal.toInputLine()));
     }
 
-    private void sendTurnInput(Player player) {
-        for (int y = 0; y < state.getHeight(); y++) {
-            player.sendInputLine(state.rowString(y));
+    private void sendTurnInput(Player player, int turn) {
+        int me = player.getIndex();
+        player.sendInputLine(Integer.toString(turn));
+        player.sendInputLine(state.score(me) + " " + state.score(Rules.opponent(me)));
+        for (int y = 0; y < map.getHeight(); y++) {
+            player.sendInputLine(state.getBoard().rowFor(me, y));
         }
-        robots.forEach(r -> player.sendInputLine(r.toInputLine()));
-        state.getBoxes().forEach(b -> player.sendInputLine(b.toInputLine()));
+        player.sendInputLine(Integer.toString(state.getRobots().size()));
+        state.getRobots().forEach(r -> player.sendInputLine(r.toInputLine(me)));
+        player.sendInputLine(Integer.toString(state.getBombs().size()));
+        state.getBombs().forEach(b -> player.sendInputLine(b.getPosition().toString()));
     }
 
     private void readActions(Player player) {
         try {
-            List<Action> actions = player.getActions();
-            List<Robot> playerRobots = robotsOf(player);
+            List<Action> actions = player.getActions(league.getLevel());
+            List<Robot> robots = state.robotsOf(player.getIndex());
             for (int i = 0; i < actions.size(); i++) {
-                playerRobots.get(i).setAction(actions.get(i));
+                robots.get(i).setAction(actions.get(i));
             }
         } catch (TimeoutException e) {
-            deactivate(player, "timeout!");
+            eliminate(player, "timeout!");
         } catch (InvalidAction e) {
-            deactivate(player, "invalid action: " + e.getMessage());
+            eliminate(player, "invalid command: " + e.getMessage());
         }
     }
 
-    private List<Robot> robotsOf(Player player) {
-        return robots.stream()
-                .filter(r -> r.getPlayerIndex() == player.getIndex())
-                .sorted(Comparator.comparingInt(Robot::getId))
-                .collect(Collectors.toList());
-    }
-
-    private Set<Integer> activePlayerIndexes() {
-        return gameManager.getActivePlayers().stream().map(Player::getIndex).collect(Collectors.toSet());
-    }
-
-    private boolean bothTeamsStillPlaying() {
-        return gameManager.getActivePlayers().stream().map(Player::getTeamId).distinct().count() == 2;
-    }
-
-    private void addSummary(List<Outcome> outcomes) {
-        for (Outcome outcome : outcomes) {
-            Robot robot = outcome.getRobot();
-            Player owner = gameManager.getPlayer(robot.getPlayerIndex());
-            StringBuilder line = new StringBuilder()
-                    .append(owner.getNicknameToken())
-                    .append(" robot ").append(robot.getId())
-                    .append(": ").append(robot.getAction().instruction());
-            if (outcome.getType() == Outcome.Type.BLOCKED) {
-                line.append(" (blocked: ").append(outcome.getReason()).append(')');
+    private void reportEvents(TurnResult result) {
+        for (ShotEvent shot : result.getShots()) {
+            if (shot.isStun()) {
+                summary(String.format("%s's robot %d stunned %s's robot %d!", nickname(shot.getPlayer()),
+                        shot.getRobotId(), nickname(Rules.opponent(shot.getPlayer())), shot.getHitRobotId()));
             }
-            gameManager.addToGameSummary(line.toString());
         }
-        gameManager.addToGameSummary(String.format("Score: team 1 = %d, team 2 = %d", state.score(1),
-                state.score(2)));
+        for (Explosion explosion : result.getExplosions()) {
+            summary(String.format("%s's robot %d picked up a paint bomb (+%d)", nickname(explosion.getPlayer()),
+                    explosion.getRobotId(), explosion.getPainted().size()));
+        }
+        for (Player player : gameManager.getPlayers()) {
+            int captured = result.capturedBy(player.getIndex());
+            if (captured > 0) {
+                summary(player.getNicknameToken() + " captured " + squares(captured) + "!");
+            }
+            if (captured >= BIG_CAPTURE) {
+                gameManager.addTooltip(player, player.getNicknameToken() + " captured " + squares(captured) + "!");
+            }
+        }
+        if (!result.getSpawnedBombs().isEmpty()) {
+            summary("Paint bombs appeared at " + result.getSpawnedBombs().stream()
+                    .map(b -> "(" + b.getPosition().getX() + "," + b.getPosition().getY() + ")")
+                    .collect(Collectors.joining(" and ")));
+        }
     }
 
-    private void deactivate(Player player, String message) {
-        gameManager.addToGameSummary(GameManager.formatErrorMessage(player.getNicknameToken() + " - " + message));
+    private static String squares(int count) {
+        return count + (count == 1 ? " square" : " squares");
+    }
+
+    private String nickname(int player) {
+        return gameManager.getPlayer(player).getNicknameToken();
+    }
+
+    private void summary(String line) {
+        gameManager.addToGameSummary(line);
+    }
+
+    private void eliminate(Player player, String message) {
+        summary(GameManager.formatErrorMessage(player.getNicknameToken() + " - " + message));
         gameManager.addTooltip(player, player.getNicknameToken() + " " + message);
         player.deactivate(player.getNicknameToken() + " " + message);
         player.setScore(-1);
     }
 
     private void endGame() {
-        for (Player player : gameManager.getPlayers()) {
-            if (player.isActive()) {
-                player.setScore(state.score(player.getTeamId()));
-            }
+        for (Player player : gameManager.getActivePlayers()) {
+            player.setScore(state.score(player.getIndex()));
         }
         gameManager.endGame();
     }
@@ -200,7 +222,7 @@ public class Referee extends AbstractReferee {
     public void onEnd() {
         int[] scores = gameManager.getPlayers().stream().mapToInt(Player::getScore).toArray();
         String[] texts = gameManager.getPlayers().stream()
-                .map(p -> p.isActive() ? p.getScore() + " squares" : "eliminated")
+                .map(p -> p.isActive() ? squares(p.getScore()) : "eliminated")
                 .toArray(String[]::new);
         endScreenModule.setScores(scores, texts);
         endScreenModule.setTitleRankingsSprite("logo.png");
