@@ -5,5 +5,5 @@
 
 ```bash
 python3 tools/statements/gen.py .     # regenerate from the repository root
-python3 tools/statements/check.py .   # check that every HTML file has balanced tags
+python3 tools/statements/check.py config/*/*.html   # check that every HTML file has balanced tags
 ```
