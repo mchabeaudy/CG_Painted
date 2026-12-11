@@ -113,7 +113,8 @@ class SimulationTest {
         assertNull(result.failCause);
         assertEquals(-1, result.scores.get(1));
         assertTrue(result.scores.get(0) > 0);
-        assertTrue(summaryContains(result, "Unknown command 'DANCE'"), "the error message should explain what is wrong");
+        assertTrue(summaryContains(result, "Unknown command 'DANCE'"),
+                "the error message should explain what is wrong");
         assertTrue(result.views.size() < 5, "game should end at once, got " + result.views.size() + " views");
     }
 
