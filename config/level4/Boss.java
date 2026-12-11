@@ -11,13 +11,19 @@ import java.util.StringTokenizer;
 /**
  * Boss of league 4.
  *
- * Every robot plans its next turns with a beam search over its possible moves (and shots): the
- * simulation paints the squares on the way, picks up bombs and applies the exact capture rule (a
- * zone of at most 25 squares not painted by us and without enemy robot is captured), so the robot
- * naturally draws loops that close areas. A potential field (value of the squares nearby, bombs)
- * guides the robot beyond the search horizon. The robots plan one after the other, each one seeing
- * the paint planned by its teammates, and each one prefers the squares it is the closest to (the
- * map is split between them).
+ * Every robot plans its next 7 turns with a beam search over its possible moves and shots: the
+ * simulation paints the squares on the way (enemy paint is worth 2, a 2 points swing), picks up
+ * bombs, stuns the enemy robots in the line of fire and applies the exact capture rule (a zone of
+ * at most 25 squares not painted by us and without enemy robot is captured), so the robots draw
+ * loops and cuts that close areas, with paint or with shots. A potential field guides the robots
+ * beyond the search horizon: squares to paint (enemy paint far from the enemy robots first),
+ * bombs we can reach first, and our own territory around an enemy intruder (an area holding one
+ * of our robots cannot be captured, and the intruder gets shot).
+ *
+ * Coordination: the robot with the best opportunity plans first, the next ones see its planned
+ * paint as already done (no duplicate work, and joint captures) and prefer the squares they are
+ * the closest to, so the robots split the map. Moves that end in the line of fire of an enemy
+ * robot ready to shoot are avoided. Fully deterministic.
  */
 class Player {
 
@@ -28,6 +34,8 @@ class Player {
     static final int DEPTH = 7;
     /** Robots consider the squares their teammates are closer to as less interesting. */
     static final boolean SPLIT = true;
+    /** Plan first the robot with the best opportunity (otherwise by robot id). */
+    static final boolean ORDER_BY_VALUE = true;
     static final double SPLIT_FACTOR = 0.35;
     static final boolean SHOOT = LEAGUE >= 3;
     /** Avoid ending a move in the line of fire of an enemy robot that can shoot. */
@@ -270,7 +278,19 @@ class Player {
         String[] commands = new String[myRobots.size()];
         long[] claimed = mineBits.clone();
         boolean[] reserved = new boolean[n];
-        for (int i = 0; i < myRobots.size(); i++) {
+        Integer[] order = new Integer[myRobots.size()];
+        double[] value = new double[myRobots.size()];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i;
+            if (ORDER_BY_VALUE && myRobots.get(i)[3] == 0 && order.length > 1) {
+                // the robot with the best opportunity chooses first
+                computeWeights(i, claimed);
+                Plan alone = search(myRobots.get(i), claimed, reserved, -1);
+                value[i] = alone == null ? 0 : alone.score;
+            }
+        }
+        Arrays.sort(order, (a, b) -> Double.compare(value[b], value[a]));
+        for (int i : order) {
             int[] robot = myRobots.get(i);
             int id = robot[0] % 6;
             if (robot[3] > 0) {
@@ -314,6 +334,7 @@ class Player {
         int dir;
         boolean shoot;
         long[] bits;
+        double score;
         int capture;
     }
 
@@ -414,6 +435,7 @@ class Player {
         plan.dir = best.firstDir;
         plan.shoot = best.firstShoot;
         plan.bits = best.bits;
+        plan.score = best.score;
         plan.capture = best.firstShoot ? 0 : best.firstCapture - 1;
         return plan;
     }

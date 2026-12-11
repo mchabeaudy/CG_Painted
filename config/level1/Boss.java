@@ -12,7 +12,7 @@ import java.util.Scanner;
 class Player {
 
     /** Probability of a random step instead of the planned one. */
-    static final double NOISE = 0.3;
+    static final double NOISE = 0.2;
 
     static final int[] DX = {-1, 1, 0, 0};
     static final int[] DY = {0, 0, -1, 1};

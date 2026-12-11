@@ -24,6 +24,8 @@ class Player {
     static final int DEPTH = 1;
     /** Robots consider the squares their teammates are closer to as less interesting. */
     static final boolean SPLIT = true;
+    /** Plan first the robot with the best opportunity (otherwise by robot id). */
+    static final boolean ORDER_BY_VALUE = false;
     static final double SPLIT_FACTOR = 0.35;
     static final boolean SHOOT = LEAGUE >= 3;
     /** Avoid ending a move in the line of fire of an enemy robot that can shoot. */
@@ -266,7 +268,19 @@ class Player {
         String[] commands = new String[myRobots.size()];
         long[] claimed = mineBits.clone();
         boolean[] reserved = new boolean[n];
-        for (int i = 0; i < myRobots.size(); i++) {
+        Integer[] order = new Integer[myRobots.size()];
+        double[] value = new double[myRobots.size()];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i;
+            if (ORDER_BY_VALUE && myRobots.get(i)[3] == 0 && order.length > 1) {
+                // the robot with the best opportunity chooses first
+                computeWeights(i, claimed);
+                Plan alone = search(myRobots.get(i), claimed, reserved, -1);
+                value[i] = alone == null ? 0 : alone.score;
+            }
+        }
+        Arrays.sort(order, (a, b) -> Double.compare(value[b], value[a]));
+        for (int i : order) {
             int[] robot = myRobots.get(i);
             int id = robot[0] % 6;
             if (robot[3] > 0) {
@@ -310,6 +324,7 @@ class Player {
         int dir;
         boolean shoot;
         long[] bits;
+        double score;
         int capture;
     }
 
@@ -410,6 +425,7 @@ class Player {
         plan.dir = best.firstDir;
         plan.shoot = best.firstShoot;
         plan.bits = best.bits;
+        plan.score = best.score;
         plan.capture = best.firstShoot ? 0 : best.firstCapture - 1;
         return plan;
     }
