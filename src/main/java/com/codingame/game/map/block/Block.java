@@ -1,11 +1,9 @@
 package com.codingame.game.map.block;
 
-import com.codingame.game.map.Point;
+import com.codingame.game.model.Point;
 import java.util.List;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
 public class Block {
 
     private final int width;
@@ -13,6 +11,14 @@ public class Block {
     private final List<Point> walls;
     private final int x;
     private final int y;
+
+    public Block(int width, int height, List<Point> walls, int x, int y) {
+        this.width = width;
+        this.height = height;
+        this.walls = walls;
+        this.x = x;
+        this.y = y;
+    }
 
     public Block verticalFlip(int mapWidth) {
         int newX = mapWidth - x - width;

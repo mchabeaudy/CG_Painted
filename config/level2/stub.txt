@@ -14,22 +14,29 @@ loop boxCount read boxX:int boxY:int
 loop robotPerPlayer write WAIT
 
 STATEMENT
-Paint or be painted
+Paint more squares than the opponent team before the end of the 100 turns.
 
 INPUT
-playerId: your player id (0 to 3)
+playerId: your player id (0 or 1)
 teamId: your team id (1 or 2)
-boardWidth: width of the board (15 in level 1, 24 in other levels)
-boardHeight: height of the board (15 in level 1, 19 in other levels)
-tpCount: number of teleport (0 to 4. 0 in this level)
-boxCount: number of boxes (0 to 4. 0 in this level)
-robotCount: number of robots (2 to 8. 4 in this level)
-robotPerPlayer: number of robots per player (1 or 2. 2 in this level)
-robotOwner: id of the player who own this robot (0 to 3)
-robotId: robot id (1 to 8)
-robotX : x robot position
-robotY : y robot position
-robotOwner : id of robot owner (0 to 3)
-robotTeam : team id of the robot (1 or 2)
-robotInit : robot initiative (1 to 8. used in case of conflict)
-line: boardHeight characters (. for empty, x for wall, 1 or 2 for painted square)
+boardWidth: width of the board (24 in this league)
+boardHeight: height of the board (19 in this league)
+tpCount: number of teleports (always 0 in this league)
+boxCount: number of boxes (always 0 in this league)
+robotCount: total number of robots (4 in this league)
+robotPerPlayer: number of robots you control (2 in this league)
+tpX: x coordinate of the teleport
+tpY: y coordinate of the teleport
+tpGroupId: group of the teleport (1 or 2), a robot using it arrives on the other teleport of the same group
+line: one row of the board, from y=0: '.' for an empty square, 'x' for a wall, '1' or '2' for a square painted by team 1 or 2
+robotId: id of the robot (1 to 4)
+robotX: x coordinate of the robot (0 is the left column)
+robotY: y coordinate of the robot (0 is the top row)
+robotOwner: id of the player who controls the robot (0 or 1)
+robotTeam: team id of the robot (1 or 2)
+robotInit: initiative of the robot this turn (1 to robotCount), robots act in increasing initiative order
+boxX: x coordinate of the box
+boxY: y coordinate of the box
+
+OUTPUT
+WAIT | MOVE UP|DOWN|LEFT|RIGHT | MOVE x y (one line per robot, in increasing robot id order)

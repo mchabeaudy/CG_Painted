@@ -1,0 +1,326 @@
+<div class="statement-body">
+  <!-- GOAL -->
+  <div class="statement-section statement-goal">
+    <h1><span class="icon icon-goal">&nbsp;</span> <span>Objectif</span></h1>
+    <div class="statement-goal-content">
+      Faites équipe avec un autre joueur, contrôlez vos robots peintres et peignez plus de cases
+      que l'équipe adverse avant la fin des <const>100</const> tours.
+    </div>
+  </div>
+
+  <!-- RULES -->
+  <div class="statement-section statement-rules">
+    <h1><span class="icon icon-rules">&nbsp;</span> <span>Règles</span></h1>
+    <div>
+      <div class="statement-rules-content">
+        <div class="statement-new-league-rule">
+          La partie se joue désormais à <const>4</const> joueurs répartis en <const>2</const>
+          équipes de <const>2</const>. Les coéquipiers partagent le même score : le nombre de
+          cases peintes par leur équipe.
+        </div>
+        Chaque joueur contrôle des robots peintres. À la fin de chaque tour, chaque robot peint la
+        case sur laquelle il se trouve de la couleur de son équipe.
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Le plateau</h3>
+        <ul>
+          <li>Le plateau mesure <const>24</const>&times;<const>19</const> cases et contient des
+            murs. Une nouvelle carte est générée aléatoirement à chaque partie.</li>
+          <li>Les robots ne peuvent pas traverser les murs, et les murs ne peuvent pas être
+            peints.</li>
+          <li>La moitié gauche de la carte est le reflet de la moitié droite : les deux équipes
+            jouent donc sur la même carte. Toutes les cases qui ne sont pas des murs sont
+            accessibles.</li>
+          <li>(<const>0</const>,<const>0</const>) est la case en haut à gauche. <var>x</var>
+            augmente vers la droite et <var>y</var> augmente vers le bas.</li>
+        </ul>
+        <div class="statement-new-league-rule">
+          <ul>
+            <li>Les joueurs <const>0</const> et <const>1</const> forment l'équipe
+              <const>1</const> et commencent à gauche. Les joueurs <const>2</const> et
+              <const>3</const> forment l'équipe <const>2</const> et commencent à droite.</li>
+          </ul>
+        </div>
+        La carte <b>peut</b> contenir des téléporteurs et des caisses :
+        <ul>
+          <li><b>Téléporteurs</b> : soit aucun téléporteur, soit <const>4</const> téléporteurs,
+            placés dans les coins de la carte en (<const>1</const>,<const>1</const>),
+            (<const>22</const>,<const>1</const>), (<const>1</const>,<const>17</const>) et
+            (<const>22</const>,<const>17</const>). Ils forment <const>2</const> groupes
+            (identifiants <const>1</const> et <const>2</const>) : chaque téléporteur est relié à
+            l'autre téléporteur de son groupe, soit horizontalement, soit en diagonale. Les robots
+            peuvent marcher sur les téléporteurs, et les cases des téléporteurs se peignent comme
+            les autres.</li>
+          <li><b>Caisses</b> : sur certaines cartes avec téléporteurs, <const>4</const> caisses
+            démarrent près des coins, en (<const>2</const>,<const>2</const>),
+            (<const>21</const>,<const>2</const>), (<const>2</const>,<const>16</const>) et
+            (<const>21</const>,<const>16</const>). Les robots ne peuvent pas traverser les
+            caisses, mais ils peuvent les pousser et les tirer.</li>
+        </ul>
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Les robots</h3>
+        <div class="statement-new-league-rule">
+          <ul>
+            <li>Il y a désormais <const>8</const> robots. Chaque joueur en contrôle
+              <const>2</const> : le joueur <const>0</const> possède les robots <const>1</const> et
+              <const>2</const>, le joueur <const>1</const> les robots <const>3</const> et
+              <const>4</const>, le joueur <const>2</const> les robots <const>5</const> et
+              <const>6</const>, le joueur <const>3</const> les robots <const>7</const> et
+              <const>8</const>.</li>
+          </ul>
+        </div>
+        <ul>
+          <li>Une case ne peut jamais contenir plus d'un robot, et les robots ne peuvent pas
+            sortir du plateau.</li>
+          <li>Une case est <b>libre</b> si elle se trouve sur le plateau et ne contient ni mur, ni
+            robot, ni caisse.</li>
+        </ul>
+        À chaque tour, vous devez donner l'une des commandes suivantes à chacun de vos robots :
+        <ul>
+          <li><action>WAIT</action> : le robot ne fait rien.</li>
+          <li><action>MOVE</action> <var>direction</var>, où <var>direction</var> vaut
+            <action>UP</action> (<var>y</var> diminue), <action>DOWN</action> (<var>y</var>
+            augmente), <action>LEFT</action> (<var>x</var> diminue) ou <action>RIGHT</action>
+            (<var>x</var> augmente) : le robot avance d'une case dans cette direction si la
+            destination est libre. Sinon, le robot est bloqué et reste sur place.</li>
+          <li><action>MOVE</action> <var>x</var> <var>y</var> : le robot avance d'<b>une seule
+            case</b> le long d'un plus court chemin vers la case (<var>x</var>,<var>y</var>), en
+            passant par des cases libres. Si la case cible n'est pas libre, est inaccessible, ou
+            s'il s'agit de la case du robot lui-même, le robot ne fait rien.</li>
+          <li><action>PUSH</action> <var>direction</var> : la caisse située sur la case voisine
+            dans cette direction est poussée d'une case, et le robot prend la place de la caisse.
+            Il ne se passe rien s'il n'y a pas de caisse à cet endroit ou si la case derrière la
+            caisse n'est pas libre.</li>
+          <li><action>PULL</action> <var>direction</var> : le robot avance d'une case dans cette
+            direction et entraîne la caisse située du côté <b>opposé</b> jusqu'à la case qu'il
+            vient de quitter. Il ne se passe rien s'il n'y a pas de caisse du côté opposé ou si la
+            destination n'est pas libre.</li>
+          <li><action>TELEPORT</action> : si le robot se trouve sur un téléporteur, il est
+            transporté sur l'autre téléporteur du même groupe. Il ne se passe rien si cette case
+            de sortie n'est pas libre (un robot ou une caisse s'y trouve).</li>
+        </ul>
+        Les caisses peuvent être poussées ou tirées sur un téléporteur pour le bloquer : un robot
+        ne peut ni marcher sur un téléporteur recouvert d'une caisse, ni y arriver.<br>
+        <br>
+        Exemple : le robot <const>1</const> est en (<const>4</const>,<const>3</const>), à côté
+        d'une caisse en (<const>5</const>,<const>3</const>). Avec <action>PUSH RIGHT</action>, la
+        caisse va en (<const>6</const>,<const>3</const>) et le robot en
+        (<const>5</const>,<const>3</const>). Avec <action>PULL LEFT</action>, le robot va en
+        (<const>3</const>,<const>3</const>) et la caisse en (<const>4</const>,<const>3</const>).
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">La peinture</h3>
+        <ul>
+          <li>À la fin du tour, une fois que tous les robots ont agi, chaque robot peint la case
+            sur laquelle il se trouve de la couleur de son équipe.</li>
+          <li>Une case peinte par l'autre équipe est repeinte et appartient désormais à votre
+            équipe.</li>
+          <li>Les cases de départ des robots sont peintes dès le début de la partie.</li>
+        </ul>
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Ordre des actions</h3>
+        Les robots agissent les uns après les autres, par ordre croissant d'<b>initiative</b>.
+        Quand vient son tour d'agir, un robot voit le plateau tel que l'ont laissé les robots qui
+        ont agi avant lui.
+        <ul>
+          <li>Chaque robot a une initiative différente, comprise entre <const>1</const> et
+            <var>robotCount</var>, et fournie dans les entrées.</li>
+          <li>Au début de chaque tour, l'initiative de chaque robot augmente de <const>1</const>.
+            Après avoir atteint <var>robotCount</var>, elle revient à <const>1</const>.</li>
+        </ul>
+        Exemple :
+        <ul>
+          <li>Robot <const>1</const> en (<const>5</const>,<const>5</const>), initiative
+            <const>1</const> : <action>MOVE RIGHT</action></li>
+          <li>Robot <const>2</const> en (<const>7</const>,<const>5</const>), initiative
+            <const>2</const> : <action>MOVE LEFT</action></li>
+        </ul>
+        Le robot <const>1</const> agit en premier et se déplace en
+        (<const>6</const>,<const>5</const>). Le robot <const>2</const> est alors bloqué par le
+        robot <const>1</const> et reste en (<const>7</const>,<const>5</const>).
+
+        <!-- Victory conditions -->
+        <div class="statement-victory-conditions">
+          <div class="icon victory">&nbsp;</div>
+          <div class="blk">
+            <div class="title">Conditions de victoire</div>
+            <div class="text">
+              <ul style="padding-bottom: 0; margin-bottom: 0;">
+                <li>Après <const>100</const> tours, votre équipe a peint plus de cases que
+                  l'équipe adverse. Si les deux équipes ont peint le même nombre de cases, la
+                  partie est nulle.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lose conditions -->
+        <div class="statement-lose-conditions">
+          <div class="icon lose">&nbsp;</div>
+          <div class="blk">
+            <div class="title">Conditions de défaite</div>
+            <div class="text">
+              <ul style="padding-bottom: 0; margin-bottom: 0;">
+                <li>Votre programme ne répond pas dans le temps imparti, ou plante.</li>
+                <li>Votre programme envoie une commande invalide.</li>
+                <li>Après <const>100</const> tours, votre équipe a peint moins de cases que
+                  l'équipe adverse.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="statement-new-league-rule">
+          Un joueur qui ne répond pas dans le temps imparti, plante ou envoie une commande
+          invalide est éliminé et obtient un score de <const>-1</const>. Ses robots restent sur le
+          plateau mais n'agissent plus, et son coéquipier continue de jouer. Si les deux joueurs
+          d'une équipe sont éliminés, la partie s'arrête immédiatement.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPERT RULES -->
+  <div class="statement-section statement-expertrules">
+    <h1><span class="icon icon-expertrules">&nbsp;</span> <span>Détails techniques</span></h1>
+    <div class="statement-expert-rules-content">
+      <ul>
+        <li>Les commandes ne sont pas sensibles à la casse et les espaces en trop sont
+          ignorés.</li>
+        <li>Tout texte écrit après les paramètres d'une commande est affiché au-dessus du robot
+          dans le visualiseur (<const>40</const> caractères maximum). Exemple :
+          <action>MOVE 3 4 J'arrive !</action></li>
+        <li>Une commande qui ne peut pas être exécutée (déplacement vers un obstacle, aucune
+          caisse à pousser...) n'est pas une erreur : le robot ne fait simplement rien ce
+          tour-ci.</li>
+        <li><action>MOVE</action> <var>x</var> <var>y</var> ne déplace le robot que d'une case.
+          Le plus court chemin est recalculé à chaque tour, avec les positions actuelles des
+          robots et des caisses. Il n'emprunte jamais les téléporteurs et ne déplace jamais de
+          caisse.</li>
+        <li>Environ <const>75</const> % des cartes ont des téléporteurs, et environ
+          <const>75</const> % de celles-ci ont aussi des caisses.</li>
+        <li>Une caisse n'efface pas la peinture : une case sous une caisse garde sa couleur et
+          compte toujours.</li>
+        <li>Dans le visualiseur, le menu des options permet d'afficher les coordonnées et les
+          identifiants des robots (<b>DEBUG</b>) et d'afficher ou masquer les messages des robots
+          (<b>ROBOT MESSAGES</b>). Survolez un robot, un téléporteur ou une caisse pour voir ses
+          détails.</li>
+        <li>Le code source du jeu est disponible sur
+          <a href="https://github.com/mchabeaudy/CG_Painted" target="_blank"
+             rel="nofollow noopener noreferrer">GitHub</a>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- PROTOCOL -->
+  <div class="statement-section statement-protocol">
+    <h1><span class="icon icon-protocol">&nbsp;</span> <span>Protocole de jeu</span></h1>
+
+    <!-- Protocol block -->
+    <div class="blk">
+      <div class="title">Entrées d'initialisation</div>
+      <div class="text">
+        <div class="statement-new-league-rule">
+          <span class="statement-lineno">Ligne 1 :</span> <var>playerId</var>, votre identifiant
+          de joueur (de <const>0</const> à <const>3</const>).
+        </div>
+        <span class="statement-lineno">Ligne 2 :</span> <var>teamId</var>, votre équipe
+        (<const>1</const> ou <const>2</const>).<br>
+        <span class="statement-lineno">Ligne 3 :</span> <var>boardWidth</var>, la largeur du
+        plateau.<br>
+        <span class="statement-lineno">Ligne 4 :</span> <var>boardHeight</var>, la hauteur du
+        plateau.<br>
+        <span class="statement-lineno">Ligne 5 :</span> <var>tpCount</var>, le nombre de
+        téléporteurs (<const>0</const> ou <const>4</const>).<br>
+        <span class="statement-lineno">Ligne 6 :</span> <var>boxCount</var>, le nombre de caisses
+        (<const>0</const> ou <const>4</const>).<br>
+        <span class="statement-lineno">Ligne 7 :</span> <var>robotCount</var>, le nombre total de
+        robots.<br>
+        <span class="statement-lineno">Ligne 8 :</span> <var>robotPerPlayer</var>, le nombre de
+        robots que vous contrôlez.<br>
+        <span class="statement-lineno"><var>tpCount</var> lignes suivantes :</span>
+        <const>3</const> entiers décrivant un téléporteur :
+        <ul>
+          <li><var>tpX</var> et <var>tpY</var> : la position du téléporteur.</li>
+          <li><var>tpGroupId</var> : le groupe du téléporteur (<const>1</const> ou
+            <const>2</const>). Un robot qui utilise ce téléporteur arrive sur l'autre téléporteur
+            ayant le même identifiant de groupe.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="blk">
+      <div class="title">Entrées pour un tour de jeu</div>
+      <div class="text">
+        <span class="statement-lineno"><var>boardHeight</var> lignes suivantes :</span> une ligne
+        du plateau, en commençant par <var>y</var> = <const>0</const> : une chaîne de
+        <var>boardWidth</var> caractères, un par case :
+        <ul>
+          <li><const>.</const> pour une case qui n'a pas été peinte,</li>
+          <li><const>x</const> pour un mur,</li>
+          <li><const>1</const> ou <const>2</const> pour une case peinte par l'équipe
+            <const>1</const> ou l'équipe <const>2</const>.</li>
+        </ul>
+        Les téléporteurs et les caisses n'apparaissent pas dans ces lignes.<br>
+        <span class="statement-lineno"><var>robotCount</var> lignes suivantes :</span>
+        <const>6</const> entiers décrivant un robot :
+        <ul>
+          <li><var>robotId</var> : l'identifiant du robot.</li>
+          <li><var>robotX</var> et <var>robotY</var> : la position du robot.</li>
+          <li><var>robotOwner</var> : l'identifiant du joueur qui contrôle le robot.</li>
+          <li><var>robotTeam</var> : l'équipe du robot.</li>
+          <li><var>robotInit</var> : l'initiative du robot pour ce tour.</li>
+        </ul>
+        <span class="statement-lineno"><var>boxCount</var> lignes suivantes :</span>
+        <const>2</const> entiers <var>boxX</var> et <var>boxY</var> : la position d'une caisse.
+      </div>
+    </div>
+
+    <div class="blk">
+      <div class="title">Sortie pour un tour de jeu</div>
+      <div class="text">
+        <var>robotPerPlayer</var> lignes (<const>2</const> dans cette ligue) : une commande par
+        robot que vous contrôlez, par ordre croissant d'identifiant de robot. Chaque commande est
+        l'une des suivantes :
+        <ul>
+          <li><action>WAIT</action></li>
+          <li><action>MOVE</action> <var>direction</var> (<action>UP</action>,
+            <action>DOWN</action>, <action>LEFT</action> ou <action>RIGHT</action>)</li>
+          <li><action>MOVE</action> <var>x</var> <var>y</var></li>
+          <li><action>PUSH</action> <var>direction</var></li>
+          <li><action>PULL</action> <var>direction</var></li>
+          <li><action>TELEPORT</action></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="blk">
+      <div class="title">Contraintes</div>
+      <div class="text">
+        <var>boardWidth</var> = <const>24</const><br>
+        <var>boardHeight</var> = <const>19</const><br>
+        <var>tpCount</var> = <const>0</const> ou <const>4</const><br>
+        <var>boxCount</var> = <const>0</const> ou <const>4</const><br>
+        <var>robotCount</var> = <const>8</const><br>
+        <var>robotPerPlayer</var> = <const>2</const><br>
+        La partie dure <const>100</const> tours.<br>
+        Temps de réponse pour le premier tour &le; <const>1000</const> ms<br>
+        Temps de réponse pour un tour &le; <const>50</const> ms
+      </div>
+    </div>
+  </div>
+
+  <!-- HINTS -->
+  <div class="statement-section statement-expertrules">
+    <h1><span class="icon icon-expertrules">&nbsp;</span> <span>Conseils pour débuter</span></h1>
+    <div class="statement-expert-rules-content">
+      <ul>
+        <li>Vous ne pouvez pas communiquer avec votre coéquipier, mais vous voyez où se trouvent
+          ses robots (<var>robotOwner</var> et <var>robotTeam</var>) : évitez de peindre les mêmes
+          cases.</li>
+        <li>Les robots de votre coéquipier peuvent bloquer les vôtres, tout comme ceux de vos
+          adversaires.</li>
+        <li>Les téléporteurs permettent de rejoindre rapidement le côté adverse de la carte pour
+          repeindre ses cases.</li>
+      </ul>
+    </div>
+  </div>
+</div>

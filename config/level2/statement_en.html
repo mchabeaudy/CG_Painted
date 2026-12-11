@@ -1,68 +1,103 @@
 <div class="statement-body">
+  <!-- LEAGUE ALERT -->
+  <div style="color: #7cc576; background-color: rgba(124, 197, 118, .1); padding: 20px; margin-right: 15px; margin-left: 15px; margin-bottom: 10px; text-align: left;">
+    <p style="text-align: center; font-weight: 700; margin-bottom: 6px;">This is a <b>league based</b> game.</p>
+    <span class="statement-league-alert-content">
+      The first leagues are a tutorial: new rules and game elements are unlocked as you climb
+      the leagues. New in this league: a bigger board with <b>walls</b>, and <b>2 robots</b> per
+      player.
+    </span>
+  </div>
+
   <!-- GOAL -->
   <div class="statement-section statement-goal">
     <h1><span class="icon icon-goal">&nbsp;</span> <span>Goal</span></h1>
-
-    <div class="statement-goal-content">Equipped with painting robots you will have to paint the
-      largest area before the time runs out.
-      <p>Source code is accessible <a href="https://github.com/mchabeaudy/CG_Painted"
-                                      target="_blank" rel="nofollow noopener noreferrer">here</a>.
-      </p>
+    <div class="statement-goal-content">
+      Control your painting robots and paint more squares than your opponent before the end of
+      the <const>100</const> turns.
     </div>
-
   </div>
+
+  <!-- RULES -->
   <div class="statement-section statement-rules">
     <h1><span class="icon icon-rules">&nbsp;</span> <span>Rules</span></h1>
-
     <div>
       <div class="statement-rules-content">
-        During this painting battle you will have to give <const>INSTRUCTION</const> to your
-        robots.<br>
+        The game is played by <const>2</const> players on a rectangular grid. Each player controls
+        painting robots. At the end of every turn, each robot paints the square it stands on with
+        the colour of its team.
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">The board</h3>
         <div class="statement-new-league-rule">
-          You have 2 robots under your control.<br>
+          <ul>
+            <li>The board is now <const>24</const>&times;<const>19</const> squares and contains
+              <b>walls</b>. A new map is randomly generated for each game.</li>
+            <li>Robots cannot go through walls, and walls cannot be painted.</li>
+            <li>The left half of the map is the mirror image of the right half, so both teams
+              play on the same map. Every square that is not a wall can be reached.</li>
+          </ul>
         </div>
         <ul>
-          <li>MOVE : Your robot will move.</li>
-          <li>WAIT : Your robot will not do anything.</li>
+          <li>(<const>0</const>,<const>0</const>) is the upper-left square. <var>x</var> increases
+            to the right and <var>y</var> increases downwards.</li>
+          <li>Player <const>0</const> is team <const>1</const> and starts on the left side.
+            Player <const>1</const> is team <const>2</const> and starts on the right side.</li>
         </ul>
-        <br>
-        The board is made with a square grid where (0,0) coordinate is UPPER LEFT square.<br>
-        A <const>MOVE</const> instruction must be followed by a <const>DIRECTION</const>.
-        <ul>
-          <li>RIGHT - increasing x coordinate.</li>
-          <li>LEFT - decreasing x coordinate.</li>
-          <li>UP - decreasing y coordinate.</li>
-          <li>DOWN - increasing y coordinate.</li>
-        </ul>
-        <br>
-        If there is no obstacle on your destination, your robot will move to it and will
-        automatically paint the square on which it arrives.<br>
-        If the square was already painted by the other team, your robot will paint over it.<br>
-        To simplify the problem you can also type <const>MOVE x y</const>. If the destination is
-        empty and a path to the destination exists then the robot will try to move to the
-        destination using a path as short as possible.<br>
-        <br>
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Robots</h3>
         <div class="statement-new-league-rule">
-          Now there are walls on the map. Robots cannot paint or walk on walls.<br>
-          At the beginning of each round a new random map is generated so walls are not in the same
-          position.<br>
+          <ul>
+            <li>Each player now controls <const>2</const> robots. Player <const>0</const> owns
+              robots <const>1</const> and <const>2</const>, player <const>1</const> owns robots
+              <const>3</const> and <const>4</const>.</li>
+          </ul>
         </div>
-        <br>
-        What happen in case of conflict? (2 or more robots that want to take action leading into incompatible position)<br>
-        Robots have an initiative attribute that changes each turn.<br>
-        Robots perform their action sequentially starting with the robot with the lowest initiative.<br>
-        Exemple: <br>
         <ul>
-          <li>Robot 1 : x=5, y=5, init=1, action=MOVE RIGHT</li>
-          <li>Robot 2 : x=7, y=5, init=2, action=MOVE LEFT</li>
+          <li>A square can never hold more than one robot, and robots cannot leave the board.</li>
         </ul>
-        Robot 1 will move first on (6,5) because it has a lower initiative.<br>
-        Then Robot 2 will not do anything as square (6,5) is not empty.<br>
-        Robot initiative increases by 1 each turn until it reaches maximum number of robots, then it
-        comes back to 1.<br>
-        <br>
-        The game stands for 100 turns. Afterward, the team that painted the most squares win the
-        game!<br>
+        Each turn, you must give one of the following commands to each of your robots:
+        <ul>
+          <li><action>WAIT</action>: the robot does nothing.</li>
+          <li><action>MOVE</action> <var>direction</var>, where <var>direction</var> is
+            <action>UP</action> (decreasing <var>y</var>), <action>DOWN</action> (increasing
+            <var>y</var>), <action>LEFT</action> (decreasing <var>x</var>) or
+            <action>RIGHT</action> (increasing <var>x</var>): the robot moves one square in that
+            direction. If the destination is outside the board, a wall or occupied by a robot,
+            the robot bumps and stays where it is.</li>
+          <li><action>MOVE</action> <var>x</var> <var>y</var>: the robot moves <b>one square</b>
+            along a shortest path towards the square (<var>x</var>,<var>y</var>). Walls and other
+            robots are obstacles. If the target square is not free, outside the board,
+            unreachable, or is the robot's own square, the robot does nothing.</li>
+        </ul>
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Painting</h3>
+        <ul>
+          <li>At the end of the turn, once every robot has acted, each robot paints the square it
+            stands on with its team colour.</li>
+          <li>A square painted by the other team is painted over and now belongs to your team.</li>
+          <li>The starting squares of the robots are painted at the beginning of the game.</li>
+        </ul>
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Order of actions</h3>
+        Robots act one after the other, in increasing order of <b>initiative</b>. When it is its
+        turn to act, a robot sees the board as left by the robots that acted before it.
+        <ul>
+          <li>Every robot has a different initiative, between <const>1</const> and
+            <var>robotCount</var>, given in the input.</li>
+          <li>At the beginning of each turn, the initiative of every robot increases by
+            <const>1</const>. After reaching <var>robotCount</var>, it goes back to
+            <const>1</const>.</li>
+        </ul>
+        Example:
+        <ul>
+          <li>Robot <const>1</const> at (<const>5</const>,<const>5</const>), initiative
+            <const>1</const>: <action>MOVE RIGHT</action></li>
+          <li>Robot <const>2</const> at (<const>7</const>,<const>5</const>), initiative
+            <const>2</const>: <action>MOVE LEFT</action></li>
+        </ul>
+        Robot <const>1</const> acts first and moves to (<const>6</const>,<const>5</const>).
+        Robot <const>2</const> is then blocked by robot <const>1</const> and stays on
+        (<const>7</const>,<const>5</const>).
 
         <!-- Victory conditions -->
         <div class="statement-victory-conditions">
@@ -71,7 +106,9 @@
             <div class="title">Victory conditions</div>
             <div class="text">
               <ul style="padding-bottom: 0; margin-bottom: 0;">
-                <li>Your team has painted the most squares after 100 turns.</li>
+                <li>After <const>100</const> turns, your team has painted more squares than the
+                  opponent team. If both teams have painted the same number of squares, the game
+                  is a draw.</li>
               </ul>
             </div>
           </div>
@@ -84,89 +121,144 @@
             <div class="title">Lose conditions</div>
             <div class="text">
               <ul style="padding-bottom: 0; margin-bottom: 0;">
-                <li>Your program output is not well formatted.</li>
-                <li>Your program output is invalid.</li>
-                <li>Your program doesn't provide an output.</li>
+                <li>Your program does not answer in time, or crashes.</li>
+                <li>Your program outputs an invalid command.</li>
+                <li>After <const>100</const> turns, your team has painted fewer squares than the
+                  opponent team.</li>
               </ul>
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
 
+  <!-- EXPERT RULES -->
+  <div class="statement-section statement-expertrules">
+    <h1><span class="icon icon-expertrules">&nbsp;</span> <span>Technical details</span></h1>
+    <div class="statement-expert-rules-content">
+      <ul>
+        <li>Commands are case insensitive and extra spaces are ignored.</li>
+        <li>Any text written after the parameters of a command is displayed above the robot in
+          the viewer (at most <const>40</const> characters). Example:
+          <action>MOVE 3 4 On my way!</action></li>
+        <li>A command that cannot be carried out (moving into an obstacle, unreachable target...)
+          is not an error: the robot simply does nothing this turn.</li>
+        <li><action>MOVE</action> <var>x</var> <var>y</var> only moves the robot by one square.
+          The shortest path is computed again every turn, with the current robot positions.</li>
+        <li>A free square is a square inside the board that contains no wall and no robot.</li>
+        <li>If a player is eliminated, the game stops immediately.</li>
+        <li>In the viewer, the options menu lets you display the coordinates and robot ids
+          (<b>DEBUG</b>) and hide or show the robot messages (<b>ROBOT MESSAGES</b>). Hover over a
+          robot to see its details.</li>
+        <li>The source code of the game is available on
+          <a href="https://github.com/mchabeaudy/CG_Painted" target="_blank"
+             rel="nofollow noopener noreferrer">GitHub</a>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- PROTOCOL -->
+  <div class="statement-section statement-protocol">
+    <h1><span class="icon icon-protocol">&nbsp;</span> <span>Game Input</span></h1>
+
+    <!-- Protocol block -->
+    <div class="blk">
+      <div class="title">Initialization input</div>
+      <div class="text">
+        <span class="statement-lineno">Line 1:</span> <var>playerId</var>, your player id
+        (<const>0</const> or <const>1</const>).<br>
+        <span class="statement-lineno">Line 2:</span> <var>teamId</var>, your team
+        (<const>1</const> or <const>2</const>).<br>
+        <span class="statement-lineno">Line 3:</span> <var>boardWidth</var>, the width of the
+        board.<br>
+        <span class="statement-lineno">Line 4:</span> <var>boardHeight</var>, the height of the
+        board.<br>
+        <span class="statement-lineno">Line 5:</span> <var>tpCount</var>, the number of teleports
+        (always <const>0</const> in this league).<br>
+        <span class="statement-lineno">Line 6:</span> <var>boxCount</var>, the number of boxes
+        (always <const>0</const> in this league).<br>
+        <span class="statement-lineno">Line 7:</span> <var>robotCount</var>, the total number of
+        robots.<br>
+        <span class="statement-lineno">Line 8:</span> <var>robotPerPlayer</var>, the number of
+        robots you control.<br>
+        <span class="statement-lineno">Next <var>tpCount</var> lines:</span> <em>none in this
+        league.</em>
       </div>
     </div>
 
-  </div>
-  <div class="statement-section statement-protocol">
-    <h1><span class="icon icon-protocol">&nbsp;</span> <span>Game input</span></h1>
-    <!-- Protocol block -->
     <div class="blk">
-      <div class="title">Input for a turn</div>
+      <div class="title">Input for one game turn</div>
       <div class="text">
-        <p><span class="statement-lineno">First you receive : </span> 8 integers <var>playerId</var>,
-          <var>team</var>, <var>boardWidth</var>, <var>boardHeight</var>, <var>tpCount</var>, <var>boxCount</var>,
-          <var>robotCount</var>, <var>robotPerPlayer</var> where:</p>
+        <span class="statement-lineno">Next <var>boardHeight</var> lines:</span> one row of the
+        board, starting from <var>y</var> = <const>0</const>: a string of <var>boardWidth</var>
+        characters, one per square:
         <ul>
-          <li><var>playerId</var> : your player id</li>
-          <li><var>teamId</var> : your team id</li>
-          <li><var>boardWidth</var> : the board width</li>
-          <li><var>boardHeight</var> : the board height</li>
-          <li><var>tpCount</var> : number of teleport portal (0 in this lelvel)</li>
-          <li><var>boxCount</var> : number of boxes (0 in this level)</li>
-          <li><var>robotCount</var> : number of all robots</li>
-          <li><var>robotPerPlayer</var> : number of robot per player (1 in this level)</li>
-        </ul>
-        <br>
-        Then you receive <var>tpCount</var> lines of 3 integers : <em>ignore for this league</em>.<br>
-        <br>
-        Now start the game loop<br>
-        You receive <var>boardHeight</var> characters lines representing the map, starting from y=0,
-        characters can be:<br>
-        <ul>
-          <li>. for empty square</li>
+          <li><const>.</const> for a square that has not been painted,</li>
+          <li><const>1</const> or <const>2</const> for a square painted by team
+            <const>1</const> or team <const>2</const>,</li>
         </ul>
         <div class="statement-new-league-rule">
           <ul>
-            <li>x for a wall</li>
+            <li><const>x</const> for a wall.</li>
           </ul>
         </div>
+        <span class="statement-lineno">Next <var>robotCount</var> lines:</span> <const>6</const>
+        integers describing a robot:
         <ul>
-          <li>1 or 2 for a painted square (team id)</li>
+          <li><var>robotId</var>: the id of the robot.</li>
+          <li><var>robotX</var> and <var>robotY</var>: the position of the robot.</li>
+          <li><var>robotOwner</var>: the id of the player who controls the robot.</li>
+          <li><var>robotTeam</var>: the team of the robot.</li>
+          <li><var>robotInit</var>: the initiative of the robot this turn.</li>
         </ul>
-        <br>
-        You will receive <var>robotCount</var> lines of 6 integers that describe robots:<br>
-        <ul>
-          <li><var>robotId</var> : robot id</li>
-          <li><var>robotX</var> : x robot position</li>
-          <li><var>robotY</var> : y robot position</li>
-          <li><var>robotOwner</var> : id of robot owner</li>
-          <li><var>robotTeam</var> : team id of the robot</li>
-          <li><var>robotInit</var> : robot initiative (used in case of conflict)</li>
-          <li><var>robotCount</var> : number of all robots</li>
-          <li><var>robotPerPlayer</var> : number of robot per player (2 in this level)</li>
-        </ul>
-        You will then receive <var>boxCount</var> lines of 2 integers : <em>ignore for this league</em>.<br>
-      </div>
-    </div>
-    <div class="blk">
-      <div class="title">Output for a turn</div>
-      <div class="text"><var>robotPerPlayer</var> lines (two line in this level) containing robot
-        instruction for each robot: <br>
-        <ul>
-          <li>WAIT</li>
-          <li>MOVE <var>direction</var></li>
-          <li>MOVE <var>x</var> <var>y</var></li>
-        </ul>
-      </div>
-    </div>
-    <div class="blk">
-      <div class="title">Constraints</div>
-      <div class="text">
-        Response time per turn ≤
-        <const>70</const>ms
-        <br>Response time for the first turn ≤
-        <const>1000</const>ms
+        <span class="statement-lineno">Next <var>boxCount</var> lines:</span> <em>none in this
+        league.</em>
       </div>
     </div>
 
+    <div class="blk">
+      <div class="title">Output for one game turn</div>
+      <div class="text">
+        <div class="statement-new-league-rule">
+          <var>robotPerPlayer</var> lines (<const>2</const> in this league): one command per robot
+          you control, in increasing order of robot id.
+        </div>
+        Each command is one of:
+        <ul>
+          <li><action>WAIT</action></li>
+          <li><action>MOVE</action> <var>direction</var> (<action>UP</action>,
+            <action>DOWN</action>, <action>LEFT</action> or <action>RIGHT</action>)</li>
+          <li><action>MOVE</action> <var>x</var> <var>y</var></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="blk">
+      <div class="title">Constraints</div>
+      <div class="text">
+        <var>boardWidth</var> = <const>24</const><br>
+        <var>boardHeight</var> = <const>19</const><br>
+        <var>robotCount</var> = <const>4</const><br>
+        <var>robotPerPlayer</var> = <const>2</const><br>
+        The game lasts <const>100</const> turns.<br>
+        Response time for the first turn &le; <const>1000</const> ms<br>
+        Response time for one turn &le; <const>50</const> ms
+      </div>
+    </div>
+  </div>
+
+  <!-- HINTS -->
+  <div class="statement-section statement-expertrules">
+    <h1><span class="icon icon-expertrules">&nbsp;</span> <span>Starter tips</span></h1>
+    <div class="statement-expert-rules-content">
+      <ul>
+        <li>Painting a square of the other team is worth twice as much as painting an empty
+          square: you gain one square and your opponent loses one.</li>
+        <li>Your two robots are more efficient when they do not paint the same area: try sending
+          them to different parts of the map.</li>
+        <li>Your own robots can block each other: remember that they act in initiative order.</li>
+      </ul>
+    </div>
   </div>
 </div>

@@ -1,0 +1,249 @@
+<div class="statement-body">
+  <!-- LEAGUE ALERT -->
+  <div style="color: #7cc576; background-color: rgba(124, 197, 118, .1); padding: 20px; margin-right: 15px; margin-left: 15px; margin-bottom: 10px; text-align: left;">
+    <p style="text-align: center; font-weight: 700; margin-bottom: 6px;">Ce jeu se déroule en <b>ligues</b>.</p>
+    <span class="statement-league-alert-content">
+      Les premières ligues servent de tutoriel : de nouvelles règles et de nouveaux éléments de
+      jeu sont débloqués au fil des ligues. Dans cette première ligue, vous contrôlez un seul
+      robot sur un petit plateau sans obstacle.
+    </span>
+  </div>
+
+  <!-- GOAL -->
+  <div class="statement-section statement-goal">
+    <h1><span class="icon icon-goal">&nbsp;</span> <span>Objectif</span></h1>
+    <div class="statement-goal-content">
+      Contrôlez votre robot peintre et peignez plus de cases que votre adversaire avant la fin
+      des <const>100</const> tours.
+    </div>
+  </div>
+
+  <!-- RULES -->
+  <div class="statement-section statement-rules">
+    <h1><span class="icon icon-rules">&nbsp;</span> <span>Règles</span></h1>
+    <div>
+      <div class="statement-rules-content">
+        La partie se joue à <const>2</const> joueurs sur une grille rectangulaire. Chaque joueur
+        contrôle un robot. À la fin de chaque tour, chaque robot peint la case sur laquelle il se
+        trouve de la couleur de son équipe.
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Le plateau</h3>
+        <ul>
+          <li>Le plateau mesure <const>15</const>&times;<const>15</const> cases et ne comporte
+            aucun mur dans cette ligue.</li>
+          <li>(<const>0</const>,<const>0</const>) est la case en haut à gauche. <var>x</var>
+            augmente vers la droite et <var>y</var> augmente vers le bas.</li>
+          <li>Le joueur <const>0</const> forme l'équipe <const>1</const> et commence à gauche.
+            Le joueur <const>1</const> forme l'équipe <const>2</const> et commence à droite.</li>
+        </ul>
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Les robots</h3>
+        <ul>
+          <li>Le robot <const>1</const> appartient au joueur <const>0</const>, le robot
+            <const>2</const> au joueur <const>1</const>.</li>
+          <li>Une case ne peut jamais contenir plus d'un robot, et les robots ne peuvent pas
+            sortir du plateau.</li>
+        </ul>
+        À chaque tour, vous devez donner l'une des commandes suivantes à votre robot :
+        <ul>
+          <li><action>WAIT</action> : le robot ne fait rien.</li>
+          <li><action>MOVE</action> <var>direction</var>, où <var>direction</var> vaut
+            <action>UP</action> (<var>y</var> diminue), <action>DOWN</action> (<var>y</var>
+            augmente), <action>LEFT</action> (<var>x</var> diminue) ou <action>RIGHT</action>
+            (<var>x</var> augmente) : le robot avance d'une case dans cette direction. Si la
+            destination est hors du plateau ou occupée par un robot, le robot est bloqué et reste
+            sur place.</li>
+          <li><action>MOVE</action> <var>x</var> <var>y</var> : le robot avance d'<b>une seule
+            case</b> le long d'un plus court chemin vers la case (<var>x</var>,<var>y</var>). Les
+            autres robots sont des obstacles. Si la case cible est occupée, hors du plateau,
+            inaccessible, ou s'il s'agit de la case du robot lui-même, le robot ne fait rien.</li>
+        </ul>
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">La peinture</h3>
+        <ul>
+          <li>À la fin du tour, une fois que tous les robots ont agi, chaque robot peint la case
+            sur laquelle il se trouve de la couleur de son équipe.</li>
+          <li>Une case peinte par l'autre équipe est repeinte et appartient désormais à votre
+            équipe.</li>
+          <li>Les cases de départ des robots sont peintes dès le début de la partie.</li>
+        </ul>
+
+        <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Ordre des actions</h3>
+        Les robots agissent les uns après les autres, par ordre croissant d'<b>initiative</b>.
+        Quand vient son tour d'agir, un robot voit le plateau tel que l'ont laissé les robots qui
+        ont agi avant lui.
+        <ul>
+          <li>Chaque robot a une initiative différente, comprise entre <const>1</const> et
+            <var>robotCount</var>, et fournie dans les entrées.</li>
+          <li>Au début de chaque tour, l'initiative de chaque robot augmente de <const>1</const>.
+            Après avoir atteint <var>robotCount</var>, elle revient à <const>1</const>.</li>
+        </ul>
+        Exemple :
+        <ul>
+          <li>Robot <const>1</const> en (<const>5</const>,<const>5</const>), initiative
+            <const>1</const> : <action>MOVE RIGHT</action></li>
+          <li>Robot <const>2</const> en (<const>7</const>,<const>5</const>), initiative
+            <const>2</const> : <action>MOVE LEFT</action></li>
+        </ul>
+        Le robot <const>1</const> agit en premier et se déplace en
+        (<const>6</const>,<const>5</const>). Le robot <const>2</const> est alors bloqué par le
+        robot <const>1</const> et reste en (<const>7</const>,<const>5</const>).
+
+        <!-- Victory conditions -->
+        <div class="statement-victory-conditions">
+          <div class="icon victory">&nbsp;</div>
+          <div class="blk">
+            <div class="title">Conditions de victoire</div>
+            <div class="text">
+              <ul style="padding-bottom: 0; margin-bottom: 0;">
+                <li>Après <const>100</const> tours, votre équipe a peint plus de cases que
+                  l'équipe adverse. Si les deux équipes ont peint le même nombre de cases, la
+                  partie est nulle.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lose conditions -->
+        <div class="statement-lose-conditions">
+          <div class="icon lose">&nbsp;</div>
+          <div class="blk">
+            <div class="title">Conditions de défaite</div>
+            <div class="text">
+              <ul style="padding-bottom: 0; margin-bottom: 0;">
+                <li>Votre programme ne répond pas dans le temps imparti, ou plante.</li>
+                <li>Votre programme envoie une commande invalide.</li>
+                <li>Après <const>100</const> tours, votre équipe a peint moins de cases que
+                  l'équipe adverse.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPERT RULES -->
+  <div class="statement-section statement-expertrules">
+    <h1><span class="icon icon-expertrules">&nbsp;</span> <span>Détails techniques</span></h1>
+    <div class="statement-expert-rules-content">
+      <ul>
+        <li>Les commandes ne sont pas sensibles à la casse et les espaces en trop sont
+          ignorés.</li>
+        <li>Tout texte écrit après les paramètres d'une commande est affiché au-dessus de votre
+          robot dans le visualiseur (<const>40</const> caractères maximum). Exemple :
+          <action>MOVE 3 4 J'arrive !</action></li>
+        <li>Une commande qui ne peut pas être exécutée (déplacement vers un obstacle, cible
+          inaccessible...) n'est pas une erreur : le robot ne fait simplement rien ce tour-ci.</li>
+        <li><action>MOVE</action> <var>x</var> <var>y</var> ne déplace le robot que d'une case.
+          Le plus court chemin est recalculé à chaque tour, avec les positions actuelles des
+          robots.</li>
+        <li>Si un joueur est éliminé, la partie s'arrête immédiatement.</li>
+        <li>Dans le visualiseur, le menu des options permet d'afficher les coordonnées et les
+          identifiants des robots (<b>DEBUG</b>) et d'afficher ou masquer les messages des robots
+          (<b>ROBOT MESSAGES</b>). Survolez un robot pour voir ses détails.</li>
+        <li>Le code source du jeu est disponible sur
+          <a href="https://github.com/mchabeaudy/CG_Painted" target="_blank"
+             rel="nofollow noopener noreferrer">GitHub</a>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- PROTOCOL -->
+  <div class="statement-section statement-protocol">
+    <h1><span class="icon icon-protocol">&nbsp;</span> <span>Protocole de jeu</span></h1>
+
+    <!-- Protocol block -->
+    <div class="blk">
+      <div class="title">Entrées d'initialisation</div>
+      <div class="text">
+        <span class="statement-lineno">Ligne 1 :</span> <var>playerId</var>, votre identifiant
+        de joueur (<const>0</const> ou <const>1</const>).<br>
+        <span class="statement-lineno">Ligne 2 :</span> <var>teamId</var>, votre équipe
+        (<const>1</const> ou <const>2</const>).<br>
+        <span class="statement-lineno">Ligne 3 :</span> <var>boardWidth</var>, la largeur du
+        plateau.<br>
+        <span class="statement-lineno">Ligne 4 :</span> <var>boardHeight</var>, la hauteur du
+        plateau.<br>
+        <span class="statement-lineno">Ligne 5 :</span> <var>tpCount</var>, le nombre de
+        téléporteurs (toujours <const>0</const> dans cette ligue).<br>
+        <span class="statement-lineno">Ligne 6 :</span> <var>boxCount</var>, le nombre de caisses
+        (toujours <const>0</const> dans cette ligue).<br>
+        <span class="statement-lineno">Ligne 7 :</span> <var>robotCount</var>, le nombre total de
+        robots.<br>
+        <span class="statement-lineno">Ligne 8 :</span> <var>robotPerPlayer</var>, le nombre de
+        robots que vous contrôlez.<br>
+        <span class="statement-lineno"><var>tpCount</var> lignes suivantes :</span> <em>aucune
+        dans cette ligue.</em>
+      </div>
+    </div>
+
+    <div class="blk">
+      <div class="title">Entrées pour un tour de jeu</div>
+      <div class="text">
+        <span class="statement-lineno"><var>boardHeight</var> lignes suivantes :</span> une ligne
+        du plateau, en commençant par <var>y</var> = <const>0</const> : une chaîne de
+        <var>boardWidth</var> caractères, un par case :
+        <ul>
+          <li><const>.</const> pour une case qui n'a pas été peinte,</li>
+          <li><const>1</const> ou <const>2</const> pour une case peinte par l'équipe
+            <const>1</const> ou l'équipe <const>2</const>.</li>
+        </ul>
+        <span class="statement-lineno"><var>robotCount</var> lignes suivantes :</span>
+        <const>6</const> entiers décrivant un robot :
+        <ul>
+          <li><var>robotId</var> : l'identifiant du robot.</li>
+          <li><var>robotX</var> et <var>robotY</var> : la position du robot.</li>
+          <li><var>robotOwner</var> : l'identifiant du joueur qui contrôle le robot.</li>
+          <li><var>robotTeam</var> : l'équipe du robot.</li>
+          <li><var>robotInit</var> : l'initiative du robot pour ce tour.</li>
+        </ul>
+        <span class="statement-lineno"><var>boxCount</var> lignes suivantes :</span> <em>aucune
+        dans cette ligue.</em>
+      </div>
+    </div>
+
+    <div class="blk">
+      <div class="title">Sortie pour un tour de jeu</div>
+      <div class="text">
+        <var>robotPerPlayer</var> lignes (<const>1</const> dans cette ligue) : une commande par
+        robot que vous contrôlez, par ordre croissant d'identifiant de robot. Chaque commande est
+        l'une des suivantes :
+        <ul>
+          <li><action>WAIT</action></li>
+          <li><action>MOVE</action> <var>direction</var> (<action>UP</action>,
+            <action>DOWN</action>, <action>LEFT</action> ou <action>RIGHT</action>)</li>
+          <li><action>MOVE</action> <var>x</var> <var>y</var></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="blk">
+      <div class="title">Contraintes</div>
+      <div class="text">
+        <var>boardWidth</var> = <var>boardHeight</var> = <const>15</const><br>
+        <var>robotCount</var> = <const>2</const><br>
+        <var>robotPerPlayer</var> = <const>1</const><br>
+        La partie dure <const>100</const> tours.<br>
+        Temps de réponse pour le premier tour &le; <const>1000</const> ms<br>
+        Temps de réponse pour un tour &le; <const>50</const> ms
+      </div>
+    </div>
+  </div>
+
+  <!-- HINTS -->
+  <div class="statement-section statement-expertrules">
+    <h1><span class="icon icon-expertrules">&nbsp;</span> <span>Conseils pour débuter</span></h1>
+    <div class="statement-expert-rules-content">
+      <ul>
+        <li>Repeindre une case de l'autre équipe rapporte deux fois plus que peindre une case
+          vide : vous gagnez une case et votre adversaire en perd une.</li>
+        <li><action>MOVE</action> <var>x</var> <var>y</var> est un moyen simple d'atteindre une
+          case : essayez de vous diriger vers la case la plus proche qui n'est pas de votre
+          couleur.</li>
+        <li>Affichez vos messages de debug sur la sortie d'erreur : ils apparaissent dans la
+          console sous le visualiseur.</li>
+      </ul>
+    </div>
+  </div>
+</div>

@@ -1,6 +1,6 @@
 <font>
   <info size="48" face="americanCaptain"/>
-  <common lineheight="100"/>
+  <common lineHeight="100"/>
   <pages>
     <page id="0" file="americanCaptain.png"/>
   </pages>

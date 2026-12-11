@@ -1,23 +1,36 @@
 import { GraphicEntityModule } from './entity-module/GraphicEntityModule.js';
-import { ToggleModule } from './toggle-module/ToggleModule.js'
+import { TooltipModule } from './tooltip-module/TooltipModule.js';
+import { ToggleModule } from './toggle-module/ToggleModule.js';
 import { EndScreenModule } from './endscreen-module/EndScreenModule.js';
 
-// List of viewer modules that you want to use in your game
+export const gameName = 'Painted';
+
+// List of viewer modules used by the game
 export const modules = [
-	GraphicEntityModule,
-	ToggleModule,
-	EndScreenModule
+  GraphicEntityModule,
+  TooltipModule,
+  ToggleModule,
+  EndScreenModule
 ];
 
-// The list of toggles displayed in the options of the viewer
+// Toggles displayed in the viewer options
 export const options = [
-    ToggleModule.defineToggle({
-        toggle: 'debugToggle',
-        title: 'DEBUG',
-        values: {
-            'ON': true,
-            'OFF': false
-        },
-        default: true
-    })
+  ToggleModule.defineToggle({
+    toggle: 'debug',
+    title: 'DEBUG (COORDINATES & ROBOT IDS)',
+    values: {
+      'ON': true,
+      'OFF': false
+    },
+    default: false
+  }),
+  ToggleModule.defineToggle({
+    toggle: 'messages',
+    title: 'ROBOT MESSAGES',
+    values: {
+      'SHOW': true,
+      'HIDE': false
+    },
+    default: true
+  })
 ];
