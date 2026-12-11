@@ -40,6 +40,7 @@ public class GameMap {
     private final Cell[][] cells;
     private final List<Teleport> teleports = new ArrayList<>();
     private final List<Box> boxes = new ArrayList<>();
+    private int attempts;
 
     /**
      * @param walls           generate random walls
@@ -55,10 +56,18 @@ public class GameMap {
         if (walls) {
             // Random blocks sometimes close a whole area of the board (teleports included). Such maps
             // are drawn again: the random generator keeps going so the result is still deterministic.
-            for (int attempt = 1; ; attempt++) {
+            for (attempts = 1; ; attempts++) {
+                int attempt = attempts;
                 buildWalls(random, specialElements);
                 boolean[][] reachable = reachableSquares(spawns);
-                if (attempt == MAX_ATTEMPTS || isAcceptable(reachable)) {
+                if (isAcceptable(reachable)) {
+                    fillUnreachableSquares(reachable);
+                    break;
+                }
+                if (attempt == MAX_ATTEMPTS) {
+                    // never observed in practice: keep the map but drop elements that cannot be used
+                    teleports.removeIf(t -> !isReachable(reachable, t.getPosition()));
+                    boxes.removeIf(b -> !isReachable(reachable, b.getPosition()));
                     fillUnreachableSquares(reachable);
                     break;
                 }
@@ -192,6 +201,11 @@ public class GameMap {
                 }
             }
         }
+    }
+
+    /** Number of maps drawn before an acceptable one was found. */
+    public int getAttempts() {
+        return attempts;
     }
 
     public int getWidth() {

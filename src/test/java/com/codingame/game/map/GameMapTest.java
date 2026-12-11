@@ -80,9 +80,12 @@ class GameMapTest {
     void mapsKeepMostOfTheBoardPlayable(int level) {
         League league = League.of(level);
         int total = 0;
+        int maxAttempts = 0;
         for (long seed = 0; seed < SEEDS; seed++) {
             int free = 0;
-            for (Cell[] row : generate(league, seed).getCells()) {
+            GameMap map = generate(league, seed);
+            maxAttempts = Math.max(maxAttempts, map.getAttempts());
+            for (Cell[] row : map.getCells()) {
                 for (Cell c : row) {
                     free += c == Cell.WALL ? 0 : 1;
                 }
@@ -90,7 +93,9 @@ class GameMapTest {
             assertTrue(free > league.getWidth() * league.getHeight() / 2, "seed " + seed + ": only " + free);
             total += free;
         }
-        System.out.printf("league %d: %.1f paintable squares on average%n", level, (double) total / SEEDS);
+        assertTrue(maxAttempts < 20, "map generation needed " + maxAttempts + " attempts");
+        System.out.printf("league %d: %.1f paintable squares on average, at most %d attempts%n", level,
+                (double) total / SEEDS, maxAttempts);
     }
 
     @ParameterizedTest
