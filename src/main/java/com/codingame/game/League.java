@@ -1,83 +1,38 @@
 package com.codingame.game;
 
-import com.codingame.game.model.Direction;
-import com.codingame.game.model.Point;
+import com.codingame.game.map.MapSpec;
+import com.codingame.game.map.MapStyle;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * Everything that differs from one league to another.
+ * Everything that differs from one league to another (docs/DESIGN.md section 2). Every league is
+ * a 1 vs 1.
  */
 public final class League {
 
-    /** Starting setup of one robot. */
-    public static final class RobotSpec {
+    /** First league with paint bombs. */
+    static final int BOMBS_LEAGUE = 3;
 
-        public final int id;
-        public final int playerIndex;
-        public final int initiative;
-        public final Point start;
-
-        RobotSpec(int id, int playerIndex, int initiative, int x, int y) {
-            this.id = id;
-            this.playerIndex = playerIndex;
-            this.initiative = initiative;
-            this.start = Point.of(x, y);
-        }
-
-        /** Robots of the left team look right at the beginning, and the other way round. */
-        public Direction initialFacing(int boardWidth) {
-            return start.getX() < boardWidth / 2 ? Direction.RIGHT : Direction.LEFT;
-        }
-    }
+    private static final List<MapStyle> ALL_STYLES = Arrays.asList(MapStyle.values());
 
     private final int level;
-    private final int width;
-    private final int height;
-    /** Team of each player, indexed by player index. */
-    private final int[] playerTeams;
-    private final List<RobotSpec> robots;
-    private final boolean walls;
-    private final boolean specialElements;
+    private final MapSpec mapSpec;
 
-    private League(int level, int width, int height, int[] playerTeams, boolean walls, boolean specialElements,
-            RobotSpec... robots) {
+    private League(int level, MapSpec mapSpec) {
         this.level = level;
-        this.width = width;
-        this.height = height;
-        this.playerTeams = playerTeams;
-        this.walls = walls;
-        this.specialElements = specialElements;
-        this.robots = Collections.unmodifiableList(Arrays.asList(robots));
+        this.mapSpec = mapSpec;
     }
 
     public static League of(int level) {
         switch (level) {
             case 1:
-                // Wood: 1 robot each, open 15x15 board
-                return new League(1, 15, 15, new int[]{1, 2}, false, false,
-                        new RobotSpec(1, 0, 1, 2, 7),
-                        new RobotSpec(2, 1, 2, 12, 7));
+                return new League(1, new MapSpec(13, 17, 9, 11, 1, false, List.of(MapStyle.ARENA)));
             case 2:
             case 3:
-                // 2 robots each, walls; teleports and boxes from level 3
-                return new League(level, 24, 19, new int[]{1, 2}, true, level == 3,
-                        new RobotSpec(1, 0, 1, 2, 8),
-                        new RobotSpec(2, 0, 4, 2, 10),
-                        new RobotSpec(3, 1, 2, 21, 8),
-                        new RobotSpec(4, 1, 3, 21, 10));
+                return new League(level, new MapSpec(17, 23, 11, 15, 2, true, ALL_STYLES));
             case 4:
-                // 2 vs 2: players 0 and 1 are team 1, players 2 and 3 are team 2
-                return new League(4, 24, 19, new int[]{1, 1, 2, 2}, true, true,
-                        new RobotSpec(1, 0, 1, 1, 8),
-                        new RobotSpec(2, 0, 8, 3, 8),
-                        new RobotSpec(3, 1, 2, 1, 10),
-                        new RobotSpec(4, 1, 7, 3, 10),
-                        new RobotSpec(5, 2, 3, 20, 8),
-                        new RobotSpec(6, 2, 6, 22, 8),
-                        new RobotSpec(7, 3, 4, 20, 10),
-                        new RobotSpec(8, 3, 5, 22, 10));
+                return new League(4, new MapSpec(21, 27, 13, 17, 3, true, ALL_STYLES));
             default:
                 throw new IllegalArgumentException("League " + level + " has not been implemented");
         }
@@ -87,36 +42,20 @@ public final class League {
         return level;
     }
 
-    public int getWidth() {
-        return width;
+    /** What the map generator is asked for. */
+    public MapSpec getMapSpec() {
+        return mapSpec;
     }
 
-    public int getHeight() {
-        return height;
+    public int getRobotsPerPlayer() {
+        return mapSpec.robotsPerPlayer;
     }
 
-    public int getPlayerCount() {
-        return playerTeams.length;
+    public boolean hasPortals() {
+        return mapSpec.portals;
     }
 
-    public int teamOf(int playerIndex) {
-        return playerTeams[playerIndex];
-    }
-
-    public int robotsPerPlayer() {
-        return robots.size() / playerTeams.length;
-    }
-
-    public List<RobotSpec> getRobots() {
-        return robots;
-    }
-
-    public boolean hasWalls() {
-        return walls;
-    }
-
-    /** Whether teleports and boxes may be generated. */
-    public boolean hasSpecialElements() {
-        return specialElements;
+    public boolean hasBombs() {
+        return level >= BOMBS_LEAGUE;
     }
 }
