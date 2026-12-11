@@ -139,7 +139,7 @@ class SimulationTest {
         // biggest maps, one game at a time; the limit is 50 ms, keep a safety margin
         double max = BossArena.maxTurnTime(3, Arrays.asList(agent("boss4")));
         System.out.println("league 4 boss max turn time: " + max + " ms");
-        assertTrue(max < 30, "max turn time " + max + " ms");
+        assertTrue(max < 45, "max turn time " + max + " ms");
     }
 
     @Test

@@ -1,0 +1,7 @@
+/**
+ * Boss of league 2.
+ *
+ * A short-sighted version of the league 4 boss: every robot looks only 2 moves ahead (painting the
+ * squares on the way, using portals and closing small areas when a capture is right there), and
+ * otherwise heads for the most valuable region nearby, the robots splitting the map between them.
+ */
