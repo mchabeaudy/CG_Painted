@@ -1,93 +1,140 @@
 package com.codingame.game.action;
 
-import com.codingame.game.map.Point;
-import java.util.Objects;
+import com.codingame.game.model.Direction;
+import com.codingame.game.model.Point;
+import java.util.Arrays;
 import java.util.Optional;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import java.util.regex.Pattern;
 
-@Builder
-@Getter
-@Setter
-@RequiredArgsConstructor
-@AllArgsConstructor
-public class Action {
+/**
+ * A robot instruction parsed from a player's output line.
+ *
+ * <pre>
+ * WAIT [message]
+ * MOVE UP|DOWN|LEFT|RIGHT [message]
+ * MOVE x y [message]
+ * PUSH UP|DOWN|LEFT|RIGHT [message]
+ * PULL UP|DOWN|LEFT|RIGHT [message]
+ * TELEPORT [message]
+ * </pre>
+ *
+ * Keywords are case insensitive. Anything after the parameters is an optional message displayed
+ * above the robot in the viewer.
+ */
+public final class Action {
 
-    private static final String POSITIVE_INTEGER_REGEX = "^\\d+$";
+    public static final int MAX_MESSAGE_LENGTH = 40;
+    public static final Action WAIT_ACTION = new Action(ActionType.WAIT, null, null, null);
 
-    private final MoveAction moveAction;
-    private Direction direction;
-    private Point target;
+    private static final Pattern INTEGER = Pattern.compile("-?\\d{1,9}");
+    private static final String EXPECTED =
+            "Expected WAIT, MOVE <direction>, MOVE <x> <y>, PUSH <direction>, PULL <direction> or TELEPORT";
 
-    public static Action fromInput(String input) throws InvalidAction {
-        ActionBuilder builder = new ActionBuilder();
-        if (Objects.isNull(input) || input.length() == 0) {
-            throw new InvalidAction("Missing instruction");
-        }
-        String[] args = input.split(" ");
+    private final ActionType type;
+    private final Direction direction;
+    private final Point target;
+    private final String message;
 
-        if (args.length == 0) {
-            throw new InvalidAction("Missing instruction");
-        }
-
-        MoveAction move = MoveAction.fromString(args[0])
-                .orElseThrow(() -> new InvalidAction("Unknown action : " + args[0]));
-        builder.moveAction(move);
-
-        switch (move) {
-            case WAIT:
-            case TELEPORT:
-                // empty
-                break;
-            case MOVE:
-                buildMove(builder, args);
-                break;
-            case PUSH:
-            case PULL:
-                buildPushPull(builder, args);
-                break;
-            default:
-                throw new InvalidAction("Unknown move : " + move);
-        }
-        return builder.build();
+    private Action(ActionType type, Direction direction, Point target, String message) {
+        this.type = type;
+        this.direction = direction;
+        this.target = target;
+        this.message = message;
     }
 
-    private static void buildMove(ActionBuilder builder, String[] args) throws InvalidAction {
+    public static Action fromInput(String input) throws InvalidAction {
+        String trimmed = input == null ? "" : input.trim();
+        if (trimmed.isEmpty()) {
+            throw new InvalidAction("Empty instruction. " + EXPECTED);
+        }
+        String[] args = trimmed.split("\\s+");
+        Optional<ActionType> type = ActionType.fromString(args[0]);
+        if (!type.isPresent()) {
+            throw new InvalidAction("Unknown instruction '" + truncate(args[0]) + "'. " + EXPECTED);
+        }
+        switch (type.get()) {
+            case WAIT:
+            case TELEPORT:
+                return new Action(type.get(), null, null, message(args, 1));
+            case MOVE:
+                return parseMove(args);
+            case PUSH:
+            case PULL:
+                return new Action(type.get(), parseDirection(args, type.get()), null, message(args, 2));
+            default:
+                throw new InvalidAction("Unknown instruction '" + truncate(args[0]) + "'. " + EXPECTED);
+        }
+    }
+
+    private static Action parseMove(String[] args) throws InvalidAction {
         if (args.length < 2) {
-            throw new InvalidAction("Missing instruction");
+            throw new InvalidAction("MOVE must be followed by a direction (UP, DOWN, LEFT, RIGHT) "
+                    + "or by coordinates (MOVE x y)");
         }
         Optional<Direction> direction = Direction.fromString(args[1]);
         if (direction.isPresent()) {
-            builder.direction(direction.get());
-            builder.target(null);
-        } else {
-            if (args.length < 3) {
-                throw new InvalidAction("Missing instruction");
-            }
-            if (!args[1].matches(POSITIVE_INTEGER_REGEX) || !args[2].matches(POSITIVE_INTEGER_REGEX)) {
-                throw new InvalidAction("Error parsing coordinate. Make sure 2nd and 3rd argument are integers");
-            }
-            builder.target(Point.of(Integer.parseInt(args[1]), Integer.parseInt(args[2])));
-            builder.direction(null);
+            return new Action(ActionType.MOVE, direction.get(), null, message(args, 2));
         }
+        if (args.length < 3 || !INTEGER.matcher(args[1]).matches() || !INTEGER.matcher(args[2]).matches()) {
+            throw new InvalidAction("Invalid MOVE parameters '" + truncate(String.join(" ", args))
+                    + "'. Expected MOVE <direction> or MOVE <x> <y> with integer coordinates");
+        }
+        Point target = Point.of(Integer.parseInt(args[1]), Integer.parseInt(args[2]));
+        return new Action(ActionType.MOVE, null, target, message(args, 3));
     }
 
-    private static void buildPushPull(ActionBuilder builder, String[] args) throws InvalidAction {
-        if (args.length == 1) {
-            throw new InvalidAction("Missing instruction");
+    private static Direction parseDirection(String[] args, ActionType type) throws InvalidAction {
+        if (args.length < 2) {
+            throw new InvalidAction(type + " must be followed by a direction (UP, DOWN, LEFT, RIGHT)");
         }
-        builder.direction(Direction.fromString(args[1])
-                .orElseThrow(() -> new InvalidAction("Unknown direction : " + args[1])));
+        return Direction.fromString(args[1]).orElseThrow(() -> new InvalidAction(
+                "Unknown direction '" + truncate(args[1]) + "' for " + type + ". Expected UP, DOWN, LEFT or RIGHT"));
     }
 
+    private static String message(String[] args, int from) {
+        if (args.length <= from) {
+            return null;
+        }
+        String msg = String.join(" ", Arrays.copyOfRange(args, from, args.length));
+        return msg.length() > MAX_MESSAGE_LENGTH ? msg.substring(0, MAX_MESSAGE_LENGTH) : msg;
+    }
+
+    private static String truncate(String value) {
+        return value.length() > 30 ? value.substring(0, 30) + "..." : value;
+    }
+
+    public ActionType getType() {
+        return type;
+    }
+
+    /** Null for WAIT, TELEPORT and MOVE x y. */
+    public Direction getDirection() {
+        return direction;
+    }
+
+    /** Only set for MOVE x y. */
+    public Point getTarget() {
+        return target;
+    }
+
+    /** Optional message to display, may be null. */
+    public String getMessage() {
+        return message;
+    }
+
+    /** Canonical instruction, without the message. */
     public String instruction() {
-        String instruction = moveAction.toString();
-        if (Objects.nonNull(direction)) {
-            instruction += ' ' + direction.toString();
+        if (direction != null) {
+            return type + " " + direction;
         }
-        return instruction;
+        if (target != null) {
+            return type + " " + target.getX() + " " + target.getY();
+        }
+        return type.toString();
+    }
+
+    @Override
+    public String toString() {
+        return instruction();
     }
 }
