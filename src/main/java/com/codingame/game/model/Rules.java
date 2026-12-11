@@ -15,6 +15,11 @@ public final class Rules {
     /** A pair of bombs appears every BOMB_INTERVAL turns. */
     public static final int BOMB_INTERVAL = 8;
     public static final int MAX_BOMBS = 4;
+    /**
+     * Biggest area that can be captured at once. Without a limit, a single wall of paint across the
+     * map decided the game (measured with BalanceLab: one capture took up to 60% of the board).
+     */
+    public static final int MAX_CAPTURE_SIZE = 25;
 
     private Rules() {
     }

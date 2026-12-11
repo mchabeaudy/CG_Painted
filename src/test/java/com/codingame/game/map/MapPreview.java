@@ -29,7 +29,7 @@ import javax.imageio.ImageIO;
  */
 public final class MapPreview {
 
-    static final MapSpec L1 = new MapSpec(13, 17, 9, 11, 1, false, Arrays.asList(MapStyle.ARENA));
+    static final MapSpec L1 = new MapSpec(11, 13, 7, 9, 1, false, Arrays.asList(MapStyle.ARENA));
     static final MapSpec L2 = new MapSpec(17, 23, 11, 15, 2, true, Arrays.asList(MapStyle.values()));
     static final MapSpec L4 = new MapSpec(21, 27, 13, 17, 3, true, Arrays.asList(MapStyle.values()));
 

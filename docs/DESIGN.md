@@ -21,7 +21,7 @@ simultaneous moves), a smooth league progression.
 
 | League | Robots / player | Map | New in this league |
 |---|---|---|---|
-| 1 | 1 | small arena, W 13–17, H 9–11, few obstacles | `MOVE`, `WAIT`, painting, **capture** |
+| 1 | 1 | small arena, W 11–13, H 7–9, few obstacles | `MOVE`, `WAIT`, painting, **capture** |
 | 2 | 2 | all map styles, W 17–23, H 11–15 | walls/map styles, **portals** |
 | 3 | 2 | all map styles, W 17–23, H 11–15 | **`SHOOT`** (stun), **paint bombs** |
 | 4 | 3 | all map styles, W 21–27, H 13–17 | 3 robots, bigger maps |
@@ -57,8 +57,8 @@ Each turn, in this order:
    distance ≤ `BOMB_RADIUS` gets the robot owner's colour. A square reached by both players'
    bombs the same turn keeps its previous colour. Picked up bombs disappear.
 7. **Capture.** For each player P, consider the connected areas (4-neighbourhood) of non-wall
-   squares that are **not** painted by P. An area containing **no robot of the opponent** is
-   captured: all its squares get P's colour. Areas captured by both players the same turn keep
+   squares that are **not** painted by P. An area containing **no robot of the opponent** and of
+   at most `MAX_CAPTURE_SIZE = 25` squares is captured: all its squares get P's colour. Areas captured by both players the same turn keep
    their colours. (The area holding the opponent's robots is never captured, so you must cut
    areas off: your paint, walls and the board edges are the borders.)
 8. **Bomb spawn** (league 3+). Every `BOMB_INTERVAL` turns (turns 8, 16, ...), if fewer than
@@ -74,6 +74,19 @@ shoot again). A robot hit on turn t ignores its commands on turns t+1 and t+2.
 
 **End of game:** after `MAX_TURNS` turns, or when a player is eliminated (timeout, crash,
 invalid command): the eliminated player scores -1 and the game stops.
+
+### Balancing notes (BalanceLab, 150 games per league, bots of equal strength)
+
+| Capture rule | L1 margin | L2–L4 margin | biggest capture | lead changes |
+|---|---|---|---|---|
+| unlimited | 80% | 43–60% | 31–60% of the board | 1.7–3.4 |
+| neutral squares only | 43% | 14–21% | 15–46% | 1.3–3.1 |
+| **max 25 squares** | 14% | 21–25% | 10–12% | 1.6–4.3 |
+
+Unlimited captures made one paint wall across the map decide the game. The 25 squares limit
+keeps captures frequent and spectacular while games stay close and skill still dominates (a
+strong bot beats a weak one 86–99% of the time). League 1 maps were shrunk to 11–13 × 7–9 so a
+single robot can cover the board.
 
 ## 4. Commands
 

@@ -40,6 +40,36 @@ class CaptureTest {
     }
 
     @Test
+    void areaOfMaxCaptureSizeIsCaptured() {
+        // 5 x 5 = 25 squares inside
+        GameState state = state(
+                "0000000...",
+                "0.....0...",
+                "0.....0...",
+                "0.....0..A",
+                "0.....0...",
+                "0.....0...",
+                "0000000...",
+                "a.........");
+        assertEquals(25, Rules.MAX_CAPTURE_SIZE);
+        assertEquals(25, state.playTurn(1).capturedBy(0));
+    }
+
+    @Test
+    void biggerAreasAreNotCaptured() {
+        // 13 x 2 = 26 squares inside
+        GameState state = state(
+                "000000000000000..",
+                "0.............0.A",
+                "0.............0..",
+                "000000000000000..",
+                "a................");
+        TurnResult result = state.playTurn(1);
+        assertEquals(0, result.capturedBy(0));
+        assertEquals(Cell.NEUTRAL, state.getBoard().get(Point.of(1, 1)));
+    }
+
+    @Test
     void wallsAndBoardEdgesAreBorders() {
         GameState state = state(
                 "#..0.....",

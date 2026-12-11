@@ -27,7 +27,7 @@ public final class League {
     public static League of(int level) {
         switch (level) {
             case 1:
-                return new League(1, new MapSpec(13, 17, 9, 11, 1, false, List.of(MapStyle.ARENA)));
+                return new League(1, new MapSpec(11, 13, 7, 9, 1, false, List.of(MapStyle.ARENA)));
             case 2:
             case 3:
                 return new League(level, new MapSpec(17, 23, 11, 15, 2, true, ALL_STYLES));

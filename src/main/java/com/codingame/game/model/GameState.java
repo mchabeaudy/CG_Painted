@@ -266,7 +266,10 @@ public class GameState {
                 .collect(Collectors.toList());
     }
 
-    /** Each player captures the areas without opponent robot enclosed by their paint. */
+    /**
+     * Each player captures the areas of at most {@link Rules#MAX_CAPTURE_SIZE} squares, without
+     * opponent robot, enclosed by their paint, walls and the board edges.
+     */
     private List<Capture> capture() {
         AreaFinder finder = new AreaFinder(board);
         PaintBatch batch = new PaintBatch();
@@ -275,6 +278,9 @@ public class GameState {
             List<Point> opponentRobots = robotsOf(Rules.opponent(player)).stream()
                     .map(Robot::getPosition).collect(Collectors.toList());
             for (List<Point> squares : finder.capturableAreas(player, opponentRobots)) {
+                if (squares.size() > Rules.MAX_CAPTURE_SIZE) {
+                    continue;
+                }
                 int capturer = player;
                 squares.forEach(p -> batch.claim(p, capturer));
                 areas.add(new Area(player, finder.waves(player, squares)));
