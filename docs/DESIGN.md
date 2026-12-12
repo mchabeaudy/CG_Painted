@@ -251,7 +251,7 @@ cone, painted squares, stunned robots), wake-ups and the square colour changes.
 | `model/Board`, `Cell`, `Robot`, `Bomb`, `Portal`, `Point`, `Direction` | state and value types |
 | `map/*` | map generation (section 6) |
 | `view/*` | viewer (section 7) |
-| `tools/bosses` | `Boss.template.java` → `config/levelN/Boss.java` (`gen_bosses.py`); measured with `BossArena matrix` |
+| `tools/bosses` | `Boss.template.java` → `config/levelN/Boss.java` (`gen_bosses.py`); measured with `BossArena matrix`. Team 1 detects the map symmetry at turn 1 (walls and spawns) and plays in the mirrored frame, mapping its commands back, so that boss vs boss is seat-neutral (200 seeds: 0 wins, 400 draws per league) |
 | `tools/statements` | `gen.py` writes every statement, welcome page and stub from one source |
 
 To add a rule: add its constant to `Rules`, put the logic in the phase class of its step (or a new

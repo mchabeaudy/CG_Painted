@@ -4,7 +4,7 @@
 <p style="text-align: center; font-weight: 700; margin-bottom: 6px;">This is a <b>league based</b> game.</p>
 <span class="statement-league-alert-content">
 The first leagues are a tutorial: new rules are unlocked each time you beat a league boss.
-In this first league each player controls <b>a single robot</b> on a small arena: move, paint, and paint side by side with your ally (<b>duo paint</b>). Rolling bombs, portals, bigger maps and more robots are waiting in the next leagues.
+In this first league each player controls <b>a single robot</b> on a small arena: move, paint, and paint side by side with your ally (<b>duo paint</b>). Rolling bombs, portals, more map styles and more robots are waiting in the next leagues.
 </span>
 </div>
 
@@ -27,7 +27,7 @@ The game is played by <const>4</const> players split in <b>2 teams of 2</b> on a
 <ul>
 <li>The map is <const>11</const> to <const>13</const> squares wide (always an odd number) and <const>7</const> to <const>9</const> squares high. Team <const>0</const> starts on the left part of the map, team <const>1</const> on the right part. The map is <b>symmetric</b> (mirror or half-turn) so the two teams are treated fairly: the spawn squares of the enemy player number <var>myId</var> xor <const>1</const> mirror yours.</li>
 <li>(<const>0</const>,<const>0</const>) is the upper-left square. <var>x</var> increases to the right and <var>y</var> increases downwards.</li>
-<li><b>Walls</b> cannot be crossed by robots nor by bombs. The edges of the map are walls too.</li>
+<li><b>Walls</b> cannot be crossed by robots nor by bombs. The outside of the map acts like a wall.</li>
 <li>Every other square is neutral or painted with the colour of one of the players. The squares where the robots start are already painted.</li>
 <li>Two robots can never stand on the same square.</li>
 <li>League 1 is played on a small open <b>Arena</b>.</li>
@@ -108,6 +108,7 @@ The game is played by <const>4</const> players split in <b>2 teams of 2</b> on a
 <li>Commands are case insensitive and extra spaces are tolerated. Any text after the parameters of a command is a message displayed above the robot (at most <const>40</const> characters). Example: <action>MOVE 3 4 Let's go</action></li>
 <li><b>Movement</b>: a robot cannot move outside of the map nor into a wall. If several robots want the same square, none of them moves. Two robots cannot swap their squares. A robot cannot enter a square occupied by a robot that stays (a robot whose move failed becomes an obstacle for the others), but a train of robots following each other works. Robots that do not move because they are stunned or paint are obstacles.</li>
 <li><action>MOVE</action> <var>x</var> <var>y</var> moves a single square per turn; the path is computed again every turn. It ignores robots, so the move may fail.</li>
+<li>Ties between shortest paths of <action>MOVE</action> <var>x</var> <var>y</var> are broken by the order in which neighbours are explored: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action> for team 0, and the mirror image of that order for team 1 (the map is symmetric: <action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> if it is mirrored left/right, <action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> if it is rotated by half a turn).</li>
 <li>In the viewer, team <const>0</const> is blue and team <const>1</const> is orange (allies have close shades). The options menu shows coordinates and robot ids (<b>DEBUG</b>) and toggles the robot messages (<b>ROBOT MESSAGES</b>). Hover over a robot to see its details.</li>
 <li>The source code of the game is available on <a href="https://github.com/mchabeaudy/CG_Painted" target="_blank" rel="nofollow noopener noreferrer">GitHub</a>.</li>
 </ul>
