@@ -40,7 +40,7 @@ The game is played by <const>4</const> players split in <b>2 teams of 2</b> on a
 <ul>
 <li><action>WAIT</action>: do nothing.</li>
 <li><action>MOVE</action> <var>direction</var> with <var>direction</var> = <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> or <action>RIGHT</action>: move one square.</li>
-<li><action>MOVE</action> <var>x</var> <var>y</var>: one step along a shortest path to square (<var>x</var>, <var>y</var>) (walls are obstacles, robots are ignored, portals are used). Nothing happens if the target is a wall, unreachable or the robot's own square.</li>
+<li><action>MOVE</action> <var>x</var> <var>y</var>: one step along a shortest path to square (<var>x</var>, <var>y</var>) (walls are obstacles, robots are ignored, portals are used). Nothing happens if the target is a wall, outside the map, unreachable or the robot's own square.</li>
 <li><action>PAINT</action>: paint the square the robot stands on with your colour. Painting takes the <b>whole turn</b>: a moving robot does not paint.</li>
 </ul>
 
@@ -104,8 +104,8 @@ The game is played by <const>4</const> players split in <b>2 teams of 2</b> on a
 <h1><span class="icon icon-expertrules">&nbsp;</span> <span>Technical details</span></h1>
 <div class="statement-expert-rules-content">
 <ul>
-<li><b>Crash</b>: a player who times out or outputs an invalid command (unknown keyword, missing or invalid parameter, <action>BOMB</action> before league 2) crashes. Its robots are <b>removed from the board</b> (they are no longer obstacles), but its paint stays and still counts for its team. The game goes on with the three other players. It stops early only when both players of a team have crashed: that team gets the score <const>-1</const> and the other team its team score.</li>
-<li>Commands are case insensitive and extra spaces are tolerated. Any text after the parameters of a command is a message displayed above the robot (at most <const>40</const> characters). Example: <action>MOVE 3 4 Here I come!</action></li>
+<li><b>Crash</b>: a player who times out or outputs an invalid command (unknown keyword, missing or invalid parameter, <action>BOMB</action> before league 2) crashes. Its robots are <b>removed from the board</b> (they are no longer obstacles), but its paint stays and still counts for its team. The game goes on with the other players. It stops early only when both players of a team have crashed: that team gets the score <const>-1</const> and the other team its team score.</li>
+<li>Commands are case insensitive and extra spaces are tolerated. Any text after the parameters of a command is a message displayed above the robot (at most <const>40</const> characters). Example: <action>MOVE 3 4 Let's go</action></li>
 <li><b>Movement</b>: a robot cannot move outside of the map nor into a wall. If several robots want the same square, none of them moves. Two robots cannot swap their squares. A robot cannot enter a square occupied by a robot that stays (a robot whose move failed becomes an obstacle for the others), but a train of robots following each other works. Robots that do not move because they are stunned or paint are obstacles.</li>
 <li><action>MOVE</action> <var>x</var> <var>y</var> moves a single square per turn; the path is computed again every turn. It ignores robots, so the move may fail.</li>
 <li>In the viewer, team <const>0</const> is blue and team <const>1</const> is orange (allies have close shades). The options menu shows coordinates and robot ids (<b>DEBUG</b>) and toggles the robot messages (<b>ROBOT MESSAGES</b>). Hover over a robot to see its details.</li>
@@ -137,14 +137,14 @@ The game is played by <const>4</const> players split in <b>2 teams of 2</b> on a
 <span class="statement-lineno">Line 2:</span> <var>myTeamScore</var> <var>opponentTeamScore</var>: the number of squares painted by your team, and by the opposing team.<br>
 <span class="statement-lineno">Next</span> <var>height</var> lines: each one is a row of <var>width</var> characters, from y=<const>0</const>: <b>#</b> wall, <b>.</b> neutral square, <b>0</b> square painted by your team (you or your ally), <b>1</b> square painted by the opposing team.<br>
 <span class="statement-lineno">Next line:</span> <var>robotCount</var>: the number of robots on the map (robots of crashed players are removed).<br>
-<span class="statement-lineno">Next <var>robotCount</var> lines:</span> <var>robotId</var> <var>owner</var> <var>x</var> <var>y</var> <var>stun</var> <var>cooldown</var><br>
+<span class="statement-lineno">Next <var>robotCount</var> lines:</span> <var>robotId</var> <var>owner</var> <var>robotX</var> <var>robotY</var> <var>stun</var> <var>cooldown</var><br>
 <span class="statement-lineno">Next line:</span> <var>bombCount</var>: the number of bombs rolling on the map (always <const>0</const> in this league).<br>
-<span class="statement-lineno">Next <var>bombCount</var> lines:</span> <var>bombId</var> <var>owner</var> <var>x</var> <var>y</var> <var>direction</var> <var>fuse</var>
+<span class="statement-lineno">Next <var>bombCount</var> lines:</span> <var>bombId</var> <var>bombOwner</var> <var>bombX</var> <var>bombY</var> <var>bombDirection</var> <var>fuse</var>
 <ul>
-<li><var>owner</var> is <b>relative to you</b>: <const>0</const> = you, <const>1</const> = your ally, <const>2</const> = the enemy whose spawn squares mirror yours (player <var>myId</var> xor <const>1</const>), <const>3</const> = the other enemy. The same goes for the bombs.</li>
-<li><var>robotId</var>: the robots of player <var>p</var> are numbered <var>p</var>&times;<var>robotsPerPlayer</var> to <var>p</var>&times;<var>robotsPerPlayer</var> + <var>robotsPerPlayer</var> - 1. <var>x</var>, <var>y</var>: the position of the robot (<const>0</const>,<const>0</const> is the upper-left square).</li>
+<li><var>owner</var> is <b>relative to you</b>: <const>0</const> = you, <const>1</const> = your ally, <const>2</const> = the enemy whose spawn squares mirror yours (player <var>myId</var> xor <const>1</const>), <const>3</const> = the other enemy. The same goes for <var>bombOwner</var>.</li>
+<li><var>robotId</var>: the robots of player <var>p</var> are numbered <var>p</var>&times;<var>robotsPerPlayer</var> to <var>p</var>&times;<var>robotsPerPlayer</var> + <var>robotsPerPlayer</var> - 1. <var>robotX</var>, <var>robotY</var>: the position of the robot (<const>0</const>,<const>0</const> is the upper-left square).</li>
 <li><var>stun</var>: the number of turns the robot still ignores its commands (always <const>0</const> in this league). <var>cooldown</var>: the number of turns before the robot can launch a bomb again (always <const>0</const> in this league).</li>
-<li><var>bombId</var>: bombs are numbered in launch order. <var>direction</var>: <b>U</b>, <b>D</b>, <b>L</b> or <b>R</b>, the way the bomb rolls. <var>fuse</var>: the squares the bomb can still roll before exploding, <const>-1</const> if it has no fuse.</li>
+<li><var>bombId</var>: bombs are numbered in launch order. <var>bombX</var>, <var>bombY</var>: the position of the bomb. <var>bombDirection</var>: <b>U</b>, <b>D</b>, <b>L</b> or <b>R</b>, the way the bomb rolls. <var>fuse</var>: the squares the bomb can still roll before exploding, <const>-1</const> if it has no fuse.</li>
 </ul>
 </div>
 </div>

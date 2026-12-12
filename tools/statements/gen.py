@@ -211,10 +211,10 @@ def rules_section():
           '<action>DOWN</action>, <action>LEFT</action> ou <action>RIGHT</action> : se déplacer d\'une case.'),
         t('<action>MOVE</action> <var>x</var> <var>y</var>: one step along a shortest path to square (<var>x</var>, '
           '<var>y</var>) (walls are obstacles, robots are ignored, portals are used). Nothing happens if the target '
-          'is a wall, unreachable or the robot\'s own square.',
+          'is a wall, outside the map, unreachable or the robot\'s own square.',
           '<action>MOVE</action> <var>x</var> <var>y</var> : un pas le long d\'un plus court chemin vers la case '
           '(<var>x</var>, <var>y</var>) (les murs sont des obstacles, les robots sont ignorés, les portails sont '
-          'utilisés). Rien ne se passe si la cible est un mur, est inaccessible ou est la case du robot.'),
+          'utilisés). Rien ne se passe si la cible est un mur, est hors de la carte, est inaccessible ou est la case du robot.'),
         t('<action>PAINT</action>: paint the square the robot stands on with your colour. Painting takes the '
           '<b>whole turn</b>: a moving robot does not paint.',
           '<action>PAINT</action> : peindre la case du robot à votre couleur. Peindre prend <b>tout le tour</b> : un '
@@ -296,7 +296,7 @@ def bombs_section():
         t('<action>BOMB</action> <var>direction</var> creates a bomb on the robot\'s square that rolls in a straight '
           'line, <b>%s squares per turn</b>. The new bomb stays on its square until the end of the turn (you see it '
           'in your next input) and <b>starts rolling on the next turn</b>. A robot that launches a '
-          'bomb has then a <b>cooldown of %s turns</b> (its <var>cooldown</var> reads %s the next turn, down to %s, '
+          'bomb then has a <b>cooldown of %s turns</b> (its <var>cooldown</var> reads %s the next turn, down to %s, '
           'and it can launch again when it reads %s). <action>BOMB</action> while on cooldown or stunned is valid and '
           'does nothing.' % (c(2), c(5), c(5), c(1), c(0)),
           '<action>BOMB</action> <var>direction</var> crée sur la case du robot une bombe qui roule en ligne droite, '
@@ -319,10 +319,10 @@ def bombs_section():
           'elle entre ; l\'entrée indique la mèche restante, %s s\'il n\'y en a pas), ou quand elle entre sur une '
           'case occupée par un robot (voir le relais).' % (c(0), c(-1))),
         t('The <b>explosion</b> paints, with the colour of the bomb\'s owner, a T-shaped cone of up to %s squares '
-          'that points back towards the thrower: the impact square, the square behind it and the two squares beside '
+          'that points back towards the thrower: the impact square, the square just before it (on the thrower\'s side) and the two squares beside '
           'that one (walls and the outside of the map are skipped). Paint of any colour is replaced.' % c(4),
           'L\'<b>explosion</b> peint, à la couleur du propriétaire de la bombe, un cône en T d\'au plus %s cases '
-          'tourné vers le lanceur : la case d\'impact, la case derrière elle et les deux cases à côté de celle-ci '
+          'tourné vers le lanceur : la case d\'impact, la case juste avant elle (côté lanceur) et les deux cases à côté de celle-ci '
           '(les murs et l\'extérieur de la carte sont ignorés). Toute peinture, de toute couleur, est remplacée.'
           % c(4)),
     ]
@@ -334,16 +334,20 @@ def bombs_section():
     items2 = [
         t('<b>Stun</b>: every robot standing on the impact square (enemy, ally or your own!) is stunned: it ignores '
           'its commands during the next %s turns (its <var>stun</var> value tells how many are left). A stunned '
-          'robot still has to output a valid command. It keeps blocking its square.' % c(2),
+          'robot still has to output a valid command. It keeps blocking its square. The stun starts on the turn after the hit: '
+          'a robot hit during a turn still carries out its <action>MOVE</action> or <action>PAINT</action> that turn, '
+          'but its <action>BOMB</action> does nothing (it neither launches nor relays).' % c(2),
           '<b>Étourdissement</b> : tout robot sur la case d\'impact (adverse, allié ou le vôtre !) est étourdi : il '
           'ignore ses commandes pendant les %s tours suivants (sa valeur <var>stun</var> indique combien il en '
           'reste). Un robot étourdi doit tout de même envoyer une commande valide. Il continue de bloquer sa '
-          'case.' % c(2)),
+          'case. L\'étourdissement commence au tour suivant le coup : un robot touché pendant un tour exécute quand '
+          'même son <action>MOVE</action> ou son <action>PAINT</action> ce tour-là, mais son <action>BOMB</action> '
+          'ne fait rien (il ne lance ni ne relaie).' % c(2)),
         t('<b>Wake-up</b>: at the end of a turn, a stunned robot that is orthogonally next to a robot of its team '
-          'that is not stunned recovers one turn faster. An ally standing beside it can cut the stun to %s turn.'
+          'that is not stunned recovers one turn faster. A teammate standing beside it can cut the stun to %s turn.'
           % c(1),
           '<b>Réveil</b> : à la fin d\'un tour, un robot étourdi orthogonalement adjacent à un robot de son équipe '
-          'non étourdi récupère un tour plus vite. Un allié à côté de lui peut réduire l\'étourdissement à %s tour.'
+          'non étourdi récupère un tour plus vite. Un coéquipier à côté de lui peut réduire l\'étourdissement à %s tour.'
           % c(1)),
         t('<b>Collisions</b>: bombs that cross each other, enter the same square, or enter the square of a bomb '
           'that stays there (it explodes in place, or it was stopped by a relay), all explode. A robot of the '
@@ -358,15 +362,15 @@ def bombs_section():
           'bomb <b>stops</b> on that square: no explosion, no stun. It now belongs to the relaying robot\'s player '
           'and starts rolling on the next turn in the new direction, with the new fuse (none if omitted). The '
           'relaying robot does not launch a bomb of its own, and its cooldown is untouched (it can relay while on '
-          'cooldown). A robot already hit by an explosion earlier in the same turn cannot relay: the bomb '
-          'explodes on it. Relay your ally\'s bomb to turn a corner!',
+          'cooldown). A robot already hit by an explosion earlier in the same turn cannot relay (the bomb '
+          'explodes on it), and a robot relays at most once per turn. Relay your ally\'s bomb to turn a corner!',
           '<b>Relais</b> : quand une bombe de <b>votre équipe</b> (la vôtre ou celle de votre allié) entre sur la '
           'case d\'un robot de votre équipe qui envoie <action>BOMB</action> <var>direction</var> '
           '[<var>mèche</var>] et n\'est pas étourdi, la bombe <b>s\'arrête</b> sur cette case : pas d\'explosion, '
           'pas d\'étourdissement. Elle appartient désormais au joueur du robot relayeur et commence à rouler au tour '
           'suivant dans la nouvelle direction, avec la nouvelle mèche (aucune si omise). Le robot relayeur ne lance '
           'pas de bombe à lui et sa recharge n\'est pas touchée (il peut relayer pendant la recharge). Un robot '
-          'déjà touché par une explosion plus tôt dans le même tour ne peut pas relayer : la bombe explose sur lui. '
+          'déjà touché par une explosion plus tôt dans le même tour ne peut pas relayer (la bombe explose sur lui), et un robot relaie au plus une fois par tour. '
           'Relayez la bombe de votre allié pour tourner au coin d\'un couloir !'),
         t('A bomb of the enemy team that enters a robot\'s square always explodes there.',
           'Une bombe de l\'équipe adverse qui entre sur la case d\'un robot explose toujours à cet endroit.'),
@@ -445,7 +449,7 @@ def expert():
     items = [
         t('<b>Crash</b>: a player who times out or outputs an invalid command (unknown keyword, missing or invalid '
           'parameter%s) crashes. Its robots are <b>removed from the board</b> (they are no longer obstacles), but its '
-          'paint stays and still counts for its team%s. The game goes on with the three other players. It stops '
+          'paint stays and still counts for its team%s. The game goes on with the other players. It stops '
           'early only when both players of a team have crashed: that team gets the score %s and the other team its '
           'team score.'
           % (', <action>BOMB</action> before league 2' if L < 2 else '',
@@ -453,16 +457,16 @@ def expert():
           '<b>Plantage</b> : un joueur qui dépasse le temps de réponse ou envoie une commande invalide (mot-clé '
           'inconnu, paramètre manquant ou invalide%s) plante. Ses robots sont <b>retirés de la carte</b> (ils ne '
           'sont plus des obstacles), mais sa peinture reste et compte toujours pour son équipe%s. La partie '
-          'continue avec les trois autres joueurs. Elle ne s\'arrête plus tôt que si les deux joueurs d\'une '
+          'continue avec les autres joueurs. Elle ne s\'arrête plus tôt que si les deux joueurs d\'une '
           'équipe ont planté : cette équipe obtient le score %s et l\'autre équipe son score d\'équipe.'
           % (', <action>BOMB</action> avant la ligue 2' if L < 2 else '',
              ', et ses bombes continuent de rouler' if L >= 2 else '', c(-1))),
         t('Commands are case insensitive and extra spaces are tolerated. Any text after the parameters of a command '
-          'is a message displayed above the robot (at most %s characters). Example: <action>MOVE 3 4 Here I '
-          'come!</action>' % c(40),
+          'is a message displayed above the robot (at most %s characters). Example: <action>MOVE 3 4 Let\'s '
+          'go</action>' % c(40),
           'Les commandes sont insensibles à la casse et les espaces en trop sont tolérés. Tout texte après les '
           'paramètres d\'une commande est un message affiché au-dessus du robot (au plus %s caractères). Exemple : '
-          '<action>MOVE 3 4 J\'arrive !</action>' % c(40)),
+          '<action>MOVE 3 4 On y va</action>' % c(40)),
         t('<b>Movement</b>: a robot cannot move outside of the map nor into a wall. If several robots want the '
           'same square, none of them moves. Two robots cannot swap their squares. A robot cannot enter a square '
           'occupied by a robot that stays (a robot whose move failed becomes an obstacle for the others), but a '
@@ -582,14 +586,14 @@ def protocol():
                                           t('the number of robots on the map (robots of crashed players are '
                                             'removed).', 'le nombre de robots sur la carte (les robots des joueurs '
                                                          'qui ont planté sont retirés).')),
-        '%s <var>robotId</var> <var>owner</var> <var>x</var> <var>y</var> <var>stun</var> <var>cooldown</var>' % (
+        '%s <var>robotId</var> <var>owner</var> <var>robotX</var> <var>robotY</var> <var>stun</var> <var>cooldown</var>' % (
             lineno(t('Next <var>robotCount</var> lines:', 'Les <var>robotCount</var> lignes suivantes :'))),
         '%s <var>bombCount</var>: %s' % (lineno(t('Next line:', 'Ligne suivante :')),
                                          t('the number of bombs rolling on the map%s.' % (
                                              ' (always %s in this league)' % c(0) if L == 1 else ''),
                                            'le nombre de bombes qui roulent sur la carte%s.' % (
                                                ' (toujours %s dans cette ligue)' % c(0) if L == 1 else ''))),
-        '%s <var>bombId</var> <var>owner</var> <var>x</var> <var>y</var> <var>direction</var> <var>fuse</var>' % (
+        '%s <var>bombId</var> <var>bombOwner</var> <var>bombX</var> <var>bombY</var> <var>bombDirection</var> <var>fuse</var>' % (
             lineno(t('Next <var>bombCount</var> lines:', 'Les <var>bombCount</var> lignes suivantes :'))),
     ]
     turn[2] = '%s <var>height</var> %s: %s' % (
@@ -602,18 +606,18 @@ def protocol():
           'adverse.' % c(0)))
     details = ul([
         t('<var>owner</var> is <b>relative to you</b>: %s = you, %s = your ally, %s = the enemy whose spawn squares '
-          'mirror yours (player <var>myId</var> xor %s), %s = the other enemy. The same goes for the bombs.'
+          'mirror yours (player <var>myId</var> xor %s), %s = the other enemy. The same goes for <var>bombOwner</var>.'
           % (c(0), c(1), c(2), c(1), c(3)),
           '<var>owner</var> est <b>relatif à vous</b> : %s = vous, %s = votre allié, %s = l\'adversaire dont les '
           'cases de départ sont le reflet des vôtres (joueur <var>myId</var> xor %s), %s = l\'autre adversaire. '
-          'Il en va de même pour les bombes.' % (c(0), c(1), c(2), c(1), c(3))),
+          'Il en va de même pour <var>bombOwner</var>.' % (c(0), c(1), c(2), c(1), c(3))),
         t('<var>robotId</var>: the robots of player <var>p</var> are numbered <var>p</var>&times;'
           '<var>robotsPerPlayer</var> to <var>p</var>&times;<var>robotsPerPlayer</var> + <var>robotsPerPlayer</var> '
-          '- 1. <var>x</var>, <var>y</var>: the position of the robot (%s,%s is the upper-left square).'
+          '- 1. <var>robotX</var>, <var>robotY</var>: the position of the robot (%s,%s is the upper-left square).'
           % (c(0), c(0)),
           '<var>robotId</var> : les robots du joueur <var>p</var> sont numérotés de <var>p</var>&times;'
           '<var>robotsPerPlayer</var> à <var>p</var>&times;<var>robotsPerPlayer</var> + <var>robotsPerPlayer</var> '
-          '- 1. <var>x</var>, <var>y</var> : la position du robot (%s,%s est la case en haut à gauche).'
+          '- 1. <var>robotX</var>, <var>robotY</var> : la position du robot (%s,%s est la case en haut à gauche).'
           % (c(0), c(0))),
         t('<var>stun</var>: the number of turns the robot still ignores its commands%s. <var>cooldown</var>: the '
           'number of turns before the robot can launch a bomb again%s.'
@@ -623,10 +627,10 @@ def protocol():
           '<var>cooldown</var> : le nombre de tours avant que le robot puisse relancer une bombe%s.'
           % (' (toujours %s dans cette ligue)' % c(0) if L == 1 else '', ' (toujours %s dans cette ligue)' % c(0)
              if L == 1 else '')),
-        t('<var>bombId</var>: bombs are numbered in launch order. <var>direction</var>: <b>U</b>, <b>D</b>, <b>L</b> '
+        t('<var>bombId</var>: bombs are numbered in launch order. <var>bombX</var>, <var>bombY</var>: the position of the bomb. <var>bombDirection</var>: <b>U</b>, <b>D</b>, <b>L</b> '
           'or <b>R</b>, the way the bomb rolls. <var>fuse</var>: the squares the bomb can still roll before '
           'exploding, %s if it has no fuse.' % c(-1),
-          '<var>bombId</var> : les bombes sont numérotées dans l\'ordre de lancement. <var>direction</var> : '
+          '<var>bombId</var> : les bombes sont numérotées dans l\'ordre de lancement. <var>bombX</var>, <var>bombY</var> : la position de la bombe. <var>bombDirection</var> : '
           '<b>U</b>, <b>D</b>, <b>L</b> ou <b>R</b>, le sens de roulement de la bombe. <var>fuse</var> : le '
           'nombre de cases que la bombe peut encore parcourir avant d\'exploser, %s si elle n\'a pas de mèche.'
           % c(-1)),
@@ -649,7 +653,7 @@ def protocol():
     constraints += ('<var>portalCount</var> = %s<br>\n' % c(0)) if L == 1 else \
         ('<var>portalCount</var> = %s, %s %s %s<br>\n' % (c(0), c(2), t('or', 'ou'), c(4)))
     constraints += ('<var>bombCount</var> = %s<br>\n' % c(0)) if L == 1 else \
-        ('%s &le; <var>bombCount</var> &le; %s<br>\n' % (c(0), c(MAX_BOMBS[L])))
+        ('%s &le; <var>bombCount</var><br>\n' % c(0))
     constraints += t('Response time for the first turn &le; %s ms<br>\nResponse time per turn &le; %s ms'
                      % (c(1000), c(50)),
                      'Temps de réponse pour le premier tour &le; %s ms<br>\nTemps de réponse par tour &le; %s ms'
@@ -863,7 +867,23 @@ OUTPUT
     return lines
 
 
+def frtypo(text):
+    """French typography on text nodes only: no-break spaces before : ; ! ? and inside guillemets, curly apostrophes."""
+    import re
+    parts = re.split(r'(<[^>]+>)', text)
+    for i in range(0, len(parts), 2):
+        x = parts[i]
+        x = re.sub(r' ([:;!?\u00bb])', '&nbsp;\\1', x)
+        x = re.sub(r'(?<=[\w)]): ', '&nbsp;: ', x)
+        x = re.sub(r'^([:;!?])', '&nbsp;\\1', x)
+        x = re.sub(r'\u00ab ', '\u00ab&nbsp;', x).replace("'", '\u2019')
+        parts[i] = x
+    return ''.join(parts)
+
+
 def write(path, text):
+    if path.endswith('_fr.html'):
+        text = frtypo(text)
     with open(path, 'w', encoding='utf-8') as f:
         f.write(text)
     print('wrote', path)
