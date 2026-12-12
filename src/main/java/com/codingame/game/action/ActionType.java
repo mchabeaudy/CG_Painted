@@ -7,7 +7,8 @@ import java.util.Optional;
 public enum ActionType {
     WAIT(1),
     MOVE(1),
-    SHOOT(3);
+    PAINT(1),
+    BOMB(2);
 
     private final int firstLeague;
 

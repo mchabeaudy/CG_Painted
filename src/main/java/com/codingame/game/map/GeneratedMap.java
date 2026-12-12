@@ -9,8 +9,9 @@ import java.util.List;
  * <ul>
  * <li>walls[y][x] is symmetric by {@link #getSymmetry()}</li>
  * <li>every non-wall square is reachable from every other one on foot</li>
- * <li>spawns.get(0) has robotsPerPlayer distinct non-wall squares on the left half,
- * spawns.get(1).get(i) is the symmetric image of spawns.get(0).get(i)</li>
+ * <li>4 spawn lists (one per player) of robotsPerPlayer squares, all distinct and non-wall;
+ * players 0 and 2 (team 0) spawn on the left part, spawns.get(1).get(i) is the symmetric image
+ * of spawns.get(0).get(i) and spawns.get(3).get(i) the image of spawns.get(2).get(i)</li>
  * <li>each portal pair links two non-wall squares that are symmetric images of each other, no
  * portal on a spawn</li>
  * </ul>

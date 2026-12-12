@@ -1,8 +1,9 @@
 import java.util.Scanner;
 
 /**
- * What a beginner writes in league 1: every robot goes to the nearest neutral square (Manhattan
- * distance, MOVE x y), or to the nearest opponent square when there is no neutral square left.
+ * What a beginner writes in league 1: a robot paints its square when it is not painted by its team,
+ * otherwise it goes to the nearest neutral square (Manhattan distance, MOVE x y), or to the nearest
+ * opponent square when there is no neutral square left.
  */
 class Player {
 
@@ -31,6 +32,10 @@ class Player {
                 if (owner != 0) {
                     continue;
                 }
+                if (rows[y].charAt(x) != '0') {
+                    System.out.println("PAINT");
+                    continue;
+                }
                 String best = "WAIT";
                 int bestDistance = Integer.MAX_VALUE;
                 for (char wanted : new char[]{'.', '1'}) {
@@ -50,8 +55,8 @@ class Player {
                 System.out.println(best);
             }
             int bombs = in.nextInt();
-            for (int i = 0; i < bombs * 2; i++) {
-                in.nextInt();
+            for (int i = 0; i < bombs * 6; i++) {
+                in.next();
             }
         }
     }

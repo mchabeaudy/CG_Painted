@@ -6,8 +6,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Simultaneous painting: squares claimed by both players in the same batch keep their previous
- * colour.
+ * Simultaneous painting of one turn. A square claimed by both teams keeps its previous colour; a
+ * square claimed by two players of the same team takes the colour of the lowest player index.
  */
 final class PaintBatch {
 
@@ -16,7 +16,14 @@ final class PaintBatch {
     private final Map<Point, Integer> claims = new LinkedHashMap<>();
 
     void claim(Point p, int player) {
-        claims.merge(p, player, (previous, current) -> previous.equals(current) ? previous : CONFLICT);
+        claims.merge(p, player, PaintBatch::merge);
+    }
+
+    private static int merge(int previous, int current) {
+        if (previous == CONFLICT || !Rules.sameTeam(previous, current)) {
+            return CONFLICT;
+        }
+        return Math.min(previous, current);
     }
 
     /** Paints the board and returns the squares whose colour changed. */

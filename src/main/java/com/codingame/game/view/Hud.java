@@ -15,25 +15,27 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Side panels (avatar, nickname, robot, score) and the bar under the board (territory, turn
- * counter, map name). Every property is only sent when its value changes.
+ * Side panels, one per team (avatar of its first player, both nicknames, robot, team score) and
+ * the bar under the board (territory of each team, turn counter, map name). Every property is
+ * only sent when its value changes.
  */
 final class Hud {
 
     static final int HEIGHT = 58;
     private static final String[] ROBOT_SPRITES = {"robot-01", "robot-08"};
+    private static final int TEAMS = Rules.TEAM_COUNT;
 
     private final GraphicEntityModule graphics;
     private final Layout layout;
     private final int paintable;
 
     private final List<List<Entity<?>>> playerEntities = new ArrayList<>();
-    private final BitmapText[] scores = new BitmapText[Rules.PLAYER_COUNT];
+    private final BitmapText[] scores = new BitmapText[TEAMS];
     private final int[] shownScores = {-1, -1};
-    private final Rectangle[] bars = new Rectangle[Rules.PLAYER_COUNT];
-    private final int[] barWidths = new int[Rules.PLAYER_COUNT];
-    private final Text[] percents = new Text[Rules.PLAYER_COUNT];
-    private final String[] shownPercents = new String[Rules.PLAYER_COUNT];
+    private final Rectangle[] bars = new Rectangle[TEAMS];
+    private final int[] barWidths = new int[TEAMS];
+    private final Text[] percents = new Text[TEAMS];
+    private final String[] shownPercents = new String[TEAMS];
     private Text turnText;
     private int x;
     private int width;
@@ -49,9 +51,26 @@ final class Hud {
     void initPlayers(List<Player> players) {
         for (Player player : players) {
             int i = player.getIndex();
-            Layout.PlayerSlot slot = layout.players.get(i);
-            boolean left = i == 0;
+            int team = Rules.team(i);
+            Layout.PlayerSlot slot = layout.players.get(team);
+            boolean left = team == 0;
             List<Entity<?>> entities = new ArrayList<>();
+            int nameSize = Math.min(38, slot.name.height * 3 / 5);
+            if (i >= TEAMS) {
+                // the second player of the team: its nickname under the first one
+                entities.add(graphics.createText(player.getNicknameToken())
+                        .setFontFamily(Palette.FONT)
+                        .setFontWeight(FontWeight.BOLD)
+                        .setFontSize(nameSize * 4 / 5)
+                        .setFillColor(Palette.PLAYER_LIGHT[i])
+                        .setStrokeColor(Palette.OUTLINE)
+                        .setStrokeThickness(5)
+                        .setAnchor(0.5)
+                        .setX(slot.name.centerX()).setY(slot.name.centerY() + slot.name.height)
+                        .setMaxWidth(slot.name.width - 20));
+                playerEntities.add(entities);
+                continue;
+            }
 
             entities.add(graphics.createRectangle()
                     .setX(slot.avatar.x).setY(slot.avatar.y)
@@ -62,7 +81,6 @@ final class Hud {
                     .setX(slot.avatar.x + 3).setY(slot.avatar.y + 3)
                     .setBaseWidth(slot.avatar.width - 6).setBaseHeight(slot.avatar.height - 6));
 
-            int nameSize = Math.min(38, slot.name.height * 3 / 5);
             entities.add(graphics.createText(player.getNicknameToken())
                     .setFontFamily(Palette.FONT)
                     .setFontWeight(FontWeight.BOLD)
@@ -74,12 +92,12 @@ final class Hud {
                     .setX(slot.name.centerX()).setY(slot.name.centerY())
                     .setMaxWidth(slot.name.width - 20));
 
-            // the robot of the player, facing the board, between the avatar and the board
+            // the robot of the team, facing the board, between the avatar and the board
             int gapStart = left ? slot.avatar.x + slot.avatar.width + 8 : slot.name.x;
             int gapEnd = left ? slot.name.x + slot.name.width : slot.avatar.x - 8;
             int icon = Math.min(gapEnd - gapStart - 4, slot.avatar.height / 2);
             entities.add(graphics.createSprite()
-                    .setImage(ROBOT_SPRITES[i] + (left ? "-r.png" : "-l.png"))
+                    .setImage(ROBOT_SPRITES[team] + (left ? "-r.png" : "-l.png"))
                     .setBaseWidth(icon).setBaseHeight(icon)
                     .setAnchor(0.5)
                     .setX((gapStart + gapEnd) / 2).setY(slot.avatar.centerY()));
@@ -120,10 +138,10 @@ final class Hud {
         graphics.createRectangle()
                 .setX(x).setY(trackY).setWidth(width).setHeight(trackHeight)
                 .setFillColor(Palette.TRACK).setLineWidth(0).setZIndex(zIndex);
-        for (int i = 0; i < Rules.PLAYER_COUNT; i++) {
+        for (int i = 0; i < TEAMS; i++) {
             bars[i] = graphics.createRectangle()
                     .setX(i == 0 ? x : x + width).setY(trackY).setWidth(0).setHeight(trackHeight)
-                    .setFillColor(Palette.PLAYER[i]).setLineWidth(0).setZIndex(zIndex);
+                    .setFillColor(Palette.TEAM[i]).setLineWidth(0).setZIndex(zIndex);
         }
         graphics.createSprite().setImage("gloss.png")
                 .setX(x).setY(trackY).setBaseWidth(width).setBaseHeight(trackHeight)
@@ -147,7 +165,7 @@ final class Hud {
                 .setFillColor(0x9FB3D9)
                 .setAnchor(0.5).setX(x + width / 2).setY(middle + 13).setZIndex(zIndex);
 
-        for (int i = 0; i < Rules.PLAYER_COUNT; i++) {
+        for (int i = 0; i < TEAMS; i++) {
             percents[i] = graphics.createText("")
                     .setFontFamily(Palette.FONT).setFontWeight(FontWeight.BOLD).setFontSize(24)
                     .setFillColor(0xFFFFFF).setStrokeColor(Palette.OUTLINE).setStrokeThickness(4)
@@ -158,14 +176,14 @@ final class Hud {
     }
 
     /**
-     * Shows the scores of the end of the turn.
+     * Shows the team scores of the end of the turn.
      *
      * @param start when the bars start growing
-     * @param pop players whose score text pops (big capture)
+     * @param pop teams whose score text pops
      */
     void update(int turn, int[] score, double start, boolean[] pop) {
         turnText.setText(turn == 0 ? "READY" : "TURN " + turn + " / " + Rules.MAX_TURNS);
-        for (int i = 0; i < Rules.PLAYER_COUNT; i++) {
+        for (int i = 0; i < TEAMS; i++) {
             int w = (int) Math.round((double) width * score[i] / paintable);
             if (w != barWidths[i]) {
                 barWidths[i] = w;

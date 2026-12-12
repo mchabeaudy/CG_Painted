@@ -4,12 +4,10 @@ import com.codingame.game.action.Action;
 import com.codingame.game.map.GeneratedMap;
 import com.codingame.game.map.MapGenerator;
 import com.codingame.game.model.Board;
-import com.codingame.game.model.Bomb;
 import com.codingame.game.model.Cell;
 import com.codingame.game.model.Direction;
 import com.codingame.game.model.GameState;
 import com.codingame.game.model.Point;
-import com.codingame.game.model.Portal;
 import com.codingame.game.model.Robot;
 import com.codingame.game.model.Rules;
 import com.codingame.game.model.TurnResult;
@@ -18,12 +16,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 
 /**
- * Dev tool: plays thousands of in-memory games between simple bots to measure how the rules
- * play out (margins, comebacks, capture sizes, when the game is decided).
+ * Dev tool: plays thousands of in-memory 2 vs 2 games between simple bots to measure how the rules
+ * play out (margins, comebacks, map coverage, when the game is decided).
  *
  * <pre>
  * Usage: BalanceLab [games per league]
@@ -37,19 +36,19 @@ public final class BalanceLab {
         final String name;
         final double noise;
         final double enemyBonus;
-        final boolean shoots;
+        final boolean bombs;
 
-        Profile(String name, double noise, double enemyBonus, boolean shoots) {
+        Profile(String name, double noise, double enemyBonus, boolean bombs) {
             this.name = name;
             this.noise = noise;
             this.enemyBonus = enemyBonus;
-            this.shoots = shoots;
+            this.bombs = bombs;
         }
     }
 
     static final Profile WEAK = new Profile("weak", 0.30, 0.0, false);
     static final Profile GREEDY = new Profile("greedy", 0.05, 1.0, false);
-    static final Profile SHOOTER = new Profile("shooter", 0.05, 1.0, true);
+    static final Profile BOMBER = new Profile("bomber", 0.05, 1.0, true);
 
     /** Statistics of one game. */
     static final class GameStats {
@@ -58,8 +57,7 @@ public final class BalanceLab {
         int paintable;
         int leadChanges;
         int decidedTurn;
-        int biggestCapture;
-        int captures;
+        int explosions;
         int neutralAtEnd;
     }
 
@@ -68,9 +66,9 @@ public final class BalanceLab {
 
     public static void main(String[] args) {
         int games = args.length > 0 ? Integer.parseInt(args[0]) : 200;
-        for (int level = 1; level <= 4; level++) {
+        for (int level = 1; level <= League.LEAGUE_COUNT; level++) {
             League league = League.of(level);
-            Profile strong = league.getLevel() >= 3 ? SHOOTER : GREEDY;
+            Profile strong = league.hasBombs() ? BOMBER : GREEDY;
             report(league, "mirror " + strong.name, games, strong, strong);
             report(league, strong.name + " vs weak", games, strong, WEAK);
         }
@@ -80,52 +78,32 @@ public final class BalanceLab {
         double margin = 0;
         double leadChanges = 0;
         double decided = 0;
-        double biggest = 0;
-        double captures = 0;
+        double explosions = 0;
         double neutral = 0;
         int wins0 = 0;
         int draws = 0;
-        int earlyDecided = 0;
         for (int g = 0; g < games; g++) {
             long seed = new Random(g * 7919L + league.getLevel()).nextLong();
             GameStats s = play(league, seed, p0, p1);
             margin += Math.abs(s.finalScores[0] - s.finalScores[1]) / (double) s.paintable;
             leadChanges += s.leadChanges;
             decided += s.decidedTurn;
-            biggest += s.biggestCapture / (double) s.paintable;
-            captures += s.captures;
+            explosions += s.explosions;
             neutral += s.neutralAtEnd / (double) s.paintable;
             wins0 += s.finalScores[0] > s.finalScores[1] ? 1 : 0;
             draws += s.finalScores[0] == s.finalScores[1] ? 1 : 0;
-            earlyDecided += s.decidedTurn <= 30 ? 1 : 0;
         }
-        System.out.printf("L%d %-18s p0 wins %3.0f%% draws %2.0f%% | margin %4.1f%% | lead changes %4.1f"
-                        + " | decided at turn %4.1f (<=30: %3.0f%%) | captures/game %4.1f, biggest %4.1f%%"
-                        + " | neutral left %4.1f%%%n",
+        System.out.printf("L%d %-18s team 0 wins %3.0f%% draws %2.0f%% | margin %4.1f%% | lead changes %4.1f"
+                        + " | decided at turn %4.1f | explosions/game %4.1f | neutral left %4.1f%%%n",
                 league.getLevel(), label, 100.0 * wins0 / games, 100.0 * draws / games, 100 * margin / games,
-                leadChanges / games, decided / games, 100.0 * earlyDecided / games, captures / games,
-                100 * biggest / games, 100 * neutral / games);
+                leadChanges / games, decided / games, explosions / games, 100 * neutral / games);
     }
 
+    /** Team 0 plays profile p0, team 1 plays p1. */
     static GameStats play(League league, long seed, Profile p0, Profile p1) {
         Random random = new Random(seed);
         GeneratedMap map = MapGenerator.generate(random, league.getMapSpec());
-        List<Robot> robots = new ArrayList<>();
-        int k = league.getRobotsPerPlayer();
-        for (int player = 0; player < 2; player++) {
-            for (int i = 0; i < k; i++) {
-                robots.add(new Robot(player * k + i, player, map.getSpawns().get(player).get(i),
-                        player == 0 ? Direction.RIGHT : Direction.LEFT));
-            }
-        }
-        List<Portal> portals = new ArrayList<>();
-        for (Point[] pair : map.getPortalPairs()) {
-            portals.add(new Portal(pair[0], pair[1]));
-            portals.add(new Portal(pair[1], pair[0]));
-        }
-        GameState state = new GameState(new Board(map.getWalls()), robots, portals, map::mirror, league.hasBombs(),
-                random);
-        state.paintSpawns();
+        GameState state = GameSetup.createState(map, league.getRobotsPerPlayer());
         Random botRandom = new Random(seed ^ 0x5DEECE66DL);
         Profile[] profiles = {p0, p1};
 
@@ -133,19 +111,13 @@ public final class BalanceLab {
         stats.paintable = state.getBoard().paintableCount();
         int leader = 0;
         for (int turn = 1; turn <= Rules.MAX_TURNS; turn++) {
-            for (int player = 0; player < 2; player++) {
-                decide(state, player, profiles[player], league, botRandom);
+            for (int player = 0; player < Rules.PLAYER_COUNT; player++) {
+                decide(state, player, profiles[Rules.team(player)], league, botRandom);
             }
             TurnResult result = state.playTurn(turn);
-            for (int player = 0; player < 2; player++) {
-                int captured = result.capturedBy(player);
-                if (captured > 0) {
-                    stats.captures++;
-                    stats.biggestCapture = Math.max(stats.biggestCapture, captured);
-                }
-            }
-            int diff = state.score(0) - state.score(1);
-            int newLeader = diff > 0 ? 1 : diff < 0 ? -1 : 0;
+            stats.explosions += result.getExplosions().size();
+            int diff = state.teamScore(0) - state.teamScore(1);
+            int newLeader = Integer.signum(diff);
             if (newLeader != 0 && newLeader != leader) {
                 if (leader != 0) {
                     stats.leadChanges++;
@@ -154,13 +126,13 @@ public final class BalanceLab {
                 stats.decidedTurn = turn;
             }
         }
-        stats.finalScores[0] = state.score(0);
-        stats.finalScores[1] = state.score(1);
+        stats.finalScores[0] = state.teamScore(0);
+        stats.finalScores[1] = state.teamScore(1);
         stats.neutralAtEnd = stats.paintable - stats.finalScores[0] - stats.finalScores[1];
         return stats;
     }
 
-    /** Greedy bot: shoot an enemy in line, otherwise walk to the most valuable square nearby. */
+    /** Greedy bot: bomb an enemy in line, paint its square, otherwise walk to the best square nearby. */
     static void decide(GameState state, int player, Profile profile, League league, Random random) {
         Board board = state.getBoard();
         Set<Point> claimed = new HashSet<>();
@@ -168,8 +140,11 @@ public final class BalanceLab {
             String command = null;
             if (random.nextDouble() < profile.noise) {
                 command = "MOVE " + Direction.values()[random.nextInt(4)];
-            } else if (profile.shoots && league.getLevel() >= 3 && robot.getCooldown() == 0) {
-                command = shootCommand(state, robot);
+            } else if (profile.bombs && league.hasBombs() && robot.getCooldown() == 0) {
+                command = bombCommand(state, robot).orElse(null);
+            }
+            if (command == null && !board.get(robot.getPosition()).isOwnedByTeam(robot.getTeam())) {
+                command = "PAINT";
             }
             if (command == null) {
                 command = walkCommand(state, board, robot, profile, claimed);
@@ -182,24 +157,24 @@ public final class BalanceLab {
         }
     }
 
-    private static String shootCommand(GameState state, Robot robot) {
+    private static Optional<String> bombCommand(GameState state, Robot robot) {
         for (Direction d : Direction.values()) {
             Point p = robot.getPosition();
-            for (int i = 0; i < Rules.SHOOT_RANGE; i++) {
+            for (int i = 1; i <= 6; i++) {
                 p = p.add(d);
                 if (!state.getBoard().isWalkable(p)) {
                     break;
                 }
                 Robot hit = state.robotAt(p).orElse(null);
                 if (hit != null) {
-                    if (hit.getOwner() != robot.getOwner() && !hit.isStunned()) {
-                        return "SHOOT " + d;
+                    if (i >= 2 && hit.getTeam() != robot.getTeam() && !hit.isStunned()) {
+                        return Optional.of("BOMB " + d);
                     }
                     break;
                 }
             }
         }
-        return null;
+        return Optional.empty();
     }
 
     private static String walkCommand(GameState state, Board board, Robot robot, Profile profile, Set<Point> claimed) {
@@ -214,10 +189,6 @@ public final class BalanceLab {
         dist[start.getY()][start.getX()] = 0;
         ArrayDeque<Point> queue = new ArrayDeque<>();
         queue.add(start);
-        Set<Point> bombs = new HashSet<>();
-        for (Bomb b : state.getBombs()) {
-            bombs.add(b.getPosition());
-        }
         Point best = null;
         double bestValue = 0;
         List<Direction> dirs = new ArrayList<>(List.of(Direction.values()));
@@ -237,11 +208,8 @@ public final class BalanceLab {
                 queue.add(n);
                 Cell cell = board.get(n);
                 double value = 0;
-                if (!cell.isOwnedBy(robot.getOwner())) {
+                if (!cell.isOwnedByTeam(robot.getTeam())) {
                     value = cell == Cell.NEUTRAL ? 1 : 1 + profile.enemyBonus;
-                }
-                if (bombs.contains(n)) {
-                    value += 6;
                 }
                 if (value > 0 && !claimed.contains(n)) {
                     value /= dist[n.getY()][n.getX()] + 0.5;

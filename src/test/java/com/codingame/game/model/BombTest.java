@@ -1,133 +1,387 @@
 package com.codingame.game.model;
 
 import static com.codingame.game.model.Boards.command;
+import static com.codingame.game.model.Boards.row;
 import static com.codingame.game.model.Boards.rows;
 import static com.codingame.game.model.Boards.state;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.codingame.game.model.event.BombMove;
+import com.codingame.game.model.event.BombRelay;
 import com.codingame.game.model.event.Explosion;
 import java.util.List;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** Step 6 (bomb pick up) and step 8 (bomb spawn) of the turn. */
+/** Step 5 of the turn: rolling bombs, explosions, stuns and relays. */
 class BombTest {
 
+    private static Bomb onlyBomb(GameState state) {
+        assertEquals(1, state.getBombs().size(), "bombs");
+        return state.getBombs().get(0);
+    }
+
+    private static Explosion onlyExplosion(TurnResult result) {
+        assertEquals(1, result.getExplosions().size(), "explosions");
+        return result.getExplosions().get(0);
+    }
+
     @Test
-    void robotPicksUpABombThatPaintsEverySquareAround() {
-        GameState state = state(
-                ".........",
-                "....#....",
-                ".........",
-                "...a*....",
-                ".........",
-                ".........",
-                "........A");
-        command(state, 0, "MOVE RIGHT");
+    void launchedBombRollsTwoSquaresPerTurnFromTheLaunchTurn() {
+        GameState state = state("a.......");
+        command(state, 0, "BOMB RIGHT");
         TurnResult result = state.playTurn(1);
-        assertArrayEquals(new String[]{
-                ".........",
-                "....#....",
-                "...000...",
-                "..00000..",
-                "...000...",
-                "....0....",
-                "........1"}, rows(state));
-        assertEquals(1, result.getExplosions().size());
-        Explosion explosion = result.getExplosions().get(0);
-        assertEquals(Point.of(4, 3), explosion.getCenter());
+        assertEquals(1, result.getLaunches().size());
+        assertEquals(0, result.getLaunches().get(0).getRobotId());
+        assertEquals(List.of(Point.of(1, 0), Point.of(2, 0)),
+                result.getBombMoves().stream().map(BombMove::getTo).toList());
+        assertEquals(List.of(1, 2), result.getBombMoves().stream().map(BombMove::getSubStep).toList());
+        Bomb bomb = onlyBomb(state);
+        assertEquals(Point.of(2, 0), bomb.getPosition());
+        assertEquals(0, bomb.getOwner());
+        assertEquals(Direction.RIGHT, bomb.getDirection());
+        assertEquals(Point.of(0, 0), state.getRobot(0).getPosition(), "BOMB takes the whole turn");
+        assertEquals(Rules.BOMB_COOLDOWN, state.getRobot(0).getCooldown());
+
+        command(state, 0, "WAIT");
+        state.playTurn(2);
+        assertEquals(Point.of(4, 0), onlyBomb(state).getPosition());
+        assertEquals("........", row(state), "a rolling bomb does not paint");
+    }
+
+    @Test
+    void cooldownTiming() {
+        GameState state = state("a.......");
+        command(state, 0, "BOMB RIGHT");
+        state.playTurn(1);
+        for (int turn = 2; turn <= 6; turn++) {
+            assertEquals(7 - turn, state.getRobot(0).getCooldown());
+            command(state, 0, "BOMB LEFT");
+            assertTrue(state.playTurn(turn).getLaunches().isEmpty(), "on cooldown at turn " + turn);
+        }
+        assertEquals(0, state.getRobot(0).getCooldown());
+        command(state, 0, "BOMB DOWN");
+        assertEquals(1, state.playTurn(7).getLaunches().size());
+    }
+
+    @Test
+    void bombExplodesOnItsSquareBeforeAWallWithATShapedConePointingBack() {
+        GameState state = state(
+                ".......",
+                "a...#..",
+                ".......");
+        command(state, 0, "BOMB RIGHT");
+        state.playTurn(1);
+        command(state, 0, "WAIT");
+        TurnResult result = state.playTurn(2);
+        Explosion explosion = onlyExplosion(result);
+        assertEquals(Point.of(3, 1), explosion.getImpact());
+        assertEquals(Explosion.Cause.WALL, explosion.getCause());
+        assertEquals(2, explosion.getSubStep());
         assertEquals(0, explosion.getPlayer());
-        assertEquals(12, explosion.getArea().size(), "13 squares in the radius, one of them is a wall");
-        assertEquals(Point.of(4, 3), explosion.getArea().get(0));
+        assertEquals(4, explosion.getPainted().size());
+        assertArrayEquals(new String[]{
+                "..0....",
+                "..00#..",
+                "..0...."}, rows(state));
         assertTrue(state.getBombs().isEmpty());
     }
 
     @Test
-    void squaresReachedByBothPlayersBombsKeepTheirColour() {
+    void theEdgeOfTheMapActsLikeAWallAndTheConeSkipsWallsAndEdges() {
         GameState state = state(
-                ".........",
-                ".........",
-                ".........",
-                "..a*.*A..",
-                ".........",
-                ".........",
-                ".........");
-        command(state, 0, "MOVE RIGHT");
-        command(state, 3, "MOVE LEFT");
-        state.playTurn(1);
-        assertArrayEquals(new String[]{
-                ".........",
-                "...0.1...",
-                "..00.11..",
-                ".000.111.",
-                "..00.11..",
-                "...0.1...",
-                "........."}, rows(state));
+                "..#",
+                ".a.");
+        command(state, 0, "BOMB RIGHT");
+        Explosion explosion = onlyExplosion(state.playTurn(1));
+        assertEquals(Point.of(2, 1), explosion.getImpact());
+        assertEquals(2, explosion.getSubStep());
+        assertEquals(List.of(Point.of(2, 1), Point.of(1, 1), Point.of(1, 0)), explosion.getCone());
+        assertArrayEquals(new String[]{".0#", ".00"}, rows(state));
     }
 
     @Test
-    void aPairOfSymmetricBombsAppearsEveryEightTurns() {
-        GameState state = state(true,
-                "aP.PA",
-                ".....");
-        for (int turn = 1; turn < Rules.BOMB_INTERVAL; turn++) {
-            assertTrue(state.playTurn(turn).getSpawnedBombs().isEmpty());
+    void bombEnteringAnEnemyRobotExplodesThereAndStunsIt() {
+        GameState state = state("a.A...");
+        command(state, 0, "BOMB RIGHT");
+        Explosion explosion = onlyExplosion(state.playTurn(1));
+        assertEquals(Point.of(2, 0), explosion.getImpact());
+        assertEquals(Explosion.Cause.ROBOT, explosion.getCause());
+        assertEquals(List.of(3), explosion.getStunnedRobotIds());
+        assertEquals(".00...", row(state));
+        Robot hit = state.getRobot(3);
+        assertEquals(Rules.STUN_DURATION, hit.getStun());
+        // stunned on the next two turns
+        for (int turn = 2; turn <= 3; turn++) {
+            command(state, 3, "MOVE RIGHT");
+            TurnResult result = state.playTurn(turn);
+            assertEquals(List.of(3), result.getStunnedRobotIds());
+            assertEquals(Point.of(2, 0), hit.getPosition());
         }
-        List<Bomb> spawned = state.playTurn(Rules.BOMB_INTERVAL).getSpawnedBombs();
-        assertEquals(2, spawned.size());
-        Point first = spawned.get(0).getPosition();
-        Point second = spawned.get(1).getPosition();
-        assertEquals(Point.of(4 - first.getX(), first.getY()), second, "mirror image");
-        // the only squares without robot or portal, off the central column
-        assertEquals(1, first.getY());
-        assertTrue(first.getX() != 2);
-        assertEquals(spawned, state.getBombs());
+        assertEquals(0, hit.getStun());
+        state.playTurn(4);
+        assertEquals(Point.of(3, 0), hit.getPosition());
     }
 
     @Test
-    void bombsDoNotAppearWhenThereIsNoRoomForAPair() {
-        GameState state = state(true,
-                "a.....A",
-                ".......");
-        state.addBomb(Point.of(1, 1));
-        state.addBomb(Point.of(5, 1));
-        state.addBomb(Point.of(2, 1));
-        assertTrue(state.playTurn(Rules.BOMB_INTERVAL).getSpawnedBombs().isEmpty());
-        assertEquals(3, state.getBombs().size());
+    void bombEnteringAnAllyThatDoesNotRelayExplodesAndStunsIt() {
+        GameState state = state("a..d");
+        command(state, 0, "BOMB RIGHT");
+        state.playTurn(1);
+        command(state, 0, "WAIT");
+        Explosion explosion = onlyExplosion(state.playTurn(2));
+        assertEquals(List.of(6), explosion.getStunnedRobotIds());
+        assertEquals(Rules.STUN_DURATION, state.getRobot(6).getStun());
     }
 
     @Test
-    void bombsAppearUpToTheMaximum() {
-        GameState state = state(true,
-                "a.....A",
-                ".......");
-        state.addBomb(Point.of(1, 1));
-        state.addBomb(Point.of(5, 1));
-        assertEquals(2, state.playTurn(2 * Rules.BOMB_INTERVAL).getSpawnedBombs().size());
-        assertEquals(Rules.MAX_BOMBS, state.getBombs().size());
-        assertEquals(Rules.MAX_BOMBS, state.getBombs().stream().map(Bomb::getPosition).distinct().count());
+    void launchingAgainstAWallExplodesOnTheLauncherAndStunsIt() {
+        GameState state = state("a#.");
+        command(state, 0, "BOMB RIGHT");
+        Explosion explosion = onlyExplosion(state.playTurn(1));
+        assertEquals(Point.of(0, 0), explosion.getImpact());
+        assertEquals(1, explosion.getSubStep());
+        assertEquals(List.of(0), explosion.getStunnedRobotIds());
+        assertEquals("0#.", row(state));
     }
 
     @Test
-    void bombSpawnsAreDeterministic() {
-        List<Point> first = spawnedPositions();
-        assertEquals(first, spawnedPositions());
-    }
-
-    private static List<Point> spawnedPositions() {
-        GameState state = state(true,
-                "a........A",
-                "..........",
-                "..........");
-        return state.playTurn(Rules.BOMB_INTERVAL).getSpawnedBombs().stream()
-                .map(Bomb::getPosition).collect(Collectors.toList());
-    }
-
-    @Test
-    void noBombsWithoutBombSpawning() {
+    void bombsMeetingOnASquareBothExplodeThereAndOpposingPaintConflicts() {
         GameState state = state("a...A");
-        assertTrue(state.playTurn(Rules.BOMB_INTERVAL).getSpawnedBombs().isEmpty());
+        command(state, 0, "BOMB RIGHT");
+        command(state, 3, "BOMB LEFT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(2, result.getExplosions().size());
+        for (Explosion explosion : result.getExplosions()) {
+            assertEquals(Point.of(2, 0), explosion.getImpact());
+            assertEquals(Explosion.Cause.BOMB, explosion.getCause());
+            assertEquals(2, explosion.getSubStep());
+        }
+        assertEquals(".0.1.", row(state), "the meeting square keeps its colour");
+        assertTrue(state.getBombs().isEmpty());
+    }
+
+    @Test
+    void crossingBombsExplodeEachOnItsOwnSquare() {
+        GameState state = state("a..A");
+        command(state, 0, "BOMB RIGHT");
+        command(state, 3, "BOMB LEFT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(2, result.getExplosions().size());
+        assertEquals(Point.of(1, 0), result.getExplosions().get(0).getImpact());
+        assertEquals(Point.of(2, 0), result.getExplosions().get(1).getImpact());
+        assertEquals("0011", row(state));
+        assertEquals(0, state.getRobot(0).getStun(), "the launchers are not on the impact squares");
+        assertEquals(0, state.getRobot(3).getStun());
+    }
+
+    @Test
+    void bombEnteringTheSquareOfABombExplodingAgainstAWallAlsoExplodes() {
+        GameState state = state(".......#");
+        state.addBomb(2, Point.of(6, 0), Direction.RIGHT);
+        state.addBomb(0, Point.of(5, 0), Direction.RIGHT);
+        TurnResult result = state.playTurn(1);
+        assertEquals(2, result.getExplosions().size());
+        result.getExplosions().forEach(e -> assertEquals(Point.of(6, 0), e.getImpact()));
+        assertEquals(".....00#", row(state), "allied claims: the lowest player index wins");
+    }
+
+    @Test
+    void allyOrderingBombRelaysTheBombInsteadOfBeingHit() {
+        GameState state = state(
+                "a.d..",
+                ".....",
+                ".....");
+        command(state, 0, "BOMB RIGHT");
+        command(state, 6, "BOMB DOWN");
+        TurnResult result = state.playTurn(1);
+        assertTrue(result.getExplosions().isEmpty());
+        assertEquals(1, result.getLaunches().size(), "the relayer does not launch its own bomb");
+        assertEquals(1, result.getRelays().size());
+        BombRelay relay = result.getRelays().get(0);
+        assertEquals(6, relay.getRobotId());
+        assertEquals(0, relay.getPreviousOwner());
+        assertEquals(2, relay.getNewOwner());
+        assertEquals(2, relay.getSubStep());
+        Bomb bomb = onlyBomb(state);
+        assertEquals(Point.of(2, 0), bomb.getPosition());
+        assertEquals(2, bomb.getOwner());
+        assertEquals(Direction.DOWN, bomb.getDirection());
+        Robot relayer = state.getRobot(6);
+        assertEquals(0, relayer.getStun());
+        assertEquals(0, relayer.getCooldown(), "a relay does not use the cooldown");
+
+        command(state, 0, "WAIT");
+        command(state, 6, "WAIT");
+        state.playTurn(2);
+        assertEquals(Point.of(2, 2), onlyBomb(state).getPosition(), "the relayer standing still is not hit");
+        Explosion explosion = onlyExplosion(state.playTurn(3));
+        assertEquals(2, explosion.getPlayer());
+        assertArrayEquals(new String[]{
+                ".....",
+                ".222.",
+                "..2.."}, rows(state));
+    }
+
+    @Test
+    void relayWorksWhileOnCooldownAndWithOwnRobots() {
+        GameState state = state("a.b..");
+        state.getRobot(1).setCooldown(3);
+        command(state, 0, "BOMB RIGHT");
+        command(state, 1, "BOMB RIGHT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(1, result.getRelays().size());
+        assertEquals(Point.of(2, 0), onlyBomb(state).getPosition());
+        assertEquals(2, state.getRobot(1).getCooldown(), "the cooldown keeps decreasing");
+    }
+
+    @Test
+    void enemyOrderingBombDoesNotRelay() {
+        GameState state = state("a.A..");
+        state.getRobot(3).setCooldown(3);
+        command(state, 0, "BOMB RIGHT");
+        command(state, 3, "BOMB RIGHT");
+        TurnResult result = state.playTurn(1);
+        assertTrue(result.getRelays().isEmpty());
+        assertEquals(List.of(3), onlyExplosion(result).getStunnedRobotIds());
+    }
+
+    @Test
+    void stunnedAllyDoesNotRelay() {
+        GameState state = state("a.d..");
+        state.getRobot(6).setStun(1);
+        command(state, 0, "BOMB RIGHT");
+        command(state, 6, "BOMB RIGHT");
+        TurnResult result = state.playTurn(1);
+        assertTrue(result.getRelays().isEmpty());
+        assertEquals(List.of(6), onlyExplosion(result).getStunnedRobotIds());
+    }
+
+    @Test
+    void robotWalkingOntoABombSetsItOffBeforeItRolls() {
+        GameState state = state("a.....");
+        state.addBomb(1, Point.of(1, 0), Direction.RIGHT);
+        command(state, 0, "MOVE RIGHT");
+        Explosion explosion = onlyExplosion(state.playTurn(1));
+        assertEquals(0, explosion.getSubStep());
+        assertEquals(Point.of(1, 0), explosion.getImpact());
+        assertEquals(List.of(0), explosion.getStunnedRobotIds());
+        assertEquals("11....", row(state));
+    }
+
+    @Test
+    void stunnedRobotsDoNotLaunch() {
+        GameState state = state("a....");
+        state.getRobot(0).setStun(1);
+        command(state, 0, "BOMB RIGHT");
+        assertTrue(state.playTurn(1).getLaunches().isEmpty());
+        assertTrue(state.getBombs().isEmpty());
+    }
+
+    @Test
+    void bombsRollOverPortals() {
+        GameState state = state("aP...P..");
+        command(state, 0, "BOMB RIGHT");
+        state.playTurn(1);
+        assertEquals(Point.of(2, 0), onlyBomb(state).getPosition());
+    }
+
+    @Test
+    void explosionAndEnemyPaintOnTheSameSquareConflict() {
+        GameState state = state("a.A.");
+        command(state, 0, "BOMB RIGHT");
+        command(state, 3, "PAINT");
+        state.playTurn(1);
+        assertEquals(".0..", row(state), "the impact square keeps its colour, the rest is painted");
+    }
+
+    @Test
+    void bombOfACrashedPlayerKeepsRolling() {
+        GameState state = state("a.....");
+        command(state, 0, "BOMB RIGHT");
+        state.playTurn(1);
+        state.crash(0);
+        state.playTurn(2);
+        assertEquals(Point.of(4, 0), onlyBomb(state).getPosition());
+    }
+
+    @Test
+    void bombInputLineIsRelativeToTheReader() {
+        Bomb bomb = new Bomb(7, 1, Point.of(3, 4), Direction.LEFT);
+        assertEquals("7 2 3 4 L -1", bomb.toInputLine(0));
+        assertEquals("7 0 3 4 L -1", bomb.toInputLine(1));
+        assertEquals("7 3 3 4 L -1", bomb.toInputLine(2));
+        assertEquals("7 1 3 4 L -1", bomb.toInputLine(3));
+    }
+
+    @Test
+    void fuseOfOneExplodesAfterTheFirstSubStep() {
+        GameState state = state("a......");
+        command(state, 0, "BOMB RIGHT 1");
+        Explosion explosion = onlyExplosion(state.playTurn(1));
+        assertEquals(Explosion.Cause.FUSE, explosion.getCause());
+        assertEquals(1, explosion.getSubStep());
+        assertEquals(Point.of(1, 0), explosion.getImpact());
+        assertEquals("00.....", row(state));
+    }
+
+    @Test
+    void fuseCountsSquaresAcrossTurnsAndIsSentToThePlayers() {
+        GameState state = state("a......");
+        command(state, 0, "BOMB RIGHT 3");
+        state.playTurn(1);
+        Bomb bomb = onlyBomb(state);
+        assertEquals(1, bomb.getFuse());
+        assertEquals("0 0 2 0 R 1", bomb.toInputLine(0));
+        command(state, 0, "WAIT");
+        Explosion explosion = onlyExplosion(state.playTurn(2));
+        assertEquals(Point.of(3, 0), explosion.getImpact());
+        assertEquals(1, explosion.getSubStep());
+    }
+
+    @Test
+    void bombWithoutFuseIsSentWithMinusOne() {
+        GameState state = state("a......");
+        command(state, 0, "BOMB RIGHT");
+        state.playTurn(1);
+        assertEquals("0 0 2 0 R -1", onlyBomb(state).toInputLine(0));
+    }
+
+    @Test
+    void obstaclesMetBeforeTheFuseEndStillMakeItExplode() {
+        GameState state = state("a.#");
+        command(state, 0, "BOMB RIGHT 5");
+        Explosion explosion = onlyExplosion(state.playTurn(1));
+        assertEquals(Explosion.Cause.WALL, explosion.getCause());
+        assertEquals(Point.of(1, 0), explosion.getImpact());
+    }
+
+    @Test
+    void relayRemovesTheFuseUnlessTheRelayerGivesANewOne() {
+        GameState state = state(
+                "a.d..",
+                ".....",
+                ".....");
+        command(state, 0, "BOMB RIGHT 9");
+        command(state, 6, "BOMB DOWN");
+        state.playTurn(1);
+        assertEquals(Bomb.NO_FUSE, onlyBomb(state).getFuse());
+
+        GameState fused = state(
+                "a.d..",
+                ".....",
+                ".....");
+        command(fused, 0, "BOMB RIGHT 9");
+        command(fused, 6, "BOMB DOWN 1");
+        TurnResult result = fused.playTurn(1);
+        assertEquals(1, result.getRelays().get(0).getFuse());
+        assertEquals(1, onlyBomb(fused).getFuse());
+        command(fused, 0, "WAIT");
+        command(fused, 6, "WAIT");
+        Explosion explosion = onlyExplosion(fused.playTurn(2));
+        assertEquals(Point.of(2, 1), explosion.getImpact());
+        assertEquals(Explosion.Cause.FUSE, explosion.getCause());
+        assertEquals(2, explosion.getPlayer());
     }
 }

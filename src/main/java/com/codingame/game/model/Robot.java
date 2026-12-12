@@ -3,7 +3,7 @@ package com.codingame.game.model;
 import com.codingame.game.action.Action;
 
 /**
- * A painting robot. Player 0 owns the ids 0 .. k-1, player 1 the ids k .. 2k-1.
+ * A painting robot. Player p owns the ids p*k .. p*k+k-1 (k robots per player).
  */
 public class Robot {
 
@@ -22,9 +22,12 @@ public class Robot {
         this.facing = facing;
     }
 
-    /** Input line of this robot for the given player: {@code id owner x y stun cooldown}. */
+    /**
+     * Input line of this robot for the given player: {@code id owner x y stun cooldown}, owner
+     * relative to the reader (see {@link Rules#relativeOwner(int, int)}).
+     */
     public String toInputLine(int reader) {
-        return id + " " + (owner == reader ? 0 : 1) + " " + position.getX() + " " + position.getY() + " " + stun
+        return id + " " + Rules.relativeOwner(reader, owner) + " " + position.getX() + " " + position.getY() + " " + stun
                 + " " + cooldown;
     }
 
@@ -37,6 +40,10 @@ public class Robot {
         return owner;
     }
 
+    public int getTeam() {
+        return Rules.team(owner);
+    }
+
     public Point getPosition() {
         return position;
     }
@@ -45,7 +52,7 @@ public class Robot {
         this.position = position;
     }
 
-    /** Last direction the robot moved or shot to. Only used by the viewer. */
+    /** Last direction the robot moved or launched a bomb to. Only used by the viewer. */
     public Direction getFacing() {
         return facing;
     }
@@ -67,7 +74,7 @@ public class Robot {
         return stun > 0;
     }
 
-    /** Number of turns before the robot can shoot again. */
+    /** Number of turns before the robot can launch a bomb again. */
     public int getCooldown() {
         return cooldown;
     }

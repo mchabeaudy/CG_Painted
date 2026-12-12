@@ -3,7 +3,6 @@ package com.codingame.game.map;
 import com.codingame.game.map.style.StyleBuilder;
 import com.codingame.game.model.Point;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
@@ -83,17 +82,27 @@ public final class MapGenerator {
         if (checkDensity && (density < min || density > max)) {
             return null;
         }
-        List<Point> left = SpawnPlacer.spawns(grid, spec.robotsPerPlayer, random);
+        // team 0 (players 0 and 2) spawns on one side, team 1 gets the symmetric images
+        List<Point> left = SpawnPlacer.spawns(grid, 2 * spec.robotsPerPlayer, random);
         if (left == null) {
             return null;
         }
-        List<Point> right = new ArrayList<>();
-        left.forEach(p -> right.add(grid.mirror(p)));
+        List<List<Point>> spawns = new ArrayList<>();
+        for (int player = 0; player < 4; player++) {
+            spawns.add(new ArrayList<>());
+        }
+        // the bands alternate between the two allies: player 0 gets the even ones, player 2 the odd ones
+        for (int i = 0; i < left.size(); i++) {
+            int player = i % 2 == 0 ? 0 : 2;
+            spawns.get(player).add(left.get(i));
+            spawns.get(player + 1).add(grid.mirror(left.get(i)));
+        }
         List<Point[]> portals = Collections.emptyList();
         if (spec.portals && random.nextBoolean()) {
             portals = SpawnPlacer.portals(grid, left, 1 + random.nextInt(2), random);
         }
-        return new GeneratedMap(grid.toArray(), Arrays.asList(Collections.unmodifiableList(left),
-                Collections.unmodifiableList(right)), new ArrayList<>(portals), grid.getSymmetry(), style);
+        List<List<Point>> frozen = new ArrayList<>();
+        spawns.forEach(list -> frozen.add(Collections.unmodifiableList(list)));
+        return new GeneratedMap(grid.toArray(), frozen, new ArrayList<>(portals), grid.getSymmetry(), style);
     }
 }

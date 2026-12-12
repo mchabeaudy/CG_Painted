@@ -6,13 +6,12 @@ import com.codingame.game.map.GeneratedMap;
 import com.codingame.game.map.MapGenerator;
 import com.codingame.game.map.MapSpec;
 import com.codingame.game.model.Board;
-import com.codingame.game.model.Direction;
 import com.codingame.game.model.GameState;
 import com.codingame.game.model.Point;
-import com.codingame.game.model.Portal;
 import com.codingame.game.model.Robot;
 import com.codingame.game.model.Rules;
 import com.codingame.game.model.TurnResult;
+import com.codingame.game.model.event.Explosion;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -41,8 +40,9 @@ import javax.tools.ToolProvider;
  * <pre>
  * Usage:
  *   BossArena matrix [seeds per pair]          win rates of every boss against every other boss
- *   BossArena timing [games]                   max turn time of the league 4 boss on the biggest maps
- *   BossArena duel level bot0 bot1 [seeds]     bots are boss1..boss4 or paths to Player .java files
+ *   BossArena timing [games]                   max turn time of the last league boss on the biggest maps
+ *   BossArena duel level bot0 bot1 [seeds]     bots are boss1..boss3 or paths to Player .java files
+ * A bot plays both seats of its team (players 0 and 2, or 1 and 3).
  * </pre>
  */
 public final class BossArena {
@@ -51,26 +51,21 @@ public final class BossArena {
     /** Generous limit so that a slow machine does not end games: turn times are reported instead. */
     static final long TIMEOUT_MS = 2000;
 
-    /** Result of one game. */
+    /** Result of one game, by team (team 0 = players 0 and 2 run bot 0, team 1 = players 1 and 3 run bot 1). */
     public static final class Result {
 
         public final int[] scores = new int[2];
-        /** Max response time in ms after the first turn, per player. */
+        /** Max response time in ms after the first turn, per team. */
         public final double[] maxTurnMs = new double[2];
         public final double[] firstTurnMs = new double[2];
-        /** Why a player was eliminated, null if not. */
+        /** Why a player of the team crashed, null if none did. */
         public final String[] errors = new String[2];
-        public final int[] captures = new int[2];
-        public final int[] biggestCapture = new int[2];
         public final int[] stuns = new int[2];
-        public final int[] shots = new int[2];
         public final int[] bombs = new int[2];
-        /** Squares captured, and among them squares taken from the opponent. */
-        public final int[] capturedSquares = new int[2];
-        public final int[] stolenSquares = new int[2];
+        public final int[] relays = new int[2];
         public String map;
 
-        /** 1 if player 0 wins, 0 for a draw, -1 if player 1 wins. */
+        /** 1 if team 0 wins, 0 for a draw, -1 if team 1 wins. */
         public int winner() {
             return Integer.compare(scores[0], scores[1]);
         }
@@ -135,64 +130,62 @@ public final class BossArena {
 
     // ------------------------------------------------------------------ game
 
-    /** Plays a game like the referee does (same map, bombs and rules for a given seed). */
+    /** Plays a game like the referee does (same map and rules for a given seed). */
     public static Result play(int level, long seed, List<String> command0, List<String> command1) {
         return play(level, League.of(level).getMapSpec(), seed, command0, command1);
     }
 
-    /** Same with another map size range (e.g. only the biggest maps). */
+    /**
+     * Same with another map size range (e.g. only the biggest maps). A crashed player's robots are
+     * removed and the game goes on until a whole team is out.
+     */
     public static Result play(int level, MapSpec spec, long seed, List<String> command0, List<String> command1) {
-        League league = League.of(level);
         Random random = new Random(seed);
         GeneratedMap map = MapGenerator.generate(random, spec);
         int k = spec.robotsPerPlayer;
-        List<Robot> robots = new ArrayList<>();
-        for (int player = 0; player < 2; player++) {
-            for (int i = 0; i < k; i++) {
-                robots.add(new Robot(player * k + i, player, map.getSpawns().get(player).get(i),
-                        player == 0 ? Direction.RIGHT : Direction.LEFT));
-            }
-        }
-        List<Portal> portals = new ArrayList<>();
-        for (Point[] pair : map.getPortalPairs()) {
-            portals.add(new Portal(pair[0], pair[1]));
-            portals.add(new Portal(pair[1], pair[0]));
-        }
-        GameState state = new GameState(new Board(map.getWalls()), robots, portals, map::mirror, league.hasBombs(),
-                random);
-        state.paintSpawns();
+        GameState state = GameSetup.createState(map, k);
 
         Result result = new Result();
         result.map = map.getStyle() + " " + map.getWidth() + "x" + map.getHeight();
-        Bot[] bots = new Bot[2];
+        Bot[] bots = new Bot[Rules.PLAYER_COUNT];
+        boolean[] crashed = new boolean[Rules.PLAYER_COUNT];
         try {
-            bots[0] = new Bot(command0);
-            bots[1] = new Bot(command1);
+            for (int p = 0; p < Rules.PLAYER_COUNT; p++) {
+                bots[p] = new Bot(Rules.team(p) == 0 ? command0 : command1);
+            }
             for (int turn = 1; turn <= Rules.MAX_TURNS; turn++) {
-                for (int p = 0; p < 2; p++) {
+                // like the referee: every player gets its input, then the crashes are applied
+                List<Integer> crashedNow = new ArrayList<>();
+                for (int p = 0; p < Rules.PLAYER_COUNT; p++) {
+                    if (crashed[p]) {
+                        continue;
+                    }
+                    int team = Rules.team(p);
                     long start = System.nanoTime();
                     if (turn == 1) {
-                        sendInit(bots[p].out, p, map, k, state);
+                        GameSetup.initialInput(state, p, k).forEach(bots[p].out::println);
                     }
-                    sendTurn(bots[p].out, p, turn, state);
+                    GameSetup.turnInput(state, p, turn).forEach(bots[p].out::println);
                     bots[p].out.flush();
                     long deadline = start + TimeUnit.MILLISECONDS.toNanos(TIMEOUT_MS * (turn == 1 ? 5 : 1));
                     List<Robot> mine = state.robotsOf(p);
-                    for (int i = 0; i < k && result.errors[p] == null; i++) {
+                    String error = null;
+                    for (int i = 0; i < k && error == null; i++) {
                         String line = bots[p].read(deadline);
                         if (line == null) {
-                            result.errors[p] = "timeout at turn " + turn;
+                            error = "player " + p + " timeout at turn " + turn;
                             break;
                         }
                         try {
-                            Action action = Action.parse(line, level);
-                            mine.get(i).setAction(action);
-                            if (action.getType() == com.codingame.game.action.ActionType.SHOOT
-                                    && mine.get(i).getCooldown() == 0 && !mine.get(i).isStunned()) {
-                                result.shots[p]++;
-                            }
+                            mine.get(i).setAction(Action.parse(line, level));
                         } catch (InvalidAction e) {
-                            result.errors[p] = "turn " + turn + ": '" + line + "' " + e.getMessage();
+                            error = "player " + p + " turn " + turn + ": '" + line + "' " + e.getMessage();
+                        }
+                    }
+                    if (error != null) {
+                        crashedNow.add(p);
+                        if (result.errors[team] == null) {
+                            result.errors[team] = error;
                         }
                     }
                     double ms = (System.nanoTime() - start) / 1e6;
@@ -200,43 +193,40 @@ public final class BossArena {
                         System.err.printf("player %d turn %d: %.1f ms%n", p, turn, ms);
                     }
                     if (turn == 1) {
-                        result.firstTurnMs[p] = ms;
+                        result.firstTurnMs[team] = Math.max(result.firstTurnMs[team], ms);
                     } else {
-                        result.maxTurnMs[p] = Math.max(result.maxTurnMs[p], ms);
+                        result.maxTurnMs[team] = Math.max(result.maxTurnMs[team], ms);
                     }
                 }
-                if (result.errors[0] != null || result.errors[1] != null) {
-                    for (int p = 0; p < 2; p++) {
-                        result.scores[p] = result.errors[p] != null ? -1 : state.score(p);
+                for (int p : crashedNow) {
+                    crashed[p] = true;
+                    state.crash(p);
+                }
+                boolean teamOut = false;
+                for (int team = 0; team < Rules.TEAM_COUNT; team++) {
+                    if (crashed[team] && crashed[team + 2]) {
+                        teamOut = true;
+                    }
+                }
+                if (teamOut) {
+                    for (int team = 0; team < Rules.TEAM_COUNT; team++) {
+                        result.scores[team] = crashed[team] && crashed[team + 2] ? -1 : state.teamScore(team);
                     }
                     return result;
                 }
                 TurnResult turnResult = state.playTurn(turn);
                 if (System.getenv("ARENA_DUMP") != null) {
-                    dump(state, turn, turnResult);
+                    dump(state, turn);
                 }
-                for (int p = 0; p < 2; p++) {
-                    int captured = turnResult.capturedBy(p);
-                    if (captured > 0) {
-                        result.captures[p]++;
-                        result.biggestCapture[p] = Math.max(result.biggestCapture[p], captured);
-                    }
-                }
-                java.util.Map<Point, com.codingame.game.model.Cell> before = new java.util.HashMap<>();
-                turnResult.getChanges().forEach(c -> before.put(c.getPoint(), c.getBefore()));
-                for (com.codingame.game.model.event.Capture capture : turnResult.getCaptures()) {
-                    int p = capture.getPlayer();
-                    for (List<Point> wave : capture.getWaves()) {
-                        for (Point q : wave) {
-                            result.capturedSquares[p]++;
-                            if (before.get(q) != null && before.get(q).isOwnedBy(1 - p)) {
-                                result.stolenSquares[p]++;
-                            }
+                for (Explosion explosion : turnResult.getExplosions()) {
+                    for (int id : explosion.getStunnedRobotIds()) {
+                        if (!Rules.sameTeam(state.getRobot(id).getOwner(), explosion.getPlayer())) {
+                            result.stuns[Rules.team(explosion.getPlayer())]++;
                         }
                     }
                 }
-                turnResult.getShots().stream().filter(s -> s.isStun()).forEach(s -> result.stuns[s.getPlayer()]++);
-                turnResult.getExplosions().forEach(e -> result.bombs[e.getPlayer()]++);
+                turnResult.getLaunches().forEach(l -> result.bombs[Rules.team(l.getPlayer())]++);
+                turnResult.getRelays().forEach(r -> result.relays[Rules.team(r.getNewOwner())]++);
             }
         } catch (IOException | InterruptedException e) {
             throw new IllegalStateException(e);
@@ -247,50 +237,35 @@ public final class BossArena {
                 }
             }
         }
-        result.scores[0] = state.score(0);
-        result.scores[1] = state.score(1);
+        result.scores[0] = state.teamScore(0);
+        result.scores[1] = state.teamScore(1);
         return result;
     }
 
-    /** League 4 maps of the biggest size. */
-    public static final MapSpec BIGGEST_MAPS = new MapSpec(27, 27, 17, 17, 3, true,
-            List.of(com.codingame.game.map.MapStyle.values()));
+    /** Last league maps of the biggest size. */
+    public static final MapSpec BIGGEST_MAPS = biggest(League.of(League.LEAGUE_COUNT).getMapSpec());
 
-    private static void dump(GameState state, int turn, TurnResult r) {
-        StringBuilder sb = new StringBuilder("turn " + turn + " scores " + state.score(0) + " " + state.score(1)
-                + " captured " + r.capturedBy(0) + " " + r.capturedBy(1) + "\n");
+    private static MapSpec biggest(MapSpec spec) {
+        return new MapSpec(spec.maxWidth, spec.maxWidth, spec.maxHeight, spec.maxHeight, spec.robotsPerPlayer,
+                spec.portals, spec.styles);
+    }
+
+    /** Board as seen by player 0: robots as letters (a-d: players 0-3), 'o' team 0 paint, 'x' team 1. */
+    private static void dump(GameState state, int turn) {
+        StringBuilder sb = new StringBuilder("turn " + turn + " scores " + state.teamScore(0) + " "
+                + state.teamScore(1) + "\n");
         Board board = state.getBoard();
         for (int y = 0; y < board.getHeight(); y++) {
             for (int x = 0; x < board.getWidth(); x++) {
                 Point p = Point.of(x, y);
                 Robot robot = state.robotAt(p).orElse(null);
                 char c = board.get(p).toInputChar(0);
-                sb.append(robot != null ? (char) ((robot.getOwner() == 0 ? 'A' : 'a') + robot.getId() % 3)
+                sb.append(robot != null ? (char) ('a' + robot.getOwner())
                         : c == '0' ? 'o' : c == '1' ? 'x' : c == '#' ? '#' : '.');
             }
             sb.append('\n');
         }
         System.out.print(sb);
-    }
-
-    private static void sendInit(PrintWriter out, int me, GeneratedMap map, int k, GameState state) {
-        out.println(me);
-        out.println(map.getWidth() + " " + map.getHeight());
-        out.println(k);
-        out.println(state.getPortals().size());
-        state.getPortals().forEach(portal -> out.println(portal.toInputLine()));
-    }
-
-    private static void sendTurn(PrintWriter out, int me, int turn, GameState state) {
-        out.println(turn);
-        out.println(state.score(me) + " " + state.score(Rules.opponent(me)));
-        for (int y = 0; y < state.getBoard().getHeight(); y++) {
-            out.println(state.getBoard().rowFor(me, y));
-        }
-        out.println(state.getRobots().size());
-        state.getRobots().forEach(r -> out.println(r.toInputLine(me)));
-        out.println(state.getBombs().size());
-        state.getBombs().forEach(b -> out.println(b.getPosition()));
     }
 
     // ------------------------------------------------------------------ tools
@@ -309,13 +284,9 @@ public final class BossArena {
         public int errors;
         public double maxTurnMs;
         public double margin;
-        public int captures;
-        public int biggestCapture;
         public int stuns;
         public int bombs;
-        public int capturedSquares;
-        public int stolenSquares;
-        public int lostSquares;
+        public int relays;
         public List<String> errorMessages = new ArrayList<>();
         public List<String> lostGames = new ArrayList<>();
 
@@ -360,13 +331,9 @@ public final class BossArena {
             }
             series.maxTurnMs = Math.max(series.maxTurnMs, r.maxTurnMs[side]);
             series.margin += (r.scores[side] - r.scores[1 - side]) / (double) Math.max(1, r.scores[0] + r.scores[1]);
-            series.captures += r.captures[side];
-            series.biggestCapture = Math.max(series.biggestCapture, r.biggestCapture[side]);
             series.stuns += r.stuns[side];
             series.bombs += r.bombs[side];
-            series.capturedSquares += r.capturedSquares[side];
-            series.stolenSquares += r.stolenSquares[side];
-            series.lostSquares += r.stolenSquares[1 - side];
+            series.relays += r.relays[side];
         }
         pool.shutdown();
         return series;
@@ -381,11 +348,11 @@ public final class BossArena {
             case "matrix": {
                 int seeds = args.length > 1 ? Integer.parseInt(args[1]) : 10;
                 List<List<String>> bosses = new ArrayList<>();
-                for (int level = 1; level <= 4; level++) {
+                for (int level = 1; level <= League.LEAGUE_COUNT; level++) {
                     bosses.add(compile(Paths.get("config", "level" + level, "Boss.java"), work.resolve("boss" + level)));
                 }
-                for (int i = 0; i < 4; i++) {
-                    for (int j = i + 1; j < 4; j++) {
+                for (int i = 0; i < League.LEAGUE_COUNT; i++) {
+                    for (int j = i + 1; j < League.LEAGUE_COUNT; j++) {
                         int level = j + 1;
                         Series s = series(level, seeds, bosses.get(j), bosses.get(i), threads);
                         System.out.printf(Locale.ROOT,
@@ -406,13 +373,10 @@ public final class BossArena {
                 Series s = series(level, seeds, a, b, threads);
                 System.out.printf(Locale.ROOT,
                         "league %d: %s vs %s  W %d D %d L %d (%.0f%%)  margin %+.1f%%  errors %d  max turn %.1f ms"
-                                + "  captures/game %.1f (biggest %d, squares %.0f, stolen %.0f, lost %.0f)"
-                                + "  stuns/game %.1f  bombs/game %.1f%n",
+                                + "  bombs/game %.1f  enemy stuns/game %.1f  relays/game %.1f%n",
                         level, args[2], args[3], s.wins, s.draws, s.losses, 100 * s.winRate(),
-                        100 * s.margin / s.games(), s.errors, s.maxTurnMs, s.captures / (double) s.games(),
-                        s.biggestCapture, s.capturedSquares / (double) s.games(), s.stolenSquares / (double) s.games(),
-                        s.lostSquares / (double) s.games(), s.stuns / (double) s.games(),
-                        s.bombs / (double) s.games());
+                        100 * s.margin / s.games(), s.errors, s.maxTurnMs, s.bombs / (double) s.games(),
+                        s.stuns / (double) s.games(), s.relays / (double) s.games());
                 s.errorMessages.forEach(m -> System.out.println("   " + m));
                 if (System.getenv("ARENA_LOSSES") != null) {
                     s.lostGames.forEach(m -> System.out.println("   lost: " + m));
@@ -427,7 +391,7 @@ public final class BossArena {
             }
             case "timing": {
                 int games = args.length > 1 ? Integer.parseInt(args[1]) : 6;
-                System.out.println("max turn time (league 4, biggest maps): "
+                System.out.println("max turn time (last league, biggest maps): "
                         + (args.length > 2 ? maxTurnTime(games, bot(args[2], work)) : maxTurnTime(games, work)) + " ms");
                 break;
             }
@@ -437,7 +401,7 @@ public final class BossArena {
     }
 
     private static List<String> bot(String name, Path work) throws IOException {
-        if (name.matches("boss[1-4]")) {
+        if (name.matches("boss[1-3]")) {
             return compile(Paths.get("config", "level" + name.charAt(4), "Boss.java"), work.resolve(name));
         }
         Path source = Paths.get(name);
@@ -445,17 +409,19 @@ public final class BossArena {
     }
 
     /**
-     * Plays the league 4 boss against itself, one game at a time (no other load), and returns
+     * Plays the last league boss against itself, one game at a time (no other load), and returns
      * the max response time of a turn after the first one, in ms.
      */
     public static double maxTurnTime(int games, Path work) throws IOException {
-        return maxTurnTime(games, compile(Paths.get("config", "level4", "Boss.java"), work.resolve("boss4timing")));
+        int last = League.LEAGUE_COUNT;
+        return maxTurnTime(games, compile(Paths.get("config", "level" + last, "Boss.java"),
+                work.resolve("boss" + last + "timing")));
     }
 
     static double maxTurnTime(int games, List<String> boss) {
         double max = 0;
         for (int n = 0; n < games; n++) {
-            Result r = play(4, BIGGEST_MAPS, seed(4, 1000 + n), boss, boss);
+            Result r = play(League.LEAGUE_COUNT, BIGGEST_MAPS, seed(League.LEAGUE_COUNT, 1000 + n), boss, boss);
             System.out.printf(Locale.ROOT, "  %-16s first turn %.0f / %.0f ms, max turn %.1f / %.1f ms%n", r.map,
                     r.firstTurnMs[0], r.firstTurnMs[1], r.maxTurnMs[0], r.maxTurnMs[1]);
             max = Math.max(max, Math.max(r.maxTurnMs[0], r.maxTurnMs[1]));

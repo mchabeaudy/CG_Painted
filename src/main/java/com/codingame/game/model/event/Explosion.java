@@ -1,51 +1,92 @@
 package com.codingame.game.model.event;
 
+import com.codingame.game.model.Direction;
 import com.codingame.game.model.Point;
 import java.util.List;
 
-/** A robot picked up a paint bomb, which exploded around it. */
+/**
+ * A rolling bomb exploded: its T-shaped cone (impact square, the square behind it and the two
+ * squares beside that one) takes the owner's colour, and robots on the impact square are stunned.
+ */
 public final class Explosion {
 
-    private final int bombId;
-    private final int robotId;
-    private final int player;
-    private final Point center;
-    private final List<Point> area;
-    private final List<Point> painted;
+    /** Why the bomb exploded. */
+    public enum Cause {
+        /** The next square was a wall or the edge: it exploded on its current square. */
+        WALL,
+        /** It entered a square with a robot (or a robot walked onto it). */
+        ROBOT,
+        /** It met another bomb (same square or crossing). */
+        BOMB,
+        /** It rolled as many squares as its fuse. */
+        FUSE
+    }
 
-    public Explosion(int bombId, int robotId, int player, Point center, List<Point> area, List<Point> painted) {
+    private final int bombId;
+    private final int player;
+    private final int subStep;
+    private final Point impact;
+    private final Direction direction;
+    private final Cause cause;
+    private final List<Point> cone;
+    private final List<Point> painted;
+    private final List<Integer> stunnedRobotIds;
+
+    public Explosion(int bombId, int player, int subStep, Point impact, Direction direction, Cause cause,
+            List<Point> cone, List<Point> painted, List<Integer> stunnedRobotIds) {
         this.bombId = bombId;
-        this.robotId = robotId;
         this.player = player;
-        this.center = center;
-        this.area = List.copyOf(area);
+        this.subStep = subStep;
+        this.impact = impact;
+        this.direction = direction;
+        this.cause = cause;
+        this.cone = List.copyOf(cone);
         this.painted = List.copyOf(painted);
+        this.stunnedRobotIds = List.copyOf(stunnedRobotIds);
     }
 
     public int getBombId() {
         return bombId;
     }
 
-    public int getRobotId() {
-        return robotId;
-    }
-
-    /** Owner of the robot, whose colour the bomb spreads. */
+    /** Owner of the bomb, whose colour the explosion spreads. */
     public int getPlayer() {
         return player;
     }
 
-    public Point getCenter() {
-        return center;
+    /**
+     * When it exploded: 0 before rolling (a robot walked onto the bomb), 1 or 2 during the
+     * corresponding sub-step.
+     */
+    public int getSubStep() {
+        return subStep;
     }
 
-    /** Every non-wall square in the blast radius, by increasing distance from the center. */
-    public List<Point> getArea() {
-        return area;
+    public Point getImpact() {
+        return impact;
     }
 
-    /** Squares of the area whose colour changed because of this bomb. */
+    /** Travel direction of the bomb; the cone points the other way. */
+    public Direction getDirection() {
+        return direction;
+    }
+
+    public Cause getCause() {
+        return cause;
+    }
+
+    /** Non-wall squares of the cone, impact square first. */
+    public List<Point> getCone() {
+        return cone;
+    }
+
+    /** Squares of the cone whose colour changed to the owner's colour. */
     public List<Point> getPainted() {
         return painted;
+    }
+
+    /** Robots standing on the impact square, stunned for {@code STUN_DURATION} turns. */
+    public List<Integer> getStunnedRobotIds() {
+        return stunnedRobotIds;
     }
 }
