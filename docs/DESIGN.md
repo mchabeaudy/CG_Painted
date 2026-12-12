@@ -39,7 +39,7 @@ stunned, so it only matters from league 2 (where the statements introduce it).
 
 ## 3. Turn resolution
 
-Constants (`Rules`): `MAX_TURNS = 100`, `BOMB_COOLDOWN = 5`, `STUN_DURATION = 2`,
+Constants (`Rules`): `MAX_TURNS = 100`, `BOMB_COOLDOWN = 7`, `STUN_DURATION = 3`,
 `BOMB_SPEED = 2` (squares per turn), `MIN_FUSE = 1`, `NO_FUSE = -1`.
 
 Before the turn is resolved the referee sends its input to every player still in the game, reads

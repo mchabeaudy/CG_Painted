@@ -298,14 +298,14 @@ def bombs_section():
           'in your next input) and <b>starts rolling on the next turn</b>. A robot that launches a '
           'bomb then has a <b>cooldown of %s turns</b> (its <var>cooldown</var> reads %s the next turn, down to %s, '
           'and it can launch again when it reads %s). <action>BOMB</action> while on cooldown or stunned is valid and '
-          'does nothing.' % (c(2), c(5), c(5), c(1), c(0)),
+          'does nothing.' % (c(2), c(7), c(7), c(1), c(0)),
           '<action>BOMB</action> <var>direction</var> crée sur la case du robot une bombe qui roule en ligne droite, '
           '<b>%s cases par tour</b>. La nouvelle bombe reste sur sa case jusqu\'à la fin du tour (vous la voyez dans '
           'votre entrée suivante) et <b>commence à rouler au tour suivant</b>. Un robot qui lance une bombe a '
           'ensuite une '
           '<b>recharge de %s tours</b> (son <var>cooldown</var> vaut %s au tour suivant, puis diminue jusqu\'à %s, '
           'et il peut relancer quand il vaut %s). <action>BOMB</action> pendant la recharge ou l\'étourdissement est '
-          'valide et ne fait rien.' % (c(2), c(5), c(5), c(1), c(0))),
+          'valide et ne fait rien.' % (c(2), c(7), c(7), c(1), c(0))),
         t('A bomb <b>explodes</b> when it is about to enter a wall (it explodes on the square where it is: a bomb '
           'launched against a wall explodes on its launch square on the next turn, on its launcher if it is still '
           'there), when its <var>fuse</var> reaches %s (a bomb launched '
@@ -336,19 +336,17 @@ def bombs_section():
           'its commands during the next %s turns (its <var>stun</var> value tells how many are left). A stunned '
           'robot still has to output a valid command. It keeps blocking its square. The stun starts on the turn after the hit: '
           'a robot hit during a turn still carries out its <action>MOVE</action> or <action>PAINT</action> that turn, '
-          'but its <action>BOMB</action> does nothing (it neither launches nor relays).' % c(2),
+          'but its <action>BOMB</action> does nothing (it neither launches nor relays).' % c(3),
           '<b>Étourdissement</b> : tout robot sur la case d\'impact (adverse, allié ou le vôtre !) est étourdi : il '
           'ignore ses commandes pendant les %s tours suivants (sa valeur <var>stun</var> indique combien il en '
           'reste). Un robot étourdi doit tout de même envoyer une commande valide. Il continue de bloquer sa '
           'case. L\'étourdissement commence au tour suivant le coup : un robot touché pendant un tour exécute quand '
           'même son <action>MOVE</action> ou son <action>PAINT</action> ce tour-là, mais son <action>BOMB</action> '
-          'ne fait rien (il ne lance ni ne relaie).' % c(2)),
+          'ne fait rien (il ne lance ni ne relaie).' % c(3)),
         t('<b>Wake-up</b>: at the end of a turn, a stunned robot that is orthogonally next to a robot of its team '
-          'that is not stunned recovers one turn faster. A teammate standing beside it can cut the stun to %s turn.'
-          % c(1),
+          'that is not stunned recovers one turn faster: each turn spent next to a teammate removes one extra turn of stun.',
           '<b>Réveil</b> : à la fin d\'un tour, un robot étourdi orthogonalement adjacent à un robot de son équipe '
-          'non étourdi récupère un tour plus vite. Un coéquipier à côté de lui peut réduire l\'étourdissement à %s tour.'
-          % c(1)),
+          'non étourdi récupère un tour plus vite : chaque tour passé à côté d\'un coéquipier retire un tour d\'étourdissement supplémentaire.'),
         t('<b>Collisions</b>: bombs that cross each other, enter the same square, or enter the square of a bomb '
           'that stays there (it explodes in place, or it was stopped by a relay), all explode. A robot of the '
           '<b>other team</b> that walks onto a bomb makes it explode there. A bomb resting on the square of a robot '
@@ -744,9 +742,9 @@ def tips():
               'à rouler au tour suivant) et restez hors de la ligne d\'une bombe qui roule, même alliée : une bombe '
               'qui atteint un robot explose dessus, sauf s\'il la relaie.'),
             t('The cooldown is %s turns: paint while waiting for it to end. A stunned enemy is an easy target, and '
-              'cannot dodge.' % c(5),
+              'cannot dodge.' % c(7),
               'La recharge dure %s tours : peignez en l\'attendant. Un adversaire étourdi est une cible facile, et '
-              'ne peut pas esquiver.' % c(5)),
+              'ne peut pas esquiver.' % c(7)),
             t('Relay: stand on the path of your ally\'s bomb and send <action>BOMB</action> to send it somewhere '
               'else for free.',
               'Relais : placez-vous sur la trajectoire de la bombe de votre allié et envoyez <action>BOMB</action> '

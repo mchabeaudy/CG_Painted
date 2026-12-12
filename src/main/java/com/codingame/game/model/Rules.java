@@ -8,9 +8,9 @@ public final class Rules {
     public static final int TEAM_COUNT = 2;
     public static final int MAX_TURNS = 100;
     /** Cooldown given to a robot that just launched a bomb. */
-    public static final int BOMB_COOLDOWN = 5;
+    public static final int BOMB_COOLDOWN = 7;
     /** Stun given to the robots on the impact square of an explosion. */
-    public static final int STUN_DURATION = 2;
+    public static final int STUN_DURATION = 3;
     /** Squares rolled by a bomb each turn, one per sub-step. */
     public static final int BOMB_SPEED = 2;
     /** Smallest fuse a BOMB command may give. */

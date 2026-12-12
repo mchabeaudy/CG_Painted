@@ -42,7 +42,7 @@ class TeamTest {
     }
 
     @Test
-    void robotHitThisTurnNextToAnAllyIsStunnedForOneTurnOnly() {
+    void robotHitThisTurnNextToAnAllyRecoversOneTurnEarlier() {
         GameState state = state(
                 "a.A",
                 "..D");
@@ -50,7 +50,7 @@ class TeamTest {
         state.playTurn(1);
         command(state, 0, "WAIT");
         state.playTurn(2);
-        assertEquals(1, state.getRobot(3).getStun());
+        assertEquals(Rules.STUN_DURATION - 1, state.getRobot(3).getStun());
     }
 
     @Test
