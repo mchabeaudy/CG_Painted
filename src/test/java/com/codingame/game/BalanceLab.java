@@ -1,6 +1,7 @@
 package com.codingame.game;
 
 import com.codingame.game.action.Action;
+import com.codingame.game.action.ActionParser;
 import com.codingame.game.map.GeneratedMap;
 import com.codingame.game.map.MapGenerator;
 import com.codingame.game.model.Board;
@@ -150,7 +151,7 @@ public final class BalanceLab {
                 command = walkCommand(state, board, robot, profile, claimed);
             }
             try {
-                robot.setAction(Action.parse(command, league.getLevel()));
+                robot.setAction(ActionParser.parse(command, league.getLevel()));
             } catch (Exception e) {
                 throw new IllegalStateException(command, e);
             }

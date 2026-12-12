@@ -1,7 +1,9 @@
 package com.codingame.game.model;
 
 import com.codingame.game.action.ActionType;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -12,11 +14,15 @@ import java.util.stream.Collectors;
 final class Orders {
 
     private final List<Robot> stunned;
+    private final Set<Robot> stunnedSet;
     private final List<Robot> obeying;
+    private final Set<Robot> obeyingSet;
 
     private Orders(List<Robot> robots) {
         this.stunned = robots.stream().filter(Robot::isStunned).collect(Collectors.toList());
         this.obeying = robots.stream().filter(r -> !r.isStunned()).collect(Collectors.toList());
+        this.stunnedSet = new HashSet<>(stunned);
+        this.obeyingSet = new HashSet<>(obeying);
     }
 
     /** @param robots the robots on the board, by increasing id */
@@ -30,7 +36,7 @@ final class Orders {
     }
 
     boolean isStunned(Robot robot) {
-        return stunned.contains(robot);
+        return stunnedSet.contains(robot);
     }
 
     /** Robots that obey a command of this type, by increasing id. */
@@ -40,6 +46,6 @@ final class Orders {
 
     /** True when the robot obeys a command of this type. */
     boolean obeys(Robot robot, ActionType type) {
-        return robot.getAction().getType() == type && obeying.contains(robot);
+        return robot.getAction().getType() == type && obeyingSet.contains(robot);
     }
 }

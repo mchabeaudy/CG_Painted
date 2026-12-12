@@ -50,10 +50,6 @@ public final class League {
         return mapSpec.robotsPerPlayer;
     }
 
-    public boolean hasPortals() {
-        return mapSpec.portals;
-    }
-
     /** Rolling bombs (and therefore stuns, relays and wake-ups) come with the BOMB command. */
     public boolean hasBombs() {
         return ActionType.BOMB.isAvailableIn(level);

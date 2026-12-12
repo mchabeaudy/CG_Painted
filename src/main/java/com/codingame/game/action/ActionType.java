@@ -18,10 +18,6 @@ public enum ActionType {
         this.syntax = syntax;
     }
 
-    public int getFirstLeague() {
-        return firstLeague;
-    }
-
     public boolean isAvailableIn(int league) {
         return league >= firstLeague;
     }

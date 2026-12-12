@@ -99,18 +99,6 @@ public final class Board {
         return points;
     }
 
-    /** Walkable neighbours of a square. */
-    public List<Point> walkableNeighbours(Point p) {
-        List<Point> neighbours = new ArrayList<>(4);
-        for (Direction d : Direction.values()) {
-            Point next = p.add(d);
-            if (isWalkable(next)) {
-                neighbours.add(next);
-            }
-        }
-        return neighbours;
-    }
-
     /** One row as sent to the given player (see {@link Cell#toInputChar(int)}). */
     public String rowFor(int reader, int y) {
         StringBuilder sb = new StringBuilder(width);

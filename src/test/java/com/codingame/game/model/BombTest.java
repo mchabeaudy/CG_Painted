@@ -1,5 +1,6 @@
 package com.codingame.game.model;
 
+import static com.codingame.game.model.Boards.addBomb;
 import static com.codingame.game.model.Boards.command;
 import static com.codingame.game.model.Boards.row;
 import static com.codingame.game.model.Boards.rows;
@@ -232,8 +233,8 @@ class BombTest {
     @Test
     void bombEnteringTheSquareOfABombExplodingAgainstAWallAlsoExplodes() {
         GameState state = state(".......#");
-        state.addBomb(2, Point.of(6, 0), Direction.RIGHT);
-        state.addBomb(0, Point.of(5, 0), Direction.RIGHT);
+        addBomb(state, 2, Point.of(6, 0), Direction.RIGHT);
+        addBomb(state, 0, Point.of(5, 0), Direction.RIGHT);
         TurnResult result = state.playTurn(1);
         assertEquals(2, result.getExplosions().size());
         result.getExplosions().forEach(e -> assertEquals(Point.of(6, 0), e.getImpact()));
@@ -253,7 +254,7 @@ class BombTest {
     @Test
     void enemyWalkingOntoABombSetsItOffBeforeItRolls() {
         GameState state = state("a.....");
-        state.addBomb(1, Point.of(1, 0), Direction.RIGHT);
+        addBomb(state, 1, Point.of(1, 0), Direction.RIGHT);
         command(state, 0, "MOVE RIGHT");
         Explosion explosion = onlyExplosion(state.playTurn(1));
         assertEquals(0, explosion.getSubStep());
@@ -280,7 +281,7 @@ class BombTest {
     @Test
     void teammateWalkingOntoABombDoesNotSetItOff() {
         GameState state = state("a.....");
-        state.addBomb(2, Point.of(1, 0), Direction.RIGHT);
+        addBomb(state, 2, Point.of(1, 0), Direction.RIGHT);
         command(state, 0, "MOVE RIGHT");
         TurnResult result = state.playTurn(1);
         assertTrue(result.getExplosions().isEmpty());
@@ -291,7 +292,7 @@ class BombTest {
 
     @Test
     void bombInputLineIsRelativeToTheReader() {
-        Bomb bomb = new Bomb(7, 1, Point.of(3, 4), Direction.LEFT);
+        Bomb bomb = new Bomb(7, 1, Point.of(3, 4), Direction.LEFT, Rules.NO_FUSE);
         assertEquals("7 2 3 4 L -1", bomb.toInputLine(0));
         assertEquals("7 0 3 4 L -1", bomb.toInputLine(1));
         assertEquals("7 3 3 4 L -1", bomb.toInputLine(2));
@@ -393,7 +394,7 @@ class BombTest {
                 ".....");
         command(state, 6, "BOMB DOWN");
         state.playTurn(2);
-        assertEquals(Bomb.NO_FUSE, onlyBomb(state).getFuse());
+        assertEquals(Rules.NO_FUSE, onlyBomb(state).getFuse());
 
         GameState fused = launched("BOMB RIGHT 9",
                 "a.d..",
@@ -457,12 +458,33 @@ class BombTest {
     }
 
     @Test
+    void robotHitEarlierInTheTurnCannotRelay() {
+        GameState state = state("...d....");
+        addBomb(state, 0, Point.of(1, 0), Direction.RIGHT);
+        addBomb(state, 1, Point.of(4, 0), Direction.LEFT);
+        command(state, 6, "BOMB DOWN");
+        TurnResult result = state.playTurn(1);
+        assertTrue(result.getRelays().isEmpty(), "R was hit in sub-step 1, so it relays nothing in sub-step 2");
+        assertTrue(result.getLaunches().isEmpty());
+        assertTrue(state.getBombs().isEmpty());
+        assertEquals(2, result.getExplosions().size());
+        assertEquals(1, result.getExplosions().get(0).getSubStep());
+        assertEquals(2, result.getExplosions().get(1).getSubStep());
+        result.getExplosions().forEach(e -> {
+            assertEquals(Point.of(3, 0), e.getImpact());
+            assertEquals(Explosion.Cause.ROBOT, e.getCause());
+            assertEquals(List.of(6), e.getStunnedRobotIds());
+        });
+        assertEquals(Rules.STUN_DURATION, state.getRobot(6).getStun());
+    }
+
+    @Test
     void bombEnteringABombRestingOnItsRelayerMakesBothExplode() {
         GameState state = state(
                 "..d...",
                 "......");
-        state.addBomb(0, Point.of(1, 0), Direction.RIGHT);
-        state.addBomb(1, Point.of(4, 0), Direction.LEFT);
+        addBomb(state, 0, Point.of(1, 0), Direction.RIGHT);
+        addBomb(state, 1, Point.of(4, 0), Direction.LEFT);
         command(state, 6, "BOMB DOWN");
         TurnResult result = state.playTurn(1);
         assertEquals(1, result.getRelays().size(), "relayed during sub-step 1");
@@ -484,8 +506,8 @@ class BombTest {
         GameState state = state(
                 ".d.",
                 "...");
-        state.addBomb(0, Point.of(0, 0), Direction.RIGHT);
-        state.addBomb(2, Point.of(2, 0), Direction.LEFT);
+        addBomb(state, 0, Point.of(0, 0), Direction.RIGHT);
+        addBomb(state, 2, Point.of(2, 0), Direction.LEFT);
         command(state, 6, "BOMB DOWN");
         TurnResult result = state.playTurn(1);
         assertTrue(result.getRelays().isEmpty());

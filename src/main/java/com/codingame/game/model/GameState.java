@@ -102,21 +102,11 @@ public class GameState {
         return board.teamScore(team);
     }
 
-    /** Puts a bomb on the board, without fuse (bombs are normally launched with BOMB). */
-    public Bomb addBomb(int owner, Point p, Direction direction) {
-        return addBomb(owner, p, direction, Bomb.NO_FUSE);
-    }
-
     /** Puts a bomb on the board with the next free id; it rolls during the next turn played. */
     public Bomb addBomb(int owner, Point p, Direction direction, int fuse) {
         Bomb bomb = new Bomb(nextBombId++, owner, p, direction, fuse);
         bombs.add(bomb);
         return bomb;
-    }
-
-    /** T-shaped cone of an explosion (see {@link BombPhase#cone}). */
-    public List<Point> cone(Point impact, Direction direction) {
-        return BombPhase.cone(board, impact, direction);
     }
 
     // ------------------------------------------------------------------ crashes
@@ -155,9 +145,11 @@ public class GameState {
         MovementPhase.Outcome movement = movementPhase.play(robots, orders);       // 2. movement
         List<PortalJump> jumps = portalPhase.play(movement.walked(), robots);      // 3. portals
         List<PaintPhase.Claim> paintClaims = paintPhase.claims(orders);            // 4. paint claims
-        BombPhase.Outcome bombResult = new BombPhase(board, robots, bombs, orders, this::addBomb).play(); // 5.
+        // 5. rolling bombs. Unlike the other phases, which keep only the board, a BombPhase holds the
+        // state of one turn (stopped bombs, relayers, hit robots), so a new one is built every turn.
+        BombPhase.Outcome bombResult = new BombPhase(board, robots, bombs, orders, this::addBomb).play();
         Set<Point> changed = applyPaint(paintClaims, bombResult.blasts());          // 6. painting
-        TimerPhase.updateTimers(robots, orders, bombResult.launcherIds(), bombResult.hitRobotIds()); // 7.
+        TimerPhase.updateTimers(robots, orders, bombResult);                       // 7. timers
         List<WakeUp> wakeUps = TimerPhase.wakeUp(robots);                           // 8. wake-up
 
         List<PaintEvent> paints = paintClaims.stream().map(c -> c.toEvent(changed, board))

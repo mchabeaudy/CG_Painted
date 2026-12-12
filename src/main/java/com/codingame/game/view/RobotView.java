@@ -91,7 +91,7 @@ final class RobotView {
 
         ctx.toggles().displayOnToggleState(badge, Viewer.DEBUG_TOGGLE, true);
         ctx.toggles().displayOnToggleState(message, Viewer.MESSAGES_TOGGLE, true);
-        refreshTooltip();
+        refreshTooltip(false);
     }
 
     // ------------------------------------------------------------------ construction
@@ -393,7 +393,8 @@ final class RobotView {
     }
 
     /** End of turn state: stun, cooldown, message and tooltip. */
-    void refresh() {
+    /** @param stunnedAtStart the robot was stunned when the turn began, so its command was ignored */
+    void refresh(boolean stunnedAtStart) {
         if (removed) {
             return;
         }
@@ -419,7 +420,7 @@ final class RobotView {
             tinted = false;
         }
         refreshCooldown();
-        String text = robot.getAction().getMessage();
+        String text = stunnedAtStart ? null : robot.getAction().getMessage();
         text = text == null ? "" : text;
         if (!text.equals(shownMessage)) {
             shownMessage = text;
@@ -431,7 +432,7 @@ final class RobotView {
             messageBelow = below;
             message.setAnchorY(below ? 0 : 1).setY(below ? tile / 2 : -tile / 2);
         }
-        refreshTooltip();
+        refreshTooltip(stunnedAtStart);
     }
 
     /** The bar empties when a bomb is launched and fills up until the next one is available. */
@@ -454,7 +455,7 @@ final class RobotView {
         return ROBOT_SPRITES[robot.getOwner()] + "-" + direction.getSpriteSuffix() + ".png";
     }
 
-    private void refreshTooltip() {
+    private void refreshTooltip(boolean stunnedAtStart) {
         StringBuilder text = new StringBuilder("Robot ").append(robot.getId())
                 .append(" (player ").append(robot.getOwner()).append(")")
                 .append("\nposition: ").append(robot.getPosition());
@@ -464,7 +465,7 @@ final class RobotView {
         if (bombsEnabled) {
             text.append("\nbomb: ").append(robot.getCooldown() == 0 ? "ready" : "cooldown " + robot.getCooldown());
         }
-        text.append("\naction: ").append(robot.getAction().instruction());
+        text.append("\naction: ").append(stunnedAtStart ? "(stunned)" : robot.getAction().instruction());
         ctx.tooltips().setTooltipText(sprite, text.toString());
     }
 }

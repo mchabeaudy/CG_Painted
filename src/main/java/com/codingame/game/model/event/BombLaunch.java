@@ -45,7 +45,7 @@ public final class BombLaunch {
         return direction;
     }
 
-    /** Squares the bomb will roll before exploding by itself, {@code Bomb.NO_FUSE} for none. */
+    /** Squares the bomb will roll before exploding by itself, {@code Rules.NO_FUSE} for none. */
     public int getFuse() {
         return fuse;
     }

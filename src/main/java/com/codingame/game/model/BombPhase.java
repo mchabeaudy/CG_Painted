@@ -7,6 +7,7 @@ import com.codingame.game.model.event.BombMove;
 import com.codingame.game.model.event.BombRelay;
 import com.codingame.game.model.event.Explosion;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
@@ -44,27 +45,29 @@ final class BombPhase {
     }
 
     /** An explosion whose cone has not been painted yet. */
-    record Blast(Bomb bomb, int player, int subStep, Point impact, Direction direction, Explosion.Cause cause,
+    record Blast(Bomb bomb, int subStep, Point impact, Direction direction, Explosion.Cause cause,
             List<Point> cone, List<Integer> stunnedRobotIds) {
+
+        /** Player whose colour the cone spreads (the bomb owner when it exploded). */
+        int player() {
+            return bomb.getOwner();
+        }
 
         Explosion toEvent(Set<Point> changed, Board board) {
             List<Point> painted = cone.stream()
-                    .filter(p -> changed.contains(p) && board.get(p).isOwnedBy(player))
+                    .filter(p -> changed.contains(p) && board.get(p).isOwnedBy(player()))
                     .collect(Collectors.toList());
-            return new Explosion(bomb.getId(), player, subStep, impact, direction, cause, cone, painted,
+            return new Explosion(bomb.getId(), player(), subStep, impact, direction, cause, cone, painted,
                     stunnedRobotIds);
         }
     }
 
     /** Everything that happened to the bombs this turn. */
-    record Outcome(List<BombLaunch> launches, List<BombMove> moves, List<BombRelay> relays, List<Blast> blasts) {
+    record Outcome(List<BombLaunch> launches, List<BombMove> moves, List<BombRelay> relays, List<Blast> blasts,
+            Set<Integer> hitRobotIds) {
 
         Set<Integer> launcherIds() {
             return launches.stream().map(BombLaunch::getRobotId).collect(Collectors.toSet());
-        }
-
-        Set<Integer> hitRobotIds() {
-            return blasts.stream().flatMap(b -> b.stunnedRobotIds().stream()).collect(Collectors.toSet());
         }
     }
 
@@ -77,6 +80,8 @@ final class BombPhase {
     private final List<Bomb> bombs;
     private final Orders orders;
     private final BombFactory factory;
+    /** Robots on each square (robots do not move during this phase), by increasing id. */
+    private final Map<Point, List<Robot>> robotsAt = new HashMap<>();
 
     /** Bombs relayed this turn: they stay on the relayer's square until the next turn. */
     private final Set<Bomb> stopped = new LinkedHashSet<>();
@@ -86,6 +91,8 @@ final class BombPhase {
     private final List<BombMove> moves = new ArrayList<>();
     private final List<BombRelay> relays = new ArrayList<>();
     private final List<Blast> blasts = new ArrayList<>();
+    /** Ids of the robots hit by an explosion so far this turn. */
+    private final Set<Integer> hitRobotIds = new HashSet<>();
 
     BombPhase(Board board, List<Robot> robots, List<Bomb> bombs, Orders orders, BombFactory factory) {
         this.board = board;
@@ -93,6 +100,7 @@ final class BombPhase {
         this.bombs = bombs;
         this.orders = orders;
         this.factory = factory;
+        robots.forEach(r -> robotsAt.computeIfAbsent(r.getPosition(), p -> new ArrayList<>()).add(r));
     }
 
     Outcome play() {
@@ -101,7 +109,7 @@ final class BombPhase {
             roll(subStep);
         }
         launchBombs();
-        return new Outcome(launches, moves, relays, blasts);
+        return new Outcome(launches, moves, relays, blasts, hitRobotIds);
     }
 
     // ------------------------------------------------------------------ 1. trap
@@ -109,8 +117,7 @@ final class BombPhase {
     /** A robot of the other team standing on a bomb (it arrived there this turn) sets it off. */
     private void explodeTrappedBombs() {
         for (Bomb bomb : List.copyOf(bombs)) {
-            boolean enemyOnIt = robots.stream()
-                    .anyMatch(r -> r.getPosition().equals(bomb.getPosition()) && r.getTeam() != bomb.getTeam());
+            boolean enemyOnIt = robotsAt(bomb.getPosition()).stream().anyMatch(r -> r.getTeam() != bomb.getTeam());
             if (enemyOnIt) {
                 explode(bomb, bomb.getPosition(), BEFORE_ROLLING, Explosion.Cause.ROBOT);
             }
@@ -136,10 +143,7 @@ final class BombPhase {
      */
     private void roll(int subStep) {
         List<Bomb> rolling = bombs.stream().filter(b -> !stopped.contains(b)).collect(Collectors.toList());
-        Map<Bomb, Impact> impacts = new LinkedHashMap<>();
-        findBombsExplodingInPlace(rolling, impacts);
-        rolling.removeAll(impacts.keySet());
-        findBombsEnteringATakenSquare(rolling, impacts);
+        Map<Bomb, BombRoll.Impact> impacts = BombRoll.collisions(board, rolling, stopped);
         rolling.removeAll(impacts.keySet());
 
         for (Bomb bomb : rolling) {
@@ -165,58 +169,15 @@ final class BombPhase {
         }
     }
 
-    /** Where and why a bomb explodes during a sub-step. */
-    private record Impact(Point at, Explosion.Cause cause) {
-    }
-
-    /** Rules 1 and 2: a wall ahead, or two bombs crossing each other. */
-    private void findBombsExplodingInPlace(List<Bomb> rolling, Map<Bomb, Impact> impacts) {
-        for (Bomb bomb : rolling) {
-            if (!board.isWalkable(bomb.next())) {
-                impacts.put(bomb, new Impact(bomb.getPosition(), Explosion.Cause.WALL));
-            }
-        }
-        for (Bomb a : rolling) {
-            for (Bomb b : rolling) {
-                boolean crossing = a != b && a.next().equals(b.getPosition()) && b.next().equals(a.getPosition());
-                if (crossing && !impacts.containsKey(a) && !impacts.containsKey(b)) {
-                    impacts.put(a, new Impact(a.getPosition(), Explosion.Cause.BOMB));
-                    impacts.put(b, new Impact(b.getPosition(), Explosion.Cause.BOMB));
-                }
-            }
-        }
-    }
-
-    /**
-     * Rule 3: entering the square of a bomb that stays there (exploding in place or stopped by a
-     * relay), or the same square as another bomb. A stopped bomb entered this way explodes too.
-     */
-    private void findBombsEnteringATakenSquare(List<Bomb> rolling, Map<Bomb, Impact> impacts) {
-        Map<Point, Bomb> staying = new LinkedHashMap<>();
-        impacts.forEach((bomb, impact) -> staying.put(impact.at(), bomb));
-        stopped.forEach(bomb -> staying.put(bomb.getPosition(), bomb));
-        Map<Point, Long> entering = rolling.stream()
-                .collect(Collectors.groupingBy(Bomb::next, Collectors.counting()));
-        for (Bomb bomb : rolling) {
-            Point next = bomb.next();
-            if (staying.containsKey(next) || entering.get(next) > 1) {
-                impacts.put(bomb, new Impact(next, Explosion.Cause.BOMB));
-                Bomb hit = staying.get(next);
-                if (hit != null && stopped.contains(hit)) {
-                    impacts.putIfAbsent(hit, new Impact(next, Explosion.Cause.BOMB));
-                }
-            }
-        }
-    }
-
     /**
      * A robot relays a bomb entering its square when it belongs to the bomb owner's team (ally or
-     * another robot of the owner), obeys a BOMB command and has not relayed another bomb this turn.
-     * Its cooldown does not matter.
+     * another robot of the owner), obeys a BOMB command, has not relayed another bomb this turn and
+     * was not hit by an explosion earlier this turn (like a launch, a relay needs a robot that is
+     * not knocked out). Its cooldown does not matter. A bomb that cannot be relayed explodes on it.
      */
     private boolean canRelay(Robot robot, Bomb bomb) {
         return robot.getTeam() == bomb.getTeam() && orders.obeys(robot, ActionType.BOMB)
-                && !relayers.contains(robot);
+                && !relayers.contains(robot) && !hitRobotIds.contains(robot.getId());
     }
 
     /** The bomb stops on the relayer's square and takes its player, direction and fuse. */
@@ -237,10 +198,8 @@ final class BombPhase {
      * hit by an explosion earlier in this phase is knocked out and launches nothing.
      */
     private void launchBombs() {
-        Set<Integer> hitThisTurn = blasts.stream().flatMap(b -> b.stunnedRobotIds().stream())
-                .collect(Collectors.toSet());
         for (Robot robot : orders.robotsOrdering(ActionType.BOMB)) {
-            if (relayers.contains(robot) || robot.getCooldown() > 0 || hitThisTurn.contains(robot.getId())) {
+            if (relayers.contains(robot) || robot.getCooldown() > 0 || hitRobotIds.contains(robot.getId())) {
                 continue;
             }
             Action command = robot.getAction();
@@ -258,9 +217,9 @@ final class BombPhase {
     private void explode(Bomb bomb, Point impact, int subStep, Explosion.Cause cause) {
         bombs.remove(bomb);
         stopped.remove(bomb);
-        List<Integer> hit = robots.stream().filter(r -> r.getPosition().equals(impact))
-                .map(Robot::getId).collect(Collectors.toList());
-        blasts.add(new Blast(bomb, bomb.getOwner(), subStep, impact, bomb.getDirection(), cause,
+        List<Integer> hit = robotsAt(impact).stream().map(Robot::getId).collect(Collectors.toList());
+        hitRobotIds.addAll(hit);
+        blasts.add(new Blast(bomb, subStep, impact, bomb.getDirection(), cause,
                 cone(board, impact, bomb.getDirection()), hit));
     }
 
@@ -278,7 +237,13 @@ final class BombPhase {
         return cone.stream().filter(board::isWalkable).collect(Collectors.toList());
     }
 
+    private List<Robot> robotsAt(Point p) {
+        return robotsAt.getOrDefault(p, List.of());
+    }
+
+    /** The robot with the lowest id on the square, null when there is none. */
     private Robot robotAt(Point p) {
-        return robots.stream().filter(r -> r.getPosition().equals(p)).findFirst().orElse(null);
+        List<Robot> there = robotsAt(p);
+        return there.isEmpty() ? null : there.get(0);
     }
 }
