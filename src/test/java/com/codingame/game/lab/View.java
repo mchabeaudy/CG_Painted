@@ -20,7 +20,7 @@ final class View {
     int[] occupant;
     /** id, owner (relative), x, y, stun, cooldown. */
     int[][] robots;
-    /** id, owner (relative), x, y, dir index (LRUD), fuse. */
+    /** id, owner (relative), x, y, dir index (LRUD), fuse, charge (lab amplifier variant, else 0). */
     int[][] bombs;
 
     void init(List<String> lines) {
@@ -63,10 +63,10 @@ final class View {
             occupant[robots[r][3] * width + robots[r][2]] = r;
         }
         int bc = Integer.parseInt(lines.get(i++).trim());
-        bombs = new int[bc][6];
+        bombs = new int[bc][7];
         for (int b = 0; b < bc; b++) {
             String[] p = lines.get(i++).trim().split("\\s+");
-            for (int j = 0; j < 6; j++) {
+            for (int j = 0; j < Math.min(7, p.length); j++) { // 7th field: charge (lab amplifier variant)
                 bombs[b][j] = j == 4 ? DIR_CHARS.indexOf(p[j].charAt(0)) : Integer.parseInt(p[j]);
             }
         }

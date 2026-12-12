@@ -21,12 +21,12 @@ final class TimerPhase {
      * <p>So after launching on turn t, the cooldown reads 5 on turn t+1 ... 1 on turn t+5 and 0 on
      * turn t+6; a robot hit on turn t ignores its commands on turns t+1 and t+2.
      */
-    static void updateTimers(List<Robot> robots, Orders orders, BombPhase.Outcome bombs) {
+    static void updateTimers(List<Robot> robots, Orders orders, BombPhase.Outcome bombs, int bombCooldown) {
         Set<Integer> launcherIds = bombs.launcherIds();
         Set<Integer> hitIds = bombs.hitRobotIds();
         for (Robot robot : robots) {
             if (launcherIds.contains(robot.getId())) {
-                robot.setCooldown(Rules.BOMB_COOLDOWN);
+                robot.setCooldown(bombCooldown);
             } else {
                 robot.setCooldown(Math.max(0, robot.getCooldown() - 1));
             }

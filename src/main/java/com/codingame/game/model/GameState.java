@@ -40,6 +40,7 @@ public class GameState {
     private final PaintPhase paintPhase;
     private final List<Crash> pendingCrashes = new ArrayList<>();
     private int nextBombId;
+    private RuleOptions options = RuleOptions.DEFAULT;
 
     /** A game on a left/right mirrored map (see the other constructor). */
     public GameState(Board board, List<Robot> robots, List<Portal> portals) {
@@ -65,6 +66,11 @@ public class GameState {
     /** Paints the starting squares of the robots. */
     public void paintSpawns() {
         robots.forEach(r -> board.set(r.getPosition(), Cell.ofPlayer(r.getOwner())));
+    }
+
+    /** Experimental rule variants (balance lab only); the game always uses the defaults. */
+    public void setOptions(RuleOptions options) {
+        this.options = options;
     }
 
     // ------------------------------------------------------------------ queries
@@ -156,9 +162,10 @@ public class GameState {
         List<PaintPhase.Claim> paintClaims = paintPhase.claims(orders);            // 4. paint claims
         // 5. rolling bombs. Unlike the other phases, which keep only the board, a BombPhase holds the
         // state of one turn (stopped bombs, relayers, hit robots), so a new one is built every turn.
-        BombPhase.Outcome bombResult = new BombPhase(board, robots, bombs, orders, this::addBomb).play();
+        BombPhase.Outcome bombResult = new BombPhase(board, robots, bombs, orders, this::addBomb, options)
+                .play();
         Set<Point> changed = applyPaint(paintClaims, bombResult.blasts());          // 6. painting
-        TimerPhase.updateTimers(robots, orders, bombResult);                       // 7. timers
+        TimerPhase.updateTimers(robots, orders, bombResult, options.bombCooldown);                       // 7. timers
         List<WakeUp> wakeUps = TimerPhase.wakeUp(robots);                           // 8. wake-up
 
         List<PaintEvent> paints = paintClaims.stream().map(c -> c.toEvent(changed, board))

@@ -80,6 +80,7 @@ final class BombPhase {
     private final List<Bomb> bombs;
     private final Orders orders;
     private final BombFactory factory;
+    private final RuleOptions options;
     /** Robots on each square (robots do not move during this phase), by increasing id. */
     private final Map<Point, List<Robot>> robotsAt = new HashMap<>();
 
@@ -95,6 +96,12 @@ final class BombPhase {
     private final Set<Integer> hitRobotIds = new HashSet<>();
 
     BombPhase(Board board, List<Robot> robots, List<Bomb> bombs, Orders orders, BombFactory factory) {
+        this(board, robots, bombs, orders, factory, RuleOptions.DEFAULT);
+    }
+
+    BombPhase(Board board, List<Robot> robots, List<Bomb> bombs, Orders orders, BombFactory factory,
+            RuleOptions options) {
+        this.options = options;
         this.board = board;
         this.robots = robots;
         this.bombs = bombs;
@@ -161,6 +168,14 @@ final class BombPhase {
             Robot robot = robotAt(bomb.getPosition());
             if (robot != null && canRelay(robot, bomb)) {
                 relay(bomb, robot, subStep);
+                if (options.amplifier) {
+                    bomb.pass(options.maxCharge());
+                }
+            } else if (robot != null && options.amplifier && robot.getTeam() == bomb.getTeam()) {
+                bomb.pass(options.maxCharge()); // amplifier: rolls on through the teammate
+                if (bomb.isFuseSpent()) {
+                    explode(bomb, bomb.getPosition(), subStep, Explosion.Cause.FUSE);
+                }
             } else if (robot != null) {
                 explode(bomb, bomb.getPosition(), subStep, Explosion.Cause.ROBOT);
             } else if (bomb.isFuseSpent()) {
@@ -176,7 +191,8 @@ final class BombPhase {
      * not knocked out). Its cooldown does not matter. A bomb that cannot be relayed explodes on it.
      */
     private boolean canRelay(Robot robot, Bomb bomb) {
-        return robot.getTeam() == bomb.getTeam() && orders.obeys(robot, ActionType.BOMB)
+        return (!options.amplifier || options.manualRelay)
+                && robot.getTeam() == bomb.getTeam() && orders.obeys(robot, ActionType.BOMB)
                 && !relayers.contains(robot) && !hitRobotIds.contains(robot.getId());
     }
 
@@ -220,7 +236,7 @@ final class BombPhase {
         List<Integer> hit = robotsAt(impact).stream().map(Robot::getId).collect(Collectors.toList());
         hitRobotIds.addAll(hit);
         blasts.add(new Blast(bomb, subStep, impact, bomb.getDirection(), cause,
-                cone(board, impact, bomb.getDirection()), hit));
+                cone(board, impact, bomb.getDirection(), bomb.getCharge(), options.shape), hit));
     }
 
     /**
@@ -235,6 +251,37 @@ final class BombPhase {
             cone.add(back.add(side));
         }
         return cone.stream().filter(board::isWalkable).collect(Collectors.toList());
+    }
+
+    /**
+     * Amplifier variant: cone of a charged bomb. Charge 1: the T plus the squares beside the impact
+     * and the square two steps back (PLUS), or the 3x3 square around the impact (SQUARE). Charge 2
+     * (stacking) adds the squares beside p-2d and p-3d (PLUS) or the T behind the square (SQUARE).
+     */
+    static List<Point> cone(Board board, Point impact, Direction direction, int charge,
+            RuleOptions.ChargedShape shape) {
+        if (charge == 0) {
+            return cone(board, impact, direction);
+        }
+        Direction back = direction.opposite();
+        Direction[] sides = direction.perpendiculars();
+        Set<Point> set = new LinkedHashSet<>();
+        Point b1 = impact.add(back), b2 = b1.add(back);
+        if (shape == RuleOptions.ChargedShape.PLUS) {
+            set.addAll(List.of(impact, b1, b1.add(sides[0]), b1.add(sides[1]), impact.add(sides[0]),
+                    impact.add(sides[1]), b2));
+            if (charge >= 2) {
+                set.addAll(List.of(b2.add(sides[0]), b2.add(sides[1]), b2.add(back)));
+            }
+        } else {
+            for (Point c : List.of(impact.add(direction), impact, b1)) {
+                set.addAll(List.of(c, c.add(sides[0]), c.add(sides[1])));
+            }
+            if (charge >= 2) {
+                set.addAll(List.of(b2, b2.add(sides[0]), b2.add(sides[1]), b2.add(back)));
+            }
+        }
+        return set.stream().filter(board::isWalkable).collect(Collectors.toList());
     }
 
     private List<Robot> robotsAt(Point p) {

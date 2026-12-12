@@ -38,6 +38,21 @@ public class ParamBot implements LabBot {
         public double noise = 0;
         /** Only bombs from the square it stands on (never walks to a bomb spot). */
         public boolean localBomb = false;
+        /** Amplifier variant (exp3, -Damp): bomb through teammates for a charged cone, stay to let team bombs pass. */
+        public boolean amp = LabRules.AMP;
+        /** Amplifier variant: deliberately walk into the lane of a teammate about to bomb, and bomb from non-local
+         * squares when the lane goes through a teammate. */
+        public boolean ampTeam = false;
+        /** Weight of an amplifier spot (gain of the ally's charged bomb) against painting. */
+        public double ampWeight = 0.7;
+        /** Amplifier variant: also walk to a bomb spot whose lane goes through a teammate (non-local bomb). */
+        public boolean ampWalk = false;
+        /** Amplifier variant: stay on the square while a team bomb is about to roll through it. */
+        public boolean ampStay = true;
+        /** Amplifier variant: aim lanes through teammates (charged cone); false: teammates block lanes as today. */
+        public boolean ampAim = true;
+        /** Amplifier variant: share of the extra value of a charged cone counted when aiming (the ally may move). */
+        public double ampTrust = 1;
         public long seed = 1;
 
         public Config copy() {
@@ -82,7 +97,8 @@ public class ParamBot implements LabBot {
     double[] val;
     boolean[] danger, reserved;
     double[] bombValue;
-    int[] bombDir, bombFuse;
+    int[] bombDir, bombFuse, bombCharge;
+    double[] ampSpot;
 
     public ParamBot(Config cfg) {
         this.cfg = cfg;
@@ -132,6 +148,25 @@ public class ParamBot implements LabBot {
         danger = new boolean[cells];
         reserved = new boolean[cells];
         for (int[] b : bombs) {
+            if (LabRules.AMP) {
+                List<Integer> path = new ArrayList<>();
+                int[] sim = simulate(b, Rules.BOMB_SPEED, path, -1);
+                if (b[1] >= 2) {
+                    path.forEach(c -> danger[c] = true);
+                }
+                if (sim[0] >= 0) {
+                    danger[sim[0]] = true;
+                }
+                if (cfg.bombs && b[1] <= 1) {
+                    int[] end = simulate(b, 200, null, -1);
+                    if (end[0] >= 0) {
+                        for (int c : cone(end[0], b[4], end[1])) {
+                            val[c] = 0;
+                        }
+                    }
+                }
+                continue;
+            }
             for (int c : bombPath(b, Rules.BOMB_SPEED)) {
                 danger[c] = true;
             }
@@ -174,6 +209,121 @@ public class ParamBot implements LabBot {
         }
     }
 
+    /** True when a bomb of this (relative) owner passes through a robot of that owner (amplifier variant). */
+    static boolean passes(int bombOwner, int robotOwner) {
+        return LabRules.AMP && (bombOwner <= 1) == (robotOwner <= 1);
+    }
+
+    /**
+     * Amplifier variant: rolls an existing bomb up to steps squares. Returns {explosion square or -1, charge,
+     * last square}; path (if not null) gets the squares entered. stayOff: robot index treated as absent.
+     */
+    int[] simulate(int[] b, int steps, List<Integer> path, int stayOff) {
+        int cur = b[3] * width + b[2];
+        int charge = b[6];
+        int fuse = b[5];
+        for (int i = 0; i < steps; i++) {
+            int nx = cur % width + DX[b[4]], ny = cur / width + DY[b[4]];
+            if (!inside(nx, ny) || wall[ny * width + nx]) {
+                return new int[] {cur, charge, cur};
+            }
+            cur = ny * width + nx;
+            if (path != null) {
+                path.add(cur);
+            }
+            int o = occupant[cur];
+            boolean fuseOut = fuse >= 0 && i + 1 >= fuse;
+            if (o >= 0 && o != stayOff) {
+                if (!passes(b[1], robots[o][1])) {
+                    return new int[] {cur, charge, cur};
+                }
+                charge = Math.min(LabRules.MAX_CHARGE, charge + 1);
+            }
+            if (fuseOut) {
+                return new int[] {cur, charge, cur};
+            }
+        }
+        return new int[] {-1, charge, cur};
+    }
+
+    /** Robot index on p for lane scans: extra = square where robot 'me' is assumed to stand, ignore = absent robot. */
+    int occ(int p, int extra, int me, int ignore) {
+        if (p == extra) {
+            return me;
+        }
+        int o = occupant[p];
+        return o == ignore ? -1 : o;
+    }
+
+    /**
+     * Amplifier variant: best bomb of robot self from c in direction d, rolling through teammates (charged).
+     * Returns {value, fuse, charge}; value -1e9 if none.
+     */
+    double[] scanLane(int c, int d, int startCharge, int self, int extra, int me, int ignore) {
+        double[] best = {-1e9, 0, 0};
+        int p = c;
+        int charge = startCharge;
+        for (int n = 1; n <= MAX_LANE; n++) {
+            int nx = p % width + DX[d], ny = p / width + DY[d];
+            if (!inside(nx, ny) || wall[ny * width + nx]) {
+                break;
+            }
+            p = ny * width + nx;
+            int oi = occ(p, extra, me, ignore);
+            if (oi >= 0 && oi != self) {
+                int[] o = robots[oi];
+                if (o[1] <= 1) {
+                    if (cfg.amp && cfg.ampAim) {
+                        charge = Math.min(LabRules.MAX_CHARGE, charge + 1);
+                        continue; // never end the fuse on a teammate (it would be hit)
+                    }
+                    double value = -8;
+                    for (int q : cone(p, d, charge)) {
+                        value += val[q];
+                    }
+                    if (value > best[0]) {
+                        best = new double[] {value, n, charge};
+                    }
+                    break;
+                }
+                double value = cfg.hitScale * (o[4] > 0 ? 3 : n <= 2 ? 1.5 : 0.6);
+                boolean robotTarget = o[4] == 0;
+                value += coneValue(p, d, charge);
+                if (cfg.onlyHits && !robotTarget) {
+                    value = -1e9;
+                }
+                if (value > best[0]) {
+                    best = new double[] {value, n, charge};
+                }
+                break;
+            }
+            if (cfg.onlyHits) {
+                continue;
+            }
+            double value = coneValue(p, d, charge);
+            if (value > best[0]) {
+                best = new double[] {value, n, charge};
+            }
+        }
+        return best;
+    }
+
+    /** Value of a cone; the extra squares of a charged cone count ampTrust. */
+    double coneValue(int p, int d, int charge) {
+        double plain = 0;
+        for (int q : cone(p, d)) {
+            plain += val[q];
+        }
+        if (charge == 0) {
+            return plain;
+        }
+        double full = 0;
+        for (int q : cone(p, d, charge)) {
+            full += val[q];
+        }
+        return plain + cfg.ampTrust * (full - plain);
+    }
+
     List<Integer> bombPath(int[] b, int steps) {
         List<Integer> path = new ArrayList<>();
         int cur = b[3] * width + b[2];
@@ -200,6 +350,10 @@ public class ParamBot implements LabBot {
 
     List<Integer> cone(int p, int d) {
         return LabRules.cone(p, d, width, height, wall);
+    }
+
+    List<Integer> cone(int p, int d, int charge) {
+        return LabRules.cone(p, d, charge, width, height, wall);
     }
 
     void bfs(int start, boolean avoidRobots, int[] dist, int[] first) {
@@ -255,7 +409,25 @@ public class ParamBot implements LabBot {
         bombValue = new double[cells];
         bombDir = new int[cells];
         bombFuse = new int[cells];
+        bombCharge = new int[cells];
         Arrays.fill(bombValue, -1e9);
+        if (LabRules.AMP) {
+            for (int c = 0; c < cells; c++) {
+                if (wall[c]) {
+                    continue;
+                }
+                for (int d = 0; d < 4; d++) {
+                    double[] lane = scanLane(c, d, 0, self, -1, -1, -1);
+                    if (lane[0] > bombValue[c]) {
+                        bombValue[c] = lane[0];
+                        bombDir[c] = d;
+                        bombFuse[c] = (int) lane[1];
+                        bombCharge[c] = (int) lane[2];
+                    }
+                }
+            }
+            return;
+        }
         for (int c = 0; c < cells; c++) {
             if (wall[c]) {
                 continue;
@@ -343,7 +515,7 @@ public class ParamBot implements LabBot {
         for (int n = 0; n < bombFuse[c]; n++) {
             p += DX[bombDir[c]] + DY[bombDir[c]] * width;
         }
-        for (int q : cone(p, bombDir[c])) {
+        for (int q : bombCharge != null ? cone(p, bombDir[c], bombCharge[c]) : cone(p, bombDir[c])) {
             val[q] = 0;
         }
     }
@@ -386,7 +558,13 @@ public class ParamBot implements LabBot {
         if (cfg.bombs) {
             computeBombValues(r);
         }
-        if (cfg.relay) {
+        if (LabRules.AMP && cfg.bombs) {
+            String a = ampDecision(r, cur);
+            if (a != null) {
+                return a;
+            }
+        }
+        if (cfg.relay && !LabRules.AMP) {
             for (int[] b : bombs) {
                 if (b[1] <= 1 && bombPath(b, Rules.BOMB_SPEED).contains(cur) && firstRobotOnPath(b) == r) {
                     reserved[cur] = true;
@@ -430,6 +608,7 @@ public class ParamBot implements LabBot {
                 weight[c] = cfg.teamwork ? cfg.foreignRegion : 1;
             }
         }
+        ampSpot = LabRules.AMP && cfg.ampTeam && cfg.bombs ? ampSpots(r, cur, dist) : null;
         double duo = cfg.duo ? duoShare(r) : 0;
         double paintHere = Math.max(val[cur], duo);
         int target = -1;
@@ -443,8 +622,12 @@ public class ParamBot implements LabBot {
                     continue;
                 }
                 double g = c == cur ? paintHere : val[c];
-                if (cfg.bombs && me[5] <= dist[c] && (!cfg.localBomb || c == cur)) {
+                if (cfg.bombs && me[5] <= dist[c] && (!cfg.localBomb || c == cur
+                        || cfg.ampWalk && bombCharge != null && bombCharge[c] > 0)) {
                     g = Math.max(g, bombValue[c] >= cfg.bombMin ? bombValue[c] : 0);
+                }
+                if (ampSpot != null && ampSpot[c] > 0) {
+                    g = Math.max(g, cfg.ampWeight * ampSpot[c]);
                 }
                 double score = g * weight[c] / (dist[c] + 1) - dist[c] * 1e-4;
                 if (g > 0 && score > bestScore) {
@@ -459,9 +642,11 @@ public class ParamBot implements LabBot {
             if (cfg.bombs && me[5] == 0 && bombValue[cur] >= cfg.bombMin && bombValue[cur] >= paintHere) {
                 command = bombCommand(cur);
                 spend(cur);
-            } else {
+            } else if (val[cur] > 0 || paintHere > 0 || ampSpot == null) {
                 command = "PAINT";
                 val[cur] = 0;
+            } else {
+                command = "WAIT"; // amplifier spot: wait for the ally's bomb
             }
         } else if (target >= 0) {
             command = "MOVE " + DIRS[first[target]];
@@ -479,6 +664,120 @@ public class ParamBot implements LabBot {
         }
         reserved[destination] = true;
         return command;
+    }
+
+    /**
+     * Amplifier variant. V2: relay a team bomb arriving this turn when a new lane beats letting it roll on.
+     * Then, if a team bomb will roll through this square within 2 turns, stay (bomb, paint or wait) so that it
+     * gets charged. Null when nothing applies.
+     */
+    String ampDecision(int r, int cur) {
+        if (!cfg.amp) {
+            return null;
+        }
+        int[] me = robots[r];
+        boolean stay = false;
+        boolean arrivesNow = false;
+        for (int[] b : bombs) {
+            if (b[1] > 1 || b[3] * width + b[2] == cur) {
+                continue;
+            }
+            List<Integer> path = new ArrayList<>();
+            int[] sim = simulate(b, 2 * Rules.BOMB_SPEED, path, -1);
+            int at = path.indexOf(cur);
+            if (at < 0 || sim[0] == cur) {
+                continue;
+            }
+            if (LabRules.MANUAL_RELAY && at < Rules.BOMB_SPEED && cfg.relay) {
+                int[] end = simulate(b, 200, null, -1);
+                double keep = 0;
+                if (end[0] >= 0) {
+                    for (int q : cone(end[0], b[4], end[1])) {
+                        keep += baseValue(q);
+                    }
+                }
+                int charge = Math.min(LabRules.MAX_CHARGE, b[6] + 1);
+                double[] best = {-1e9, 0, 0};
+                int bestD = -1;
+                for (int d = 0; d < 4; d++) {
+                    if (DX[d] == -DX[b[4]] && DY[d] == -DY[b[4]]) {
+                        continue;
+                    }
+                    double[] lane = scanLane(cur, d, charge, r, -1, -1, -1);
+                    if (lane[0] > best[0]) {
+                        best = lane;
+                        bestD = d;
+                    }
+                }
+                if (bestD >= 0 && best[0] > keep + 1) {
+                    reserved[cur] = true;
+                    int p = cur;
+                    for (int n = 0; n < (int) best[1]; n++) {
+                        p += DX[bestD] + DY[bestD] * width;
+                    }
+                    for (int q : cone(p, bestD, (int) best[2])) {
+                        val[q] = 0;
+                    }
+                    return "BOMB " + DIRS[bestD] + " " + (int) best[1];
+                }
+            }
+            stay = true;
+            arrivesNow |= at < Rules.BOMB_SPEED;
+        }
+        if (!stay || !cfg.ampStay) {
+            return null;
+        }
+        reserved[cur] = true;
+        boolean canBomb = me[5] == 0 && bombValue[cur] >= cfg.bombMin && !(LabRules.MANUAL_RELAY && arrivesNow);
+        double paint = Math.max(val[cur], cfg.duo ? duoShare(r) : 0);
+        if (canBomb && bombValue[cur] >= paint) {
+            String cmd = bombCommand(cur);
+            spend(cur);
+            return cmd;
+        }
+        if (paint > 0 && !(LabRules.MANUAL_RELAY && arrivesNow)) {
+            val[cur] = 0;
+            return "PAINT";
+        }
+        return "WAIT";
+    }
+
+    /**
+     * Deliberate amplifier: for each square s next to the lane of a ready teammate, the gain of that teammate's
+     * best bomb if this robot stood on s (charged lane) over its best bomb now.
+     */
+    double[] ampSpots(int r, int cur, int[] dist) {
+        double[] spot = new double[cells];
+        for (int i = 0; i < robots.length; i++) {
+            int[] o = robots[i];
+            if (i == r || o[1] > 1 || o[4] > 0 || o[5] > 2) {
+                continue;
+            }
+            int a = o[3] * width + o[2];
+            double base = 0;
+            for (int d = 0; d < 4; d++) {
+                base = Math.max(base, scanLane(a, d, 0, i, -1, r, r)[0]);
+            }
+            for (int d = 0; d < 4; d++) {
+                int s = a;
+                for (int n = 1; n <= 3; n++) {
+                    int nx = s % width + DX[d], ny = s / width + DY[d];
+                    if (!inside(nx, ny) || wall[ny * width + nx]) {
+                        break;
+                    }
+                    s = ny * width + nx;
+                    if (occupant[s] >= 0 && occupant[s] != r) {
+                        break;
+                    }
+                    if (dist[s] < 0 || dist[s] > o[5] + 3 || danger[s]) {
+                        continue;
+                    }
+                    double gain = scanLane(a, d, 0, i, s, r, r)[0] - base;
+                    spot[s] = Math.max(spot[s], gain);
+                }
+            }
+        }
+        return spot;
     }
 
     /** Moves next to a stunned teammate (stun 2) within 3 steps, or null. */

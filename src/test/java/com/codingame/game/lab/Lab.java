@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -49,12 +50,14 @@ import java.util.function.Supplier;
  *   Lab bots                           list the bot names
  * -Dlab.mirrorTeam1=true: team 1 bots see the board through the map symmetry (engine fairness probe).
  * -Dlab.threads=N, -Dlab.width=a-b -Dlab.height=a-b override the map size range of the league.
+ * -Damp=v1|v2 [-Damp.shape=square] [-Damp.stack=true] [-Damp.cooldown=N]: amplifier rule variant (RuleOptions,
+ *   docs/lab/exp3_amplifier.txt); bot mods noamp, ampteam, aw=, ampwalk, nostay, noaim, trust=; bots ampteam, cannon.
  * </pre>
  */
 public final class Lab {
 
     static final String[] ALL = {"boss1", "boss2", "boss3", "painter", "bomber", "hunter", "sniper", "relay",
-            "pair", "pairbomb", "camper", "wake", "random"};
+            "pair", "pairbomb", "camper", "wake", "random", "ampteam", "cannon"};
 
     private Lab() {
     }
@@ -86,6 +89,14 @@ public final class Lab {
                     case "fr": c.foreignRegion = x; break;
                     case "half": c.enemyHalf = x; break;
                     case "local": c.localBomb = true; break;
+                    case "noamp": c.amp = false; c.ampTeam = false; break;
+                    case "amp": c.amp = LabRules.AMP; break;
+                    case "ampteam": c.amp = LabRules.AMP; c.ampTeam = LabRules.AMP; break;
+                    case "aw": c.ampWeight = x; break;
+                    case "ampwalk": c.ampWalk = LabRules.AMP; break;
+                    case "nostay": c.ampStay = false; break;
+                    case "trust": c.ampTrust = x; break;
+                    case "noaim": c.ampAim = false; break;
                     case "lvl": c.level = (int) x; break;
                     default: throw new IllegalArgumentException(mods[i]);
                 }
@@ -159,6 +170,23 @@ public final class Lab {
                 break;
             case "random":
                 return () -> new RandomLabBot(seed, bombs);
+            case "ampteam": { // deliberate amplifier team: boss of the level + walks into ally lanes
+                ParamBot.Config a = ParamBot.bossConfig(Math.min(level, 3));
+                a.bombs &= bombs;
+                a.relay &= bombs;
+                a.amp = LabRules.AMP;
+                a.ampTeam = LabRules.AMP;
+                return () -> new ParamBot(a);
+            }
+            case "cannon": { // amplifier spot weighted far above painting (parked amplifier cannon)
+                ParamBot.Config a = ParamBot.bossConfig(Math.min(level, 3));
+                a.bombs &= bombs;
+                a.relay &= bombs;
+                a.amp = LabRules.AMP;
+                a.ampTeam = LabRules.AMP;
+                a.ampWeight = 2.0;
+                return () -> new ParamBot(a);
+            }
             default:
                 throw new IllegalArgumentException("unknown bot " + name);
         }
@@ -192,6 +220,12 @@ public final class Lab {
         int[] bombCells = new int[2];
         int[] stunnedTurns = new int[2];
         int[] corridorTurns = new int[2];
+        /** Amplifier variant: teammate passes, charged explosions, squares painted by charged bombs, passes by a
+         * robot standing on a square where it already amplified (parked cannon). */
+        int[] amps = new int[2];
+        int[] chargedBlasts = new int[2];
+        int[] chargedCells = new int[2];
+        int[] repeatAmps = new int[2];
         int[] robotTurns = new int[2];
         double corridorShare;
         String map;
@@ -221,8 +255,11 @@ public final class Lab {
         GeneratedMap map = MapGenerator.generate(new Random(seed), spec);
         int k = spec.robotsPerPlayer;
         GameState state = GameSetup.createState(map, k);
+        state.setOptions(LabRules.options());
         Board board = state.getBoard();
         Game g = new Game();
+        Map<Integer, com.codingame.game.model.Bomb> bombById = new java.util.HashMap<>();
+        java.util.Set<Long> ampSquares = new java.util.HashSet<>();
         g.names[0] = name0;
         g.names[1] = name1;
         g.paintable = board.paintableCount();
@@ -254,7 +291,7 @@ public final class Lab {
         int leader = 0;
         for (int turn = 1; turn <= Rules.MAX_TURNS; turn++) {
             for (int p = 0; p < Rules.PLAYER_COUNT; p++) {
-                List<String> out = bots[p].turn(GameSetup.turnInput(state, p, turn));
+                List<String> out = bots[p].turn(withCharges(state, GameSetup.turnInput(state, p, turn)));
                 List<Robot> mine = state.robotsOf(p);
                 for (int i = 0; i < k; i++) {
                     try {
@@ -275,10 +312,36 @@ public final class Lab {
                     g.corridorTurns[team]++;
                 }
             }
+            state.getBombs().forEach(b -> bombById.put(b.getId(), b));
+            Map<Integer, Integer> passesBefore = new java.util.HashMap<>();
+            state.getBombs().forEach(b -> passesBefore.put(b.getId(), b.getPasses()));
             TurnResult r = state.playTurn(turn);
+            if (LabRules.AMP) {
+                for (com.codingame.game.model.event.BombMove m : r.getBombMoves()) {
+                    com.codingame.game.model.Bomb b = bombById.get(m.getBombId());
+                    Optional<Robot> on = state.robotAt(m.getTo());
+                    if (b != null && on.isPresent() && on.get().getTeam() == b.getTeam()) {
+                        boolean exploded = r.getExplosions().stream().anyMatch(
+                                e -> e.getBombId() == b.getId() && e.getImpact().equals(m.getTo())
+                                        && e.getSubStep() == m.getSubStep() && e.getCause() != Explosion.Cause.FUSE);
+                        if (!exploded) {
+                            g.amps[b.getTeam()]++;
+                            long key = on.get().getId() * 100000L + m.getTo().getY() * 1000L + m.getTo().getX();
+                            if (!ampSquares.add(key)) {
+                                g.repeatAmps[b.getTeam()]++;
+                            }
+                        }
+                    }
+                }
+            }
             for (Explosion e : r.getExplosions()) {
                 int team = Rules.team(e.getPlayer());
                 g.bombCells[team] += e.getPainted().size();
+                com.codingame.game.model.Bomb eb = bombById.get(e.getBombId());
+                if (eb != null && eb.getCharge() > 0) {
+                    g.chargedBlasts[team]++;
+                    g.chargedCells[team] += e.getPainted().size();
+                }
                 for (int id : e.getStunnedRobotIds()) {
                     if (Rules.sameTeam(state.getRobot(id).getOwner(), e.getPlayer())) {
                         g.friendlyStuns[team]++;
@@ -335,6 +398,20 @@ public final class Lab {
         return g;
     }
 
+    /** Amplifier variant: appends each bomb's charge to its input line (the protocol of the variant). */
+    static List<String> withCharges(GameState state, List<String> lines) {
+        if (!LabRules.AMP || state.getBombs().isEmpty()) {
+            return lines;
+        }
+        List<String> out = new ArrayList<>(lines);
+        int n = state.getBombs().size();
+        int start = out.size() - n;
+        for (int i = 0; i < n; i++) {
+            out.set(start + i, out.get(start + i) + " " + state.getBombs().get(i).getCharge());
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ aggregates
 
     /** Sums of the metrics of one bot over its games (seen from its team). */
@@ -342,7 +419,7 @@ public final class Lab {
 
         double games, wins, margin, absMargin, steals, gains, bombs, relays, enemyStuns, friendlyStuns, wakeUps,
                 duo, paintCommands, paintCells, bombCells, stunnedTurns, corridorTurns, robotTurns, corridorShare,
-                coverage, leadChanges, decided, close;
+                coverage, leadChanges, decided, close, amps, chargedBlasts, chargedCells, repeatAmps, lead90, lead90n;
         double[] leaderRight = new double[4];
 
         void add(Game g, int team) {
@@ -375,6 +452,24 @@ public final class Lab {
             for (int i = 0; i < 4; i++) {
                 leaderRight[i] += g.winner() != 0 && g.leaderAt[i] == g.winner() ? 1 : 0;
             }
+            amps += g.amps[team];
+            chargedBlasts += g.chargedBlasts[team];
+            chargedCells += g.chargedCells[team];
+            repeatAmps += g.repeatAmps[team];
+            if (g.leaderAt[3] != 0) { // who leads at 90 wins, among games with a leader at 90
+                lead90n++;
+                lead90 += g.winner() == g.leaderAt[3] ? 1 : 0;
+            }
+        }
+
+        String ampLine() {
+            double n = games;
+            return String.format(Locale.ROOT,
+                    "amp/game %4.2f chargedBlasts/game %4.2f chargedPaint %4.1f%% of team paint (%4.1f%% of bomb paint)"
+                            + " repeatAmp %4.1f%% lead90wins %4.1f%% paintShare %4.1f%%",
+                    amps / n, chargedBlasts / n, 100 * chargedCells / Math.max(1, paintCells + bombCells),
+                    100 * chargedCells / Math.max(1, bombCells), 100 * repeatAmps / Math.max(1, amps),
+                    100 * lead90 / Math.max(1, lead90n), 100 * paintCells / Math.max(1, paintCells + bombCells));
         }
 
         String line(String name) {
@@ -445,7 +540,8 @@ public final class Lab {
                         count[i][j]++;
                     }
                 }
-                System.out.printf("league %d, %d seeds x 2 sides per pair (row win %% vs column)%n", level, seeds);
+                System.out.printf("league %d, %d seeds x 2 sides per pair (row win %% vs column) [%s]%n", level, seeds,
+                        LabRules.describe());
                 StringBuilder head = new StringBuilder(String.format("%-9s", ""));
                 for (String n : names) {
                     head.append(String.format("%9s", n));
@@ -465,7 +561,7 @@ public final class Lab {
                     }
                     System.out.println(row.append(String.format(Locale.ROOT, "%9.1f", sum / (names.length - 1))));
                 }
-                per.forEach((n, a) -> System.out.println(a.line(n)));
+                per.forEach((n, a) -> System.out.println(a.line(n) + "\n          " + a.ampLine()));
                 break;
             }
             case "mirror": {
@@ -482,9 +578,10 @@ public final class Lab {
                         all.add(g, 1);
                         draws += g.winner() == 0 ? 1 : 0;
                     }
-                    System.out.printf(Locale.ROOT, "L%d mirror %-9s team0 win %.1f%% (draws %d/%d)%n", level, n,
-                            100 * team0.wins / team0.games, draws, games.size());
+                    System.out.printf(Locale.ROOT, "L%d mirror %-9s team0 win %.1f%% (draws %d/%d) [%s]%n", level, n,
+                            100 * team0.wins / team0.games, draws, games.size(), LabRules.describe());
                     System.out.println("   " + all.line(n));
+                    System.out.println("   " + all.ampLine());
                 }
                 break;
             }

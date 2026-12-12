@@ -11,6 +11,9 @@ public final class Bomb {
     private Point position;
     private Direction direction;
     private int fuse;
+    /** Amplifier variant only ({@link RuleOptions}): charge level and number of teammates passed. */
+    private int charge;
+    private int passes;
 
     /** @param fuse squares left to roll before it explodes by itself, {@link Rules#NO_FUSE} for none */
     public Bomb(int id, int owner, Point position, Direction direction, int fuse) {
@@ -46,6 +49,22 @@ public final class Bomb {
     /** Squares left to roll before it explodes by itself, {@link Rules#NO_FUSE} for none. */
     public int getFuse() {
         return fuse;
+    }
+
+    /** Charge level of the amplifier variant (0 in the rules of the game). */
+    public int getCharge() {
+        return charge;
+    }
+
+    /** Teammates the bomb passed through (amplifier variant). */
+    public int getPasses() {
+        return passes;
+    }
+
+    /** Amplifier variant: the bomb passed through a teammate. */
+    void pass(int maxCharge) {
+        passes++;
+        charge = Math.min(maxCharge, charge + 1);
     }
 
     /** Square the bomb enters on its next roll. */
