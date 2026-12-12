@@ -29,7 +29,7 @@ explosions, relays), real decisions every turn (move vs. paint vs. bomb), team p
 | League | Robots / player | Map | New in this league |
 |---|---|---|---|
 | 1 | 1 (4 robots) | small arena, W 11–13, H 7–9 | `MOVE`, `PAINT`, `WAIT`, duo paint |
-| 2 | 1 (4 robots) | all map styles, W 11, H 7, portals | `BOMB` (rolling bombs, stun, relay, fuse), wake-up |
+| 2 | 1 (4 robots) | all map styles, W 11–13, H 7–9, portals | `BOMB` (rolling bombs, stun, relay, fuse), wake-up |
 | 3 | 2 (8 robots) | all map styles, W 15–19, H 11–13, portals | 2 robots per player |
 
 Widths are odd so the map has a central column. Exact values live in `League.java`. The commands
@@ -188,9 +188,9 @@ game summary): Arena, Maze, Caves, Rooms, Lanes, Islands. League 1 only uses Are
 (league 2+, ~50% of maps): 1 or 2 pairs, each linking a square to its mirror image.
 
 Sizes (odd width, `League.java`), tuned so that strong bots cover roughly 70-80% of the squares
-by turn 100 (painting costs a whole turn): league 1 11-13 x 7-9, league 2 11 x 7,
+by turn 100 (painting costs a whole turn): league 1 11-13 x 7-9, league 2 11-13 x 7-9,
 league 3 15-19 x 11-13 (8 robots). Measured final coverage with the boss bots (`BossArena duel`,
-boss_n vs boss_n, 50 seeds): 71% / 72% / 75%. Width 9 does not leave room for the bomb lanes and
+boss_n vs boss_n, 50 seeds): 71% / 66% / 75%. Width 9 does not leave room for the bomb lanes and
 the spawn spread, so 11 is the smallest width. Spawns of a team must span at least height / 3 rows
 (`SpawnPlacer` rejects the draft otherwise).
 

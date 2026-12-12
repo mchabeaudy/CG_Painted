@@ -25,7 +25,7 @@ The game is played by <const>4</const> players split in <b>2 teams of 2</b> on a
 
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">The map</h3>
 <ul>
-<li>The map is <const>11</const> to <const>11</const> squares wide (always an odd number) and <const>7</const> to <const>7</const> squares high. Team <const>0</const> starts on the left part of the map, team <const>1</const> on the right part. The map is <b>symmetric</b> (mirror or half-turn) so the two teams are treated fairly: the spawn squares of the enemy player number <var>myId</var> xor <const>1</const> mirror yours.</li>
+<li>The map is <const>11</const> to <const>13</const> squares wide (always an odd number) and <const>7</const> to <const>9</const> squares high. Team <const>0</const> starts on the left part of the map, team <const>1</const> on the right part. The map is <b>symmetric</b> (mirror or half-turn) so the two teams are treated fairly: the spawn squares of the enemy player number <var>myId</var> xor <const>1</const> mirror yours.</li>
 <li>(<const>0</const>,<const>0</const>) is the upper-left square. <var>x</var> increases to the right and <var>y</var> increases downwards.</li>
 <li><b>Walls</b> cannot be crossed by robots nor by bombs. The edges of the map are walls too.</li>
 <li>Every other square is neutral or painted with the colour of one of the players. The squares where the robots start are already painted.</li>
@@ -191,8 +191,8 @@ Text after a command is displayed above the robot.
 <div class="blk">
 <div class="title">Constraints</div>
 <div class="text">
-<const>11</const> &le; <var>width</var> &le; <const>11</const> (odd)<br>
-<const>7</const> &le; <var>height</var> &le; <const>7</const><br>
+<const>11</const> &le; <var>width</var> &le; <const>13</const> (odd)<br>
+<const>7</const> &le; <var>height</var> &le; <const>9</const><br>
 <var>robotsPerPlayer</var> = <const>1</const><br>
 <var>portalCount</var> = <const>0</const>, <const>2</const> or <const>4</const><br>
 <const>0</const> &le; <var>bombCount</var> &le; <const>8</const><br>

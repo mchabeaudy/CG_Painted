@@ -10,8 +10,8 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 
 LEAGUES = (1, 2, 3)
 ROBOTS = {1: 1, 2: 1, 3: 2}                       # robots per player
-WIDTHS = {1: (11, 13), 2: (11, 11), 3: (15, 19)}  # odd widths
-HEIGHTS = {1: (7, 9), 2: (7, 7), 3: (11, 13)}
+WIDTHS = {1: (11, 13), 2: (11, 13), 3: (15, 19)}  # odd widths
+HEIGHTS = {1: (7, 9), 2: (7, 9), 3: (11, 13)}
 MAX_BOMBS = {2: 8, 3: 16}
 H3 = '<h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">%s</h3>'
 

@@ -6,7 +6,7 @@ loop portalCount read portalX:int portalY:int linkedX:int linkedY:int
 gameloop
 read turn:int
 read myTeamScore:int opponentTeamScore:int
-loop height read row:word(11)
+loop height read row:word(13)
 read robotCount:int
 loop robotCount read robotId:int owner:int robotX:int robotY:int stun:int cooldown:int
 read bombCount:int
