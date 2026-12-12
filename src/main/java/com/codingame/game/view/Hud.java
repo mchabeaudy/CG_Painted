@@ -15,21 +15,27 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Side panels, one per team (avatar of its first player, both nicknames, robot, team score) and
- * the bar under the board (territory of each team, turn counter, map name). Every property is
- * only sent when its value changes.
+ * Side panels, one per team (team score and a card for each of its two players) and the bar
+ * under the board (territory of each team, turn counter, map name). Every property is only sent
+ * when its value changes.
  */
 final class Hud {
 
     static final int HEIGHT = 58;
     private static final String[] ROBOT_SPRITES = {"robot-01", "robot-08"};
+    private static final String[] COLOR_NAMES = {"DEEP BLUE", "ORANGE", "SKY BLUE", "AMBER"};
     private static final int TEAMS = Rules.TEAM_COUNT;
+    private static final int PLAYERS = Rules.PLAYER_COUNT;
+    private static final int AVATAR_SIZE = 104;
+    private static final int SCORE_FONT_SIZE = 54;
 
     private final GraphicEntityModule graphics;
     private final Layout layout;
     private final int paintable;
 
     private final List<List<Entity<?>>> playerEntities = new ArrayList<>();
+    private final Text[] bugs = new Text[PLAYERS];
+    private final boolean[] crashed = new boolean[PLAYERS];
     private final BitmapText[] scores = new BitmapText[TEAMS];
     private final int[] shownScores = {-1, -1};
     private final Rectangle[] bars = new Rectangle[TEAMS];
@@ -48,79 +54,122 @@ final class Hud {
 
     // ------------------------------------------------------------ side panels
 
+    /**
+     * One panel per team: the team score on top, then a card per player (avatar, robot with the
+     * player's colour, nickname, name of the colour).
+     */
     void initPlayers(List<Player> players) {
-        for (Player player : players) {
-            int i = player.getIndex();
-            int team = Rules.team(i);
-            Layout.PlayerSlot slot = layout.players.get(team);
-            boolean left = team == 0;
-            List<Entity<?>> entities = new ArrayList<>();
-            int nameSize = Math.min(38, slot.name.height * 3 / 5);
-            if (i >= TEAMS) {
-                // the second player of the team: its nickname under the first one
-                entities.add(graphics.createText(player.getNicknameToken())
-                        .setFontFamily(Palette.FONT)
-                        .setFontWeight(FontWeight.BOLD)
-                        .setFontSize(nameSize * 4 / 5)
-                        .setFillColor(Palette.PLAYER_LIGHT[i])
-                        .setStrokeColor(Palette.OUTLINE)
-                        .setStrokeThickness(5)
-                        .setAnchor(0.5)
-                        .setX(slot.name.centerX()).setY(slot.name.centerY() + slot.name.height)
-                        .setMaxWidth(slot.name.width - 20));
-                playerEntities.add(entities);
-                continue;
-            }
-
-            entities.add(graphics.createRectangle()
-                    .setX(slot.avatar.x).setY(slot.avatar.y)
-                    .setWidth(slot.avatar.width).setHeight(slot.avatar.height)
-                    .setFillColor(Palette.PLAYER_DARK[i]).setLineColor(Palette.PLAYER[i]).setLineWidth(5));
-            entities.add(graphics.createSprite()
-                    .setImage(player.getAvatarToken())
-                    .setX(slot.avatar.x + 3).setY(slot.avatar.y + 3)
-                    .setBaseWidth(slot.avatar.width - 6).setBaseHeight(slot.avatar.height - 6));
-
-            entities.add(graphics.createText(player.getNicknameToken())
-                    .setFontFamily(Palette.FONT)
-                    .setFontWeight(FontWeight.BOLD)
-                    .setFontSize(nameSize)
-                    .setFillColor(Palette.PLAYER_LIGHT[i])
-                    .setStrokeColor(Palette.OUTLINE)
-                    .setStrokeThickness(5)
-                    .setAnchor(0.5)
-                    .setX(slot.name.centerX()).setY(slot.name.centerY())
-                    .setMaxWidth(slot.name.width - 20));
-
-            // the robot of the team, facing the board, between the avatar and the board
-            int gapStart = left ? slot.avatar.x + slot.avatar.width + 8 : slot.name.x;
-            int gapEnd = left ? slot.name.x + slot.name.width : slot.avatar.x - 8;
-            int icon = Math.min(gapEnd - gapStart - 4, slot.avatar.height / 2);
-            entities.add(graphics.createSprite()
-                    .setImage(ROBOT_SPRITES[team] + (left ? "-r.png" : "-l.png"))
-                    .setBaseWidth(icon).setBaseHeight(icon)
-                    .setAnchor(0.5)
-                    .setX((gapStart + gapEnd) / 2).setY(slot.avatar.centerY()));
-            playerEntities.add(entities);
+        for (int i = 0; i < PLAYERS; i++) {
+            playerEntities.add(new ArrayList<>());
         }
-        scores[0] = scoreText(layout.player0Score, Palette.BLUE);
-        scores[1] = scoreText(layout.player1Score, Palette.ORANGE);
+        for (int team = 0; team < TEAMS; team++) {
+            Layout.Rect panel = layout.panel(team);
+            graphics.createRoundedRectangle()
+                    .setX(panel.x).setY(panel.y).setWidth(panel.width).setHeight(panel.height).setRadius(16)
+                    .setFillColor(0x090C12).setAlpha(0.97)
+                    .setLineColor(Palette.TEAM[team]).setLineWidth(4);
+            Layout.Rect band = layout.scoreBand(team);
+            scores[team] = graphics.createBitmapText()
+                    .setText("0")
+                    .setFont("americanCaptain")
+                    .setFontSize(SCORE_FONT_SIZE)
+                    .setTint(Palette.TEAM[team])
+                    .setTextAlign(TextAlign.CENTER)
+                    .setAnchor(0.5)
+                    .setX(band.centerX()).setY(band.centerY())
+                    .setMaxWidth(band.width - 20);
+        }
+        for (Player player : players) {
+            initCard(player);
+        }
     }
 
-    private BitmapText scoreText(Layout.Rect rect, int color) {
-        return graphics.createBitmapText()
-                .setText("0")
-                .setFont("americanCaptain")
-                .setFontSize(layout.scoreFontSize)
-                .setTint(color)
-                .setTextAlign(TextAlign.CENTER)
+    private void initCard(Player player) {
+        int i = player.getIndex();
+        int team = Rules.team(i);
+        boolean left = team == 0;
+        Layout.Rect card = layout.card(team, i / TEAMS);
+        List<Entity<?>> entities = playerEntities.get(i);
+
+        entities.add(graphics.createRoundedRectangle()
+                .setX(card.x).setY(card.y).setWidth(card.width).setHeight(card.height).setRadius(12)
+                .setFillColor(Palette.PLAYER_DARK[i]).setAlpha(0.9)
+                .setLineColor(Palette.PLAYER[i]).setLineWidth(3));
+
+        int avatar = AVATAR_SIZE;
+        int avatarX = left ? card.x + 14 : card.x + card.width - 14 - avatar;
+        int avatarY = card.y + 14;
+        entities.add(graphics.createRectangle()
+                .setX(avatarX - 3).setY(avatarY - 3).setWidth(avatar + 6).setHeight(avatar + 6)
+                .setFillColor(Palette.PLAYER[i]).setLineWidth(0));
+        entities.add(graphics.createSprite()
+                .setImage(player.getAvatarToken())
+                .setX(avatarX).setY(avatarY)
+                .setBaseWidth(avatar).setBaseHeight(avatar));
+
+        // the robot of the player, facing the board, on a disc of its colour
+        int free = card.width - 28 - avatar;
+        int disc = Math.min(free - 6, 76);
+        int robotX = left ? avatarX + avatar + 14 + free / 2 : avatarX - 14 - free / 2;
+        int robotY = avatarY + avatar / 2;
+        entities.add(graphics.createCircle()
+                .setRadius(disc / 2)
+                .setFillColor(Palette.PLAYER[i]).setAlpha(0.35)
+                .setLineColor(Palette.PLAYER[i]).setLineWidth(4)
+                .setX(robotX).setY(robotY));
+        entities.add(graphics.createSprite()
+                .setImage(ROBOT_SPRITES[team] + (left ? "-r.png" : "-l.png"))
+                .setBaseWidth(disc - 6).setBaseHeight(disc - 6)
                 .setAnchor(0.5)
-                .setX(rect.centerX()).setY(rect.centerY())
-                .setMaxWidth(rect.width);
+                .setX(robotX).setY(robotY));
+
+        int textX = card.centerX();
+        entities.add(graphics.createText(player.getNicknameToken())
+                .setFontFamily(Palette.FONT)
+                .setFontWeight(FontWeight.BOLD)
+                .setFontSize(27)
+                .setFillColor(0xFFFFFF)
+                .setStrokeColor(Palette.OUTLINE)
+                .setStrokeThickness(5)
+                .setAnchor(0.5)
+                .setX(textX).setY(card.y + 14 + avatar + 28)
+                .setMaxWidth(card.width - 20));
+        entities.add(graphics.createText(COLOR_NAMES[i])
+                .setFontFamily(Palette.FONT)
+                .setFontWeight(FontWeight.BOLD)
+                .setFontSize(19)
+                .setFillColor(Palette.PLAYER[i] == Palette.BLUE ? Palette.PLAYER_LIGHT[i] : Palette.PLAYER[i])
+                .setStrokeColor(Palette.OUTLINE)
+                .setStrokeThickness(4)
+                .setAnchor(0.5)
+                .setX(textX).setY(card.y + 14 + avatar + 58));
+
+        bugs[i] = graphics.createText("BUG")
+                .setFontFamily(Palette.FONT)
+                .setFontWeight(FontWeight.BOLD)
+                .setFontSize(64)
+                .setFillColor(Palette.BUG_RED)
+                .setStrokeColor(0xFFFFFF)
+                .setStrokeThickness(6)
+                .setAnchor(0.5)
+                .setRotation(-0.25)
+                .setX(avatarX + avatar / 2).setY(avatarY + avatar / 2)
+                .setAlpha(0);
     }
 
+    /** The card of a crashed player is greyed out and stamped BUG. */
     void greyOut(int player) {
-        playerEntities.get(player).forEach(entity -> entity.setAlpha(0.3));
+        if (crashed[player]) {
+            return;
+        }
+        crashed[player] = true;
+        playerEntities.get(player).forEach(entity -> entity.setAlpha(entity.getAlpha() * 0.4));
+        Text bug = bugs[player];
+        graphics.commitEntityState(0.1, bug);
+        bug.setAlpha(1, Curve.IMMEDIATE).setScale(2.4, Curve.IMMEDIATE);
+        graphics.commitEntityState(0.1 + Timeline.INSTANT, bug);
+        bug.setScale(1, Curve.ELASTIC);
+        graphics.commitEntityState(0.4, bug);
     }
 
     // ------------------------------------------------------------- bottom bar

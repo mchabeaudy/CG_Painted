@@ -198,26 +198,49 @@ def glow():
     img = Image.merge('RGBA', (Image.new('L', size, 255),) * 3 + (m,))
     save(img, 'glow.png', (64, 64))
 
-def projectile():
-    W, H = 128 * SS, 64 * SS
-    size = (W, H)
+def pixel():
+    """small square with a bevel: the debris of a crashed robot"""
+    S = 32 * SS
+    size = (S, S)
+    lum = Image.new('L', size, 255)
+    ImageDraw.Draw(lum).rectangle([S // 2, S // 2, S - 1, S - 1], fill=215)
+    m = Image.new('L', size, 0)
+    ImageDraw.Draw(m).rectangle([2 * SS, 2 * SS, S - 2 * SS, S - 2 * SS], fill=255)
+    img = Image.merge('RGBA', (lum, lum, lum, m))
+    save(img, 'pixel.png', (32, 32))
+
+def burst():
+    """eight pointed flash, for explosions and bomb clashes"""
+    S = 128 * SS
+    size = (S, S)
     m = Image.new('L', size, 0)
     d = ImageDraw.Draw(m)
-    # tail: tapered streak to the left, head: round blob on the right
-    d.polygon([(6 * SS, H / 2), (84 * SS, H / 2 - 17 * SS), (84 * SS, H / 2 + 17 * SS)], fill=150)
-    m = m.filter(ImageFilter.GaussianBlur(4 * SS))
+    c = S / 2
+    pts = []
+    for i in range(32):
+        a = i * math.pi / 16
+        r = (60 if i % 4 == 0 else 22 if i % 2 == 0 else 34) * SS
+        pts.append((c + r * math.cos(a), c + r * math.sin(a)))
+    d.polygon(pts, fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(1.5 * SS))
+    core = Image.new('L', size, 0)
+    ImageDraw.Draw(core).ellipse([c - 26 * SS, c - 26 * SS, c + 26 * SS, c + 26 * SS], fill=255)
+    core = core.filter(ImageFilter.GaussianBlur(10 * SS))
+    m = ImageChops.lighter(m, core)
+    img = Image.merge('RGBA', (Image.new('L', size, 255),) * 3 + (m,))
+    save(img, 'burst.png', (128, 128))
+
+def plus():
+    """chunky plus sign: wake up"""
+    S = 64 * SS
+    size = (S, S)
+    m = Image.new('L', size, 0)
     d = ImageDraw.Draw(m)
-    d.ellipse([70 * SS, H / 2 - 22 * SS, 114 * SS, H / 2 + 22 * SS], fill=255)
-    for (x, y, r) in [(40, 16, 4), (52, 50, 3), (24, 40, 3)]:
-        d.ellipse([(x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS], fill=220)
-    m = m.filter(ImageFilter.GaussianBlur(1 * SS))
-    lum = Image.new('L', size, 230)
-    hl = Image.new('L', size, 0)
-    ImageDraw.Draw(hl).ellipse([84 * SS, H / 2 - 16 * SS, 100 * SS, H / 2 - 4 * SS], fill=255)
-    hl = hl.filter(ImageFilter.GaussianBlur(2 * SS))
-    lum = ImageChops.add(lum, hl)
-    img = Image.merge('RGBA', (lum, lum, lum, m))
-    save(img, 'projectile.png', (96, 48))
+    d.rounded_rectangle([24 * SS, 6 * SS, 40 * SS, 58 * SS], 6 * SS, fill=255)
+    d.rounded_rectangle([6 * SS, 24 * SS, 58 * SS, 40 * SS], 6 * SS, fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(0.8 * SS))
+    img = Image.merge('RGBA', (Image.new('L', size, 255),) * 3 + (m,))
+    save(img, 'plus.png', (64, 64))
 
 def star(d, cx, cy, r, fill, outline):
     pts = []
@@ -324,4 +347,4 @@ def bar_gloss():
     img = Image.merge('RGBA', (lum, lum, lum, m))
     img.save(OUT + '/gloss.png', optimize=True)
 
-paint_tile(); ground_tile(); wall_tile(); wall_shadow(); splash(); ring(); glow(); projectile(); stun(); swirl(); bomb(); bar_gloss()
+paint_tile(); ground_tile(); wall_tile(); wall_shadow(); splash(); ring(); glow(); pixel(); burst(); plus(); stun(); swirl(); bomb(); bar_gloss()
