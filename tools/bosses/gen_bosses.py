@@ -22,15 +22,15 @@ HEADERS = {
  * Chooses the square with the best value per turn, counting the turns needed to walk there:
  * painting is worth 1 (2 on enemy paint), and so is a rolling bomb launched from there along a
  * corridor, with the fuse set so that its cone (4 squares) lands on unpainted or enemy squares.
- * It does not hit teammates, does not repeat a bomb already rolling for its team, and does not
- * fight its ally for a square next to both of them.""",
+ * It does not hit teammates, does not repeat a bomb already rolling for its team, does not
+ * fight its ally for a square next to both of them, and steps out of the way of any bomb about to
+ * reach it (bombs start rolling the turn after their launch).""",
     3: """ * Boss of league 3 (2 vs 2, two robots per player).
  *
  * Same engine as the league 2 boss, plus teamwork: the squares of other robots' regions (the robot of
  * the team that reaches a square first owns it) are only worth 40% (nothing when it is close), so the robots spread out; two teammates
  * standing side by side both paint when the duo paint pays; a teammate bomb about to reach a
- * robot is relayed towards the best lane (BOMB without cooldown) instead of stunning it; robots
- * step out of the way of any bomb about to reach them.""",
+ * robot is relayed towards the best lane (BOMB without cooldown) instead of stunning it.""",
 }
 
 template = open(os.path.join(HERE, 'Boss.template.java'), encoding='utf-8').read()

@@ -56,7 +56,7 @@ public final class GameSetup {
         List<String> lines = new ArrayList<>();
         int team = Rules.team(player);
         lines.add(Integer.toString(turn));
-        lines.add(state.teamScore(team) + " " + state.teamScore(1 - team));
+        lines.add(state.teamScore(team) + " " + state.teamScore(Rules.opposingTeam(team)));
         for (int y = 0; y < state.getBoard().getHeight(); y++) {
             lines.add(state.getBoard().rowFor(player, y));
         }

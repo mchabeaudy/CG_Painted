@@ -14,9 +14,9 @@ public final class Explosion {
     public enum Cause {
         /** The next square was a wall or the edge: it exploded on its current square. */
         WALL,
-        /** It entered a square with a robot (or a robot walked onto it). */
+        /** It entered a square with a robot, or a robot of the other team walked onto it. */
         ROBOT,
-        /** It met another bomb (same square or crossing). */
+        /** It met another bomb: same square, crossing, or a bomb resting on a relayer's square. */
         BOMB,
         /** It rolled as many squares as its fuse. */
         FUSE
@@ -55,8 +55,8 @@ public final class Explosion {
     }
 
     /**
-     * When it exploded: 0 before rolling (a robot walked onto the bomb), 1 or 2 during the
-     * corresponding sub-step.
+     * When it exploded: 0 before rolling (a robot of the other team walked onto the bomb), 1 or 2
+     * during the corresponding sub-step.
      */
     public int getSubStep() {
         return subStep;

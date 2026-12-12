@@ -9,8 +9,9 @@ import java.util.Scanner;
  * Chooses the square with the best value per turn, counting the turns needed to walk there:
  * painting is worth 1 (2 on enemy paint), and so is a rolling bomb launched from there along a
  * corridor, with the fuse set so that its cone (4 squares) lands on unpainted or enemy squares.
- * It does not hit teammates, does not repeat a bomb already rolling for its team, and does not
- * fight its ally for a square next to both of them.
+ * It does not hit teammates, does not repeat a bomb already rolling for its team, does not
+ * fight its ally for a square next to both of them, and steps out of the way of any bomb about to
+ * reach it (bombs start rolling the turn after their launch).
  */
 class Player {
 
@@ -18,7 +19,7 @@ class Player {
     /** Rolling bombs (league 2+). */
     static final boolean BOMBS = LEVEL >= 2;
     /** Steps out of the way of a bomb that is about to reach the robot. */
-    static final boolean DODGE = LEVEL >= 3;
+    static final boolean DODGE = LEVEL >= 2;
     /** Spreads the robots of the whole team over the map and wakes stunned teammates up. */
     static final boolean TEAMWORK = LEVEL >= 3;
     /** Paints side by side with a teammate (duo paint) and relays teammate bombs. */

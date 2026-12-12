@@ -9,8 +9,7 @@ import java.util.Scanner;
  * Same engine as the league 2 boss, plus teamwork: the squares of other robots' regions (the robot of
  * the team that reaches a square first owns it) are only worth 40% (nothing when it is close), so the robots spread out; two teammates
  * standing side by side both paint when the duo paint pays; a teammate bomb about to reach a
- * robot is relayed towards the best lane (BOMB without cooldown) instead of stunning it; robots
- * step out of the way of any bomb about to reach them.
+ * robot is relayed towards the best lane (BOMB without cooldown) instead of stunning it.
  */
 class Player {
 
@@ -18,7 +17,7 @@ class Player {
     /** Rolling bombs (league 2+). */
     static final boolean BOMBS = LEVEL >= 2;
     /** Steps out of the way of a bomb that is about to reach the robot. */
-    static final boolean DODGE = LEVEL >= 3;
+    static final boolean DODGE = LEVEL >= 2;
     /** Spreads the robots of the whole team over the map and wakes stunned teammates up. */
     static final boolean TEAMWORK = LEVEL >= 3;
     /** Paints side by side with a teammate (duo paint) and relays teammate bombs. */

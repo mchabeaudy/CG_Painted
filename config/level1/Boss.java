@@ -16,7 +16,7 @@ class Player {
     /** Rolling bombs (league 2+). */
     static final boolean BOMBS = LEVEL >= 2;
     /** Steps out of the way of a bomb that is about to reach the robot. */
-    static final boolean DODGE = LEVEL >= 3;
+    static final boolean DODGE = LEVEL >= 2;
     /** Spreads the robots of the whole team over the map and wakes stunned teammates up. */
     static final boolean TEAMWORK = LEVEL >= 3;
     /** Paints side by side with a teammate (duo paint) and relays teammate bombs. */

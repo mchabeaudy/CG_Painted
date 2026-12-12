@@ -11,7 +11,7 @@ import com.codingame.game.model.event.WakeUp;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Teams: wake-up (step 7) and crashes. */
+/** Teams: wake-up (step 8) and crashes. */
 class TeamTest {
 
     @Test
@@ -48,6 +48,8 @@ class TeamTest {
                 "..D");
         command(state, 0, "BOMB RIGHT");
         state.playTurn(1);
+        command(state, 0, "WAIT");
+        state.playTurn(2);
         assertEquals(1, state.getRobot(3).getStun());
     }
 

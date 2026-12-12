@@ -294,22 +294,27 @@ def rules_section():
 def bombs_section():
     items = [
         t('<action>BOMB</action> <var>direction</var> creates a bomb on the robot\'s square that rolls in a straight '
-          'line, <b>%s squares per turn</b>, starting during the very turn it is launched. A robot that launches a '
+          'line, <b>%s squares per turn</b>. The new bomb stays on its square until the end of the turn (you see it '
+          'in your next input) and <b>starts rolling on the next turn</b>. A robot that launches a '
           'bomb has then a <b>cooldown of %s turns</b> (its <var>cooldown</var> reads %s the next turn, down to %s, '
           'and it can launch again when it reads %s). <action>BOMB</action> while on cooldown or stunned is valid and '
           'does nothing.' % (c(2), c(5), c(5), c(1), c(0)),
           '<action>BOMB</action> <var>direction</var> crée sur la case du robot une bombe qui roule en ligne droite, '
-          '<b>%s cases par tour</b>, dès le tour même du lancer. Un robot qui lance une bombe a ensuite une '
+          '<b>%s cases par tour</b>. La nouvelle bombe reste sur sa case jusqu\'à la fin du tour (vous la voyez dans '
+          'votre entrée suivante) et <b>commence à rouler au tour suivant</b>. Un robot qui lance une bombe a '
+          'ensuite une '
           '<b>recharge de %s tours</b> (son <var>cooldown</var> vaut %s au tour suivant, puis diminue jusqu\'à %s, '
           'et il peut relancer quand il vaut %s). <action>BOMB</action> pendant la recharge ou l\'étourdissement est '
           'valide et ne fait rien.' % (c(2), c(5), c(5), c(1), c(0))),
-        t('A bomb <b>explodes</b> when it is about to enter a wall (it explodes on the square where it is, even right '
-          'on its launcher if it was launched against a wall), when its <var>fuse</var> reaches %s (a bomb launched '
+        t('A bomb <b>explodes</b> when it is about to enter a wall (it explodes on the square where it is: a bomb '
+          'launched against a wall explodes on its launch square on the next turn, on its launcher if it is still '
+          'there), when its <var>fuse</var> reaches %s (a bomb launched '
           'with a fuse of <var>n</var> explodes on the <var>n</var>-th square it enters; the input shows the '
           'remaining fuse, %s if none), or when it enters a square holding a robot (see relay).'
           % (c(0), c(-1)),
           'Une bombe <b>explose</b> quand elle est sur le point d\'entrer dans un mur (elle explose sur la case où '
-          'elle se trouve, y compris sur son lanceur si elle a été lancée contre un mur), quand sa <var>mèche</var> '
+          'elle se trouve : une bombe lancée contre un mur explose sur sa case de lancer au tour suivant, sur son '
+          'lanceur s\'il y est encore), quand sa <var>mèche</var> '
           'arrive à %s (une bombe lancée avec une mèche de <var>n</var> explose sur la <var>n</var>-ième case où '
           'elle entre ; l\'entrée indique la mèche restante, %s s\'il n\'y en a pas), ou quand elle entre sur une '
           'case occupée par un robot (voir le relais).' % (c(0), c(-1))),
@@ -340,25 +345,27 @@ def bombs_section():
           '<b>Réveil</b> : à la fin d\'un tour, un robot étourdi orthogonalement adjacent à un robot de son équipe '
           'non étourdi récupère un tour plus vite. Un allié à côté de lui peut réduire l\'étourdissement à %s tour.'
           % c(1)),
-        t('<b>Collisions</b>: two bombs that cross each other, enter the same square, or enter the square of a bomb '
-          'that explodes in place, all explode. A robot that <i>walks</i> onto a square where a bomb waits makes it '
-          'explode there.',
-          '<b>Collisions</b> : deux bombes qui se croisent, entrent sur la même case, ou entrent sur la case d\'une '
-          'bombe qui explose sur place, explosent toutes. Un robot qui <i>marche</i> sur une case où une bombe '
-          'attend la fait exploser sur place.'),
+        t('<b>Collisions</b>: bombs that cross each other, enter the same square, or enter the square of a bomb '
+          'that stays there (it explodes in place, or it was stopped by a relay), all explode. A robot of the '
+          '<b>other team</b> that walks onto a bomb makes it explode there. A bomb resting on the square of a robot '
+          'of its owner\'s team (its launcher, its relayer) does not explode.',
+          '<b>Collisions</b> : des bombes qui se croisent, entrent sur la même case, ou entrent sur la case d\'une '
+          'bombe qui y reste (elle explose sur place, ou elle a été arrêtée par un relais), explosent toutes. Un '
+          'robot de l\'<b>autre équipe</b> qui marche sur une bombe la fait exploser sur place. Une bombe posée sur '
+          'la case d\'un robot de l\'équipe de son propriétaire (son lanceur, son relayeur) n\'explose pas.'),
         t('<b>Relay</b>: when a bomb of <b>your team</b> (yours or your ally\'s) enters the square of a robot of your '
           'team that outputs <action>BOMB</action> <var>direction</var> [<var>fuse</var>] and is not stunned, the '
-          'bomb does not explode: it now belongs to the relaying robot\'s player and keeps rolling from there in '
-          'the new direction, with the new fuse. The relaying robot is not stunned, does not launch a bomb of its '
-          'own, and its cooldown is untouched (it can relay while on cooldown). Relay your ally\'s bomb to turn '
-          'a corner!',
+          'bomb <b>stops</b> on that square: no explosion, no stun. It now belongs to the relaying robot\'s player '
+          'and starts rolling on the next turn in the new direction, with the new fuse (none if omitted). The '
+          'relaying robot does not launch a bomb of its own, and its cooldown is untouched (it can relay while on '
+          'cooldown). Relay your ally\'s bomb to turn a corner!',
           '<b>Relais</b> : quand une bombe de <b>votre équipe</b> (la vôtre ou celle de votre allié) entre sur la '
           'case d\'un robot de votre équipe qui envoie <action>BOMB</action> <var>direction</var> '
-          '[<var>mèche</var>] et n\'est pas étourdi, la bombe n\'explose pas : elle appartient désormais au joueur '
-          'du robot relayeur et continue de rouler depuis sa case dans la nouvelle direction, avec la nouvelle '
-          'mèche. Le robot relayeur n\'est pas étourdi, ne lance pas de bombe à lui et sa recharge n\'est pas '
-          'touchée (il peut relayer pendant la recharge). Relayez la bombe de votre allié pour tourner au coin '
-          'd\'un couloir !'),
+          '[<var>mèche</var>] et n\'est pas étourdi, la bombe <b>s\'arrête</b> sur cette case : pas d\'explosion, '
+          'pas d\'étourdissement. Elle appartient désormais au joueur du robot relayeur et commence à rouler au tour '
+          'suivant dans la nouvelle direction, avec la nouvelle mèche (aucune si omise). Le robot relayeur ne lance '
+          'pas de bombe à lui et sa recharge n\'est pas touchée (il peut relayer pendant la recharge). Relayez la '
+          'bombe de votre allié pour tourner au coin d\'un couloir !'),
         t('A bomb of the enemy team that enters a robot\'s square always explodes there.',
           'Une bombe de l\'équipe adverse qui entre sur la case d\'un robot explose toujours à cet endroit.'),
     ]
@@ -377,10 +384,12 @@ def turn_order():
           'Les cases peintes avec <action>PAINT</action>, peinture en duo comprise, sont collectées.'),
     ]
     if L >= 2:
-        steps.append(t('The bombs are launched, roll %s squares one by one, relay, collide and explode; the cones '
-                       'of the explosions are collected.' % c(2),
-                       'Les bombes sont lancées, roulent de %s cases une par une, sont relayées, entrent en '
-                       'collision et explosent ; les cônes des explosions sont collectés.' % c(2)))
+        steps.append(t('The bombs on the map roll %s squares one by one, are relayed, collide and explode; then the '
+                       '<action>BOMB</action> commands not used for a relay launch new bombs. The cones of the '
+                       'explosions are collected.' % c(2),
+                       'Les bombes sur la carte roulent de %s cases une par une, sont relayées, entrent en collision '
+                       'et explosent ; puis les commandes <action>BOMB</action> qui n\'ont pas servi à un relais '
+                       'lancent de nouvelles bombes. Les cônes des explosions sont collectés.' % c(2)))
     steps.append(t('All the collected paint is applied at once.', 'Toute la peinture collectée est appliquée '
                                                                   'd\'un coup.'))
     if L >= 2:
@@ -469,27 +478,28 @@ def expert():
     ]
     if L >= 2:
         items += [
-            t('<b>Bombs in detail</b>: a bomb launched during a turn rolls its %s squares (two sub-steps) during '
-              'that very turn. In each sub-step: bombs about to enter a wall explode where they are; bombs that '
-              'cross or meet explode; the others roll one square; a bomb that entered a robot\'s square explodes '
-              'there unless that robot relays it; a bomb whose fuse is spent explodes on its new square. A '
-              'relayed bomb leaves the relayer\'s square in the next sub-step (or the next turn). A bomb that '
-              'rests on a relayer\'s square at the end of a turn does not explode on it.' % c(2),
-              '<b>Les bombes en détail</b> : une bombe lancée pendant un tour parcourt ses %s cases (deux '
-              'sous-étapes) pendant ce même tour. À chaque sous-étape : les bombes sur le point d\'entrer dans un '
-              'mur explosent là où elles sont ; les bombes qui se croisent ou se rencontrent explosent ; les autres '
-              'roulent d\'une case ; une bombe entrée sur la case d\'un robot y explose sauf si ce robot la relaie ; '
-              'une bombe dont la mèche est épuisée explose sur sa nouvelle case. Une bombe relayée quitte la case '
-              'du relayeur à la sous-étape suivante (ou au tour suivant). Une bombe qui reste sur la case d\'un '
-              'relayeur à la fin d\'un tour n\'explose pas dessus.' % c(2)),
-            t('A robot that wants to relay a bomb but would also launch its own if the relay failed always '
-              'relays. The fuse is the third word of <action>BOMB</action> when it starts like a number; it must '
-              'then be an integer &ge; %s (<action>BOMB UP 0</action> is invalid). Otherwise that word starts '
-              'the message.' % c(1),
-              'Un robot qui veut relayer une bombe relaie toujours, même s\'il aurait lancé la sienne sinon. La '
-              'mèche est le troisième mot de <action>BOMB</action> s\'il commence comme un nombre ; c\'est alors '
-              'un entier &ge; %s (<action>BOMB UP 0</action> est invalide). Sinon ce mot commence le message.'
-              % c(1)),
+            t('<b>Bombs in detail</b>: first, a bomb on the square of a robot of the other team (it walked onto it) '
+              'explodes. Then the bombs on the map roll their %s squares in two sub-steps. In each sub-step: bombs '
+              'about to enter a wall explode where they are; bombs that cross, enter the same square, or enter the '
+              'square of a bomb that stays there explode; the others roll one square; a bomb that entered a robot\'s '
+              'square is relayed by it or explodes there; a bomb whose fuse is spent explodes on its new square. '
+              'Last, the <action>BOMB</action> commands that did not relay a bomb launch new bombs (if the cooldown '
+              'is %s). Launched and relayed bombs start rolling on the next turn.' % (c(2), c(0)),
+              '<b>Les bombes en détail</b> : d\'abord, une bombe sur la case d\'un robot de l\'autre équipe (il a '
+              'marché dessus) explose. Puis les bombes sur la carte parcourent leurs %s cases en deux sous-étapes. À '
+              'chaque sous-étape : les bombes sur le point d\'entrer dans un mur explosent là où elles sont ; les '
+              'bombes qui se croisent, entrent sur la même case, ou entrent sur la case d\'une bombe qui y reste '
+              'explosent ; les autres roulent d\'une case ; une bombe entrée sur la case d\'un robot est relayée par '
+              'lui ou y explose ; une bombe dont la mèche est épuisée explose sur sa nouvelle case. Enfin, les '
+              'commandes <action>BOMB</action> qui n\'ont pas relayé de bombe lancent de nouvelles bombes (si la '
+              'recharge vaut %s). Les bombes lancées et relayées commencent à rouler au tour suivant.'
+              % (c(2), c(0))),
+            t('A <action>BOMB</action> command is never both a relay and a launch. The fuse is the third word of '
+              '<action>BOMB</action> when it starts like a number; it must then be an integer &ge; %s '
+              '(<action>BOMB UP 0</action> is invalid). Otherwise that word starts the message.' % c(1),
+              'Une commande <action>BOMB</action> n\'est jamais à la fois un relais et un lancer. La mèche est le '
+              'troisième mot de <action>BOMB</action> s\'il commence comme un nombre ; c\'est alors un entier '
+              '&ge; %s (<action>BOMB UP 0</action> est invalide). Sinon ce mot commence le message.' % c(1)),
             t('Squares claimed by two players of the same team during the same turn go to the lowest player '
               'number; squares claimed by both teams keep their previous colour.',
               'Les cases revendiquées par deux joueurs d\'une même équipe pendant le même tour vont au plus petit '
@@ -707,12 +717,14 @@ def tips():
               'Une bombe peint %s cases d\'un coup et porte loin : trouvez un long couloir droit et utilisez la '
               'mèche pour choisir où atterrit le cône. Visez la peinture adverse : elle compte double dans la '
               'différence de score.' % c(4)),
-            t('Do not launch a bomb against a wall right next to you (it explodes on you and stuns you), and keep '
-              'away from the line of a rolling bomb, even an allied one: a bomb that reaches a robot explodes on '
-              'it unless it relays.',
-              'Ne lancez pas de bombe contre un mur juste à côté de vous (elle explose sur vous et vous étourdit) '
-              'et restez hors de la ligne d\'une bombe qui roule, même alliée : une bombe qui atteint un robot '
-              'explose dessus, sauf s\'il la relaie.'),
+            t('Do not launch a bomb against a wall right next to you (it explodes on your square on the next turn and '
+              'stuns you if you stay), do not walk in front of your own new bomb (it starts rolling on the next turn), '
+              'and keep away from the line of a rolling bomb, even an allied one: a bomb that reaches a robot '
+              'explodes on it unless it relays.',
+              'Ne lancez pas de bombe contre un mur juste à côté de vous (elle explose sur votre case au tour '
+              'suivant et vous étourdit si vous y restez), ne marchez pas devant votre nouvelle bombe (elle commence '
+              'à rouler au tour suivant) et restez hors de la ligne d\'une bombe qui roule, même alliée : une bombe '
+              'qui atteint un robot explose dessus, sauf s\'il la relaie.'),
             t('The cooldown is %s turns: paint while waiting for it to end. A stunned enemy is an easy target, and '
               'cannot dodge.' % c(5),
               'La recharge dure %s tours : peignez en l\'attendant. Un adversaire étourdi est une cible facile, et '
