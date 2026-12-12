@@ -14,13 +14,15 @@ public final class BombLaunch {
     private final int player;
     private final Point from;
     private final Direction direction;
+    private final int fuse;
 
-    public BombLaunch(int bombId, int robotId, int player, Point from, Direction direction) {
+    public BombLaunch(int bombId, int robotId, int player, Point from, Direction direction, int fuse) {
         this.bombId = bombId;
         this.robotId = robotId;
         this.player = player;
         this.from = from;
         this.direction = direction;
+        this.fuse = fuse;
     }
 
     public int getBombId() {
@@ -41,5 +43,10 @@ public final class BombLaunch {
 
     public Direction getDirection() {
         return direction;
+    }
+
+    /** Squares the bomb will roll before exploding by itself, {@code Bomb.NO_FUSE} for none. */
+    public int getFuse() {
+        return fuse;
     }
 }
