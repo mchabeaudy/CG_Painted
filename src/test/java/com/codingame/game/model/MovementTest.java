@@ -141,7 +141,7 @@ class MovementTest {
 
     @ParameterizedTest
     @CsvSource({"0 0, LEFT", "0 2, LEFT", "2 0, RIGHT", "2 2, RIGHT"})
-    void moveToCoordinatesBreaksTiesLeftRightUpDown(String target, Direction expected) {
+    void moveToCoordinatesBreaksTiesLeftRightUpDownForTeam0(String target, Direction expected) {
         GameState state = state(
                 "...",
                 ".a.",
@@ -149,6 +149,27 @@ class MovementTest {
                 "..A");
         command(state, 0, "MOVE " + target);
         assertEquals(expected, moveOf(state.playTurn(1), 0).getDirection());
+    }
+
+    /** Team 1 uses the mirror image of team 0's order, so neither side is favoured. */
+    @ParameterizedTest
+    @CsvSource({"false, 2 0, RIGHT, 0 2, UP", "true, 2 0, RIGHT, 0 2, DOWN"})
+    void team1BreaksTiesInTheMirroredOrder(boolean halfTurn, String around, Direction horizontal, String detour,
+            Direction vertical) {
+        GameState state = state(halfTurn,
+                "a....",
+                "..#..",
+                "..A..",
+                ".....");
+        command(state, 3, "MOVE " + around);
+        assertEquals(horizontal, moveOf(state.playTurn(1), 3).getDirection(), "around the wall above");
+        state = state(halfTurn,
+                "a....",
+                ".....",
+                ".#A..",
+                ".....");
+        command(state, 3, "MOVE " + detour);
+        assertEquals(vertical, moveOf(state.playTurn(1), 3).getDirection(), "around the wall on the left");
     }
 
     @Test

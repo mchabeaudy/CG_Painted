@@ -41,14 +41,23 @@ public class GameState {
     private final List<Crash> pendingCrashes = new ArrayList<>();
     private int nextBombId;
 
+    /** A game on a left/right mirrored map (see the other constructor). */
     public GameState(Board board, List<Robot> robots, List<Portal> portals) {
+        this(board, robots, portals, false);
+    }
+
+    /**
+     * @param halfTurn true when the map is symmetric by a half turn, false for a left/right mirror:
+     *     team 1 breaks the ties of {@code MOVE x y} in the mirrored order (see {@link PathFinder})
+     */
+    public GameState(Board board, List<Robot> robots, List<Portal> portals, boolean halfTurn) {
         this.board = board;
         this.robots = robots.stream()
                 .sorted(Comparator.comparingInt(Robot::getId))
                 .collect(Collectors.toCollection(ArrayList::new));
         this.portals = List.copyOf(portals);
         robots.forEach(r -> robotsById.put(r.getId(), r));
-        this.movementPhase = new MovementPhase(board, new PathFinder(board, portals));
+        this.movementPhase = new MovementPhase(board, new PathFinder(board, portals, halfTurn));
         this.portalPhase = new PortalPhase(portals);
         this.paintPhase = new PaintPhase(board);
     }
