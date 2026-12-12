@@ -29,7 +29,8 @@ This file is the brief for the refactor. Once done, `docs/DESIGN.md` must be rew
 ## Rolling bomb (`BOMB UP|DOWN|LEFT|RIGHT`)
 - Cooldown 5 turns (same timing semantics as the old SHOOT cooldown). It takes the whole turn (no move).
 - Creates a rolling-bomb entity with `id`, `owner` (player), position, direction. It starts on the launcher's cell and moves 2 cells per turn, cell by cell (two sub-steps), straight ahead.
-- Sent to players each turn: `bombCount`, then `bombId owner x y direction` (owner relative as robots; direction U/D/L/R).
+- Sent to players each turn: `bombCount`, then `bombId owner x y direction fuse` (owner relative as robots; direction U/D/L/R; fuse = cells left before forced explosion, -1 if none).
+- Fuse (optional): `BOMB dir n` with integer n ≥ 1 = number of cells the bomb rolls before exploding (counted cell by cell, so it can explode mid-turn after its 1st sub-step: odd n is meaningful). When it has rolled n cells it explodes on that cell (normal cone/stun rules). Without n it rolls until it hits something. Obstacles/robots/bombs met earlier still make it explode earlier. n < 1 or not an integer → invalid command. The remaining fuse is sent to players (−1 if none). On a relay, the relayer may give a new fuse (`BOMB dir n`), otherwise the relaunched bomb has no fuse.
 - It explodes when:
   - its next cell is a wall / map edge: it explodes on its current cell;
   - it enters a cell with a robot (enemy OR ally, except the relay case below): it explodes on that cell;
