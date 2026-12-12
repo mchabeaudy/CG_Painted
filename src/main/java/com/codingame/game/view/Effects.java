@@ -1,20 +1,35 @@
 package com.codingame.game.view;
 
 import com.codingame.game.model.Point;
+import com.codingame.gameengine.module.entities.BlendableEntity.BlendMode;
 import com.codingame.gameengine.module.entities.Curve;
+import com.codingame.gameengine.module.entities.Line;
 import com.codingame.gameengine.module.entities.Sprite;
+import com.codingame.gameengine.module.entities.Text;
+import com.codingame.gameengine.module.entities.Text.FontWeight;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 
 /**
- * Short lived effects drawn from pre-created pools: paint splashes, expanding rings and the board
- * shakes.
+ * Short lived effects drawn from pre-created pools: paint splashes, expanding rings, flashes,
+ * debris of crashed robots, links between allies and the board shakes.
  */
 final class Effects {
 
-    private static final int SPLASH_POOL = 24;
-    private static final int RING_POOL = 16;
+    private static final int SPLASH_POOL = 32;
+    private static final int RING_POOL = 24;
+    private static final int PIXEL_POOL = 48;
+    private static final int FLASH_POOL = 10;
+    private static final int PLUS_POOL = 8;
+    private static final int LINE_POOL = 10;
+    private static final int TEXT_POOL = 8;
+    /** Debris of a crashed robot: a DEBRIS_GRID x DEBRIS_GRID grid of pixels. */
+    static final int DEBRIS_GRID = 4;
+    private static final int PIXEL_ART_SIZE = 32;
+    private static final int BURST_ART_SIZE = 128;
+    private static final int PLUS_ART_SIZE = 64;
     private static final double SPLASH_ALPHA = 0.95;
     private static final double SPLASH_START_SCALE = 0.3;
     /** Rotation of a splash, in steps of this angle chosen from the square, so it looks random. */
@@ -25,10 +40,25 @@ final class Effects {
 
     private final BoardContext board;
 
-    private final List<Sprite> splashes = new ArrayList<>();
-    private final List<Sprite> rings = new ArrayList<>();
-    private int splashIndex;
-    private int ringIndex;
+    /** A pool of sprites handed out in order and recycled every turn. */
+    private static final class Pool<T> {
+
+        private final List<T> items = new ArrayList<>();
+        private int index;
+
+        /** The next free item, null when the pool is exhausted. */
+        T next() {
+            return index < items.size() ? items.get(index++) : null;
+        }
+    }
+
+    private final Pool<Sprite> splashes = new Pool<>();
+    private final Pool<Sprite> rings = new Pool<>();
+    private final Pool<Sprite> pixels = new Pool<>();
+    private final Pool<Sprite> flashes = new Pool<>();
+    private final Pool<Sprite> pluses = new Pool<>();
+    private final Pool<Line> lines = new Pool<>();
+    private final Pool<Text> texts = new Pool<>();
     private final List<Shake> shakes = new ArrayList<>();
 
     /** A shake of the board starting at {@code start}, of {@code amplitude} pixels. */
@@ -41,13 +71,43 @@ final class Effects {
 
     // ================================================================== pools
 
-    /** Creates the splash and ring pools. */
+    /** Creates all the pools. */
     void createPools() {
         for (int i = 0; i < SPLASH_POOL; i++) {
-            splashes.add(createPooledSprite("splash.png", ZOrder.SPLASH));
+            splashes.items.add(createPooledSprite("splash.png", ZOrder.SPLASH));
         }
         for (int i = 0; i < RING_POOL; i++) {
-            rings.add(createPooledSprite("ring.png", ZOrder.FX));
+            rings.items.add(createPooledSprite("ring.png", ZOrder.FX));
+        }
+        for (int i = 0; i < PIXEL_POOL; i++) {
+            pixels.items.add(createPooledSprite("pixel.png", ZOrder.FX));
+        }
+        for (int i = 0; i < FLASH_POOL; i++) {
+            Sprite flash = createPooledSprite("burst.png", ZOrder.FLASH);
+            flash.setBlendMode(BlendMode.ADD);
+            flashes.items.add(flash);
+        }
+        for (int i = 0; i < PLUS_POOL; i++) {
+            pluses.items.add(createPooledSprite("plus.png", ZOrder.FLASH));
+        }
+        for (int i = 0; i < LINE_POOL; i++) {
+            Line line = board.graphics().createLine().setAlpha(0).setLineWidth(1).setZIndex(ZOrder.FX);
+            board.add(line);
+            lines.items.add(line);
+        }
+        for (int i = 0; i < TEXT_POOL; i++) {
+            Text text = board.graphics().createText("")
+                    .setFontFamily(Palette.FONT)
+                    .setFontWeight(FontWeight.BOLD)
+                    .setFontSize(Math.max(18, board.tile() * 3 / 10))
+                    .setFillColor(0xFFFFFF)
+                    .setStrokeColor(Palette.OUTLINE)
+                    .setStrokeThickness(Math.max(4, board.tile() / 14))
+                    .setAnchor(0.5)
+                    .setAlpha(0)
+                    .setZIndex(ZOrder.TEXT);
+            board.add(text);
+            texts.items.add(text);
         }
     }
 
@@ -60,8 +120,9 @@ final class Effects {
 
     /** Recycles the pools. */
     void startTurn() {
-        splashIndex = 0;
-        ringIndex = 0;
+        for (Pool<?> pool : List.of(splashes, rings, pixels, flashes, pluses, lines, texts)) {
+            pool.index = 0;
+        }
         shakes.clear();
     }
 
@@ -74,10 +135,10 @@ final class Effects {
 
     /** A paint splat that grows and fades on the square. */
     private void splash(Point p, int owner, double time, double size, double duration) {
-        if (owner < 0 || splashIndex >= splashes.size()) {
+        Sprite splash = splashes.next();
+        if (owner < 0 || splash == null) {
             return;
         }
-        Sprite splash = splashes.get(splashIndex++);
         double end = Math.min(1, time + duration);
         double scale = size * board.tile() / Grid.ART_SIZE;
         Grid grid = board.grid();
@@ -96,10 +157,10 @@ final class Effects {
 
     /** A ring expanding (or shrinking) from {@code fromTiles} to {@code toTiles} squares wide. */
     void ring(Grid.Pixel at, int color, double time, double end, double fromTiles, double toTiles) {
-        if (ringIndex >= rings.size()) {
+        Sprite ring = rings.next();
+        if (ring == null) {
             return;
         }
-        Sprite ring = rings.get(ringIndex++);
         int tile = board.tile();
         board.commit(time, ring);
         ring.setX(at.x(), Curve.IMMEDIATE).setY(at.y(), Curve.IMMEDIATE)
@@ -113,13 +174,137 @@ final class Effects {
 
     // =============================================================== explosion
 
-    /** Shock rings, a big splash and a small shake for a bomb exploding at {@code time}. */
-    void explosion(Point center, int player, double time) {
+    /**
+     * Shock rings, a flash, a big splash and a small shake for a bomb exploding at {@code time}.
+     * Two bombs exploding against each other flash white and bigger.
+     */
+    void explosion(Point center, int player, double time, boolean clash) {
         Grid.Pixel at = board.grid().center(center);
         ring(at, Palette.PLAYER[player], time, time + 0.3, 0.4, 3.2);
         ring(at, 0xFFFFFF, time, time + 0.15, 0.2, 2.2);
+        flash(at, clash ? 0xFFFFFF : Palette.PLAYER_LIGHT[player], time, clash ? 3.0 : 2.0, 0.22, 0.8);
         splash(center, player, time, 2.0, 0.3);
-        shake(time, Math.max(2, board.tile() / 14));
+        shake(time, Math.max(2, board.tile() / (clash ? 10 : 14)));
+    }
+
+    /** A star shaped flash that pops and fades. */
+    void flash(Grid.Pixel at, int color, double time, double tiles, double duration) {
+        flash(at, color, time, tiles, duration, 0.85);
+    }
+
+    /** A star shaped flash of the given opacity. */
+    void flash(Grid.Pixel at, int color, double time, double tiles, double duration, double opacity) {
+        Sprite flash = flashes.next();
+        if (flash == null) {
+            return;
+        }
+        double scale = tiles * board.tile() / BURST_ART_SIZE;
+        board.commit(time, flash);
+        flash.setX(at.x(), Curve.IMMEDIATE).setY(at.y(), Curve.IMMEDIATE)
+                .setTint(color, Curve.IMMEDIATE)
+                .setScale(scale * 0.3, Curve.IMMEDIATE).setRotation(0, Curve.IMMEDIATE)
+                .setAlpha(opacity, Curve.IMMEDIATE);
+        board.commit(time + Timeline.INSTANT, flash);
+        flash.setScale(scale, Curve.EASE_OUT).setRotation(0.5, Curve.EASE_OUT).setAlpha(0, Curve.EASE_IN);
+        board.commit(Math.min(1, time + duration), flash);
+    }
+
+    // ================================================================ droplets
+
+    /** Debris of a robot of {@code size} pixels disintegrating in a grid of pixels. */
+    void debris(Grid.Pixel at, int size, int owner, int seed, double time) {
+        Random random = new Random(seed);
+        int tile = board.tile();
+        double cell = (double) size / DEBRIS_GRID;
+        int[] colors = {Palette.PLAYER[owner], Palette.PLAYER_LIGHT[owner], 0xFFFFFF, 0x6B7388, 0x2A2F3C};
+        for (int row = 0; row < DEBRIS_GRID; row++) {
+            for (int col = 0; col < DEBRIS_GRID; col++) {
+                double x0 = at.x() + (col - (DEBRIS_GRID - 1) / 2.0) * cell;
+                double y0 = at.y() + (row - (DEBRIS_GRID - 1) / 2.0) * cell;
+                double dx = (col - (DEBRIS_GRID - 1) / 2.0) * tile * 0.35 + (random.nextDouble() - 0.5) * tile * 0.3;
+                double dy = (row - (DEBRIS_GRID - 1) / 2.0) * tile * 0.3 - tile * (0.15 + random.nextDouble() * 0.4);
+                double scale = cell / PIXEL_ART_SIZE;
+                Sprite pixel = pixels.next();
+                if (pixel == null) {
+                    return;
+                }
+                double burst = time + 0.1;
+                double end = Math.min(1, time + 0.45);
+                board.commit(time, pixel);
+                pixel.setX((int) x0, Curve.IMMEDIATE).setY((int) y0, Curve.IMMEDIATE)
+                        .setTint(colors[random.nextInt(colors.length)], Curve.IMMEDIATE)
+                        .setScale(scale, Curve.IMMEDIATE).setRotation(0, Curve.IMMEDIATE)
+                        .setAlpha(1, Curve.IMMEDIATE);
+                board.commit(time + Timeline.INSTANT, pixel);
+                pixel.setX((int) (x0 + dx), Curve.EASE_OUT).setY((int) (y0 + dy), Curve.EASE_OUT)
+                        .setRotation((random.nextDouble() - 0.5) * 4, Curve.EASE_OUT);
+                board.commit(Math.min(1, burst), pixel);
+                pixel.setX((int) (x0 + dx * 1.4), Curve.LINEAR).setY((int) (y0 + dy + tile * 0.9), Curve.EASE_IN)
+                        .setScale(scale * 0.4, Curve.EASE_IN).setAlpha(0, Curve.EASE_IN)
+                        .setRotation((random.nextDouble() - 0.5) * 8, Curve.LINEAR);
+                board.commit(end, pixel);
+            }
+        }
+    }
+
+    // ==================================================================== links
+
+    /** A glowing link between two robots, visible from {@code time} to {@code end}. */
+    void link(Grid.Pixel a, Grid.Pixel b, int color, double time, double end) {
+        Line line = lines.next();
+        if (line == null) {
+            return;
+        }
+        int tile = board.tile();
+        board.commit(time, line);
+        line.setX(a.x(), Curve.IMMEDIATE).setY(a.y(), Curve.IMMEDIATE)
+                .setX2(b.x(), Curve.IMMEDIATE).setY2(b.y(), Curve.IMMEDIATE)
+                .setLineColor(color, Curve.IMMEDIATE)
+                .setLineWidth(Math.max(6, tile / 5), Curve.IMMEDIATE)
+                .setAlpha(0, Curve.IMMEDIATE);
+        board.commit(time + Timeline.INSTANT, line);
+        line.setAlpha(0.95, Curve.EASE_OUT).setLineWidth(Math.max(10, tile / 3), Curve.EASE_OUT);
+        board.commit(Math.min(1, time + (end - time) * 0.4), line);
+        line.setAlpha(0, Curve.EASE_IN).setLineWidth(Math.max(4, tile / 8), Curve.EASE_IN);
+        board.commit(Math.min(1, end), line);
+    }
+
+    /** A short word that pops above {@code at}, floats up and fades out. */
+    void popText(Grid.Pixel at, String content, int color, double time, double end) {
+        Text text = texts.next();
+        if (text == null) {
+            return;
+        }
+        int tile = board.tile();
+        board.commit(time, text);
+        text.setText(content)
+                .setX(at.x(), Curve.IMMEDIATE).setY(at.y() - tile * 3 / 4, Curve.IMMEDIATE)
+                .setFillColor(color, Curve.IMMEDIATE)
+                .setScale(0.3, Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE);
+        board.commit(time + Timeline.INSTANT, text);
+        text.setScale(1, Curve.ELASTIC).setY(at.y() - tile, Curve.EASE_OUT);
+        board.commit(Math.min(1, time + (end - time) * 0.35), text);
+        text.setY(at.y() - tile * 3 / 2, Curve.LINEAR).setAlpha(0, Curve.EASE_IN);
+        board.commit(Math.min(1, end), text);
+    }
+
+    /** A "+" rising from a robot and fading out (wake-up). */
+    void plus(Grid.Pixel from, Grid.Pixel to, int color, double time, double end) {
+        Sprite plus = pluses.next();
+        if (plus == null) {
+            return;
+        }
+        double scale = board.tile() * 0.4 / PLUS_ART_SIZE;
+        board.commit(time, plus);
+        plus.setX(from.x(), Curve.IMMEDIATE).setY(from.y(), Curve.IMMEDIATE)
+                .setTint(color, Curve.IMMEDIATE)
+                .setScale(scale * 0.4, Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE);
+        board.commit(time + Timeline.INSTANT, plus);
+        plus.setX(to.x(), Curve.EASE_IN_AND_OUT).setY(to.y() - board.tile() / 3, Curve.EASE_IN_AND_OUT)
+                .setScale(scale * 1.3, Curve.EASE_OUT);
+        board.commit(Math.min(1, time + (end - time) * 0.6), plus);
+        plus.setY(to.y() - board.tile() * 3 / 4, Curve.LINEAR).setAlpha(0, Curve.EASE_IN);
+        board.commit(Math.min(1, end), plus);
     }
 
     // ================================================================== shakes
