@@ -24,14 +24,14 @@ import javax.imageio.ImageIO;
  * </pre>
  *
  * Contact sheet: one row per style (plus a row of league 1 arenas), columns = league 2-3 and
- * league 4 sizes with both symmetries. Blue/orange discs = spawns of player 0/1 (with robot index),
+ * league 3 sizes with both symmetries. Blue/orange discs = spawns of team 0/1 (with robot index),
  * purple rings = portals (same letter = linked pair).
  */
 public final class MapPreview {
 
-    static final MapSpec L1 = new MapSpec(11, 13, 7, 9, 1, false, Arrays.asList(MapStyle.ARENA));
-    static final MapSpec L2 = new MapSpec(17, 23, 11, 15, 2, true, Arrays.asList(MapStyle.values()));
-    static final MapSpec L4 = new MapSpec(21, 27, 13, 17, 3, true, Arrays.asList(MapStyle.values()));
+    static final MapSpec L1 = com.codingame.game.League.of(1).getMapSpec();
+    static final MapSpec L2 = com.codingame.game.League.of(2).getMapSpec();
+    static final MapSpec L4 = com.codingame.game.League.of(3).getMapSpec();
 
     private static final int CELL = 14;
     private static final int PAD = 12;
@@ -122,7 +122,10 @@ public final class MapPreview {
         return MapGenerator.generate(random, spec, width, height, style, symmetry);
     }
 
-    /** '#' wall, '.' free, 'a'/'b'/'c' spawns of player 0, 'A'/'B'/'C' of player 1, digits = portals. */
+    /**
+     * '#' wall, '.' free, spawns 'a'/'b' of player 0, 'A'/'B' of player 1, 'c'/'d' of player 2,
+     * 'C'/'D' of player 3, digits = portals.
+     */
     static String ascii(GeneratedMap map) {
         char[][] c = new char[map.getHeight()][map.getWidth()];
         for (int y = 0; y < map.getHeight(); y++) {
@@ -130,10 +133,11 @@ public final class MapPreview {
                 c[y][x] = map.isWall(x, y) ? '#' : '.';
             }
         }
-        for (int p = 0; p < 2; p++) {
+        for (int p = 0; p < 4; p++) {
             List<Point> spawns = map.getSpawns().get(p);
             for (int i = 0; i < spawns.size(); i++) {
-                c[spawns.get(i).getY()][spawns.get(i).getX()] = (char) ((p == 0 ? 'a' : 'A') + i);
+                char base = (char) ((p % 2 == 0 ? 'a' : 'A') + (p / 2) * 2);
+                c[spawns.get(i).getY()][spawns.get(i).getX()] = (char) (base + i);
             }
         }
         for (int i = 0; i < map.getPortalPairs().size(); i++) {
@@ -194,9 +198,10 @@ public final class MapPreview {
         // symmetry centre column
         g.setColor(new Color(255, 0, 0, 50));
         g.fillRect(ox + (map.getWidth() / 2) * CELL, top, CELL, map.getHeight() * CELL);
-        Color[] colors = {new Color(40, 110, 230), new Color(240, 140, 30)};
+        Color[] colors = {new Color(40, 110, 230), new Color(240, 140, 30), new Color(60, 190, 230),
+                new Color(250, 170, 50)};
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
-        for (int p = 0; p < 2; p++) {
+        for (int p = 0; p < 4; p++) {
             List<Point> spawns = map.getSpawns().get(p);
             for (int i = 0; i < spawns.size(); i++) {
                 Point s = spawns.get(i);

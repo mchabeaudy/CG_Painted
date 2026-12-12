@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.codingame.game.League;
 import com.codingame.game.model.Point;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -31,12 +32,19 @@ class MapGeneratorTest {
 
     private static final int SEEDS = 1000;
 
-    static final MapSpec L1 = new MapSpec(11, 13, 7, 9, 1, false, List.of(MapStyle.ARENA));
-    static final MapSpec L2 = new MapSpec(17, 23, 11, 15, 2, true, Arrays.asList(MapStyle.values()));
-    static final MapSpec L4 = new MapSpec(21, 27, 13, 17, 3, true, Arrays.asList(MapStyle.values()));
+    static final MapSpec L1 = League.of(1).getMapSpec();
+    static final MapSpec L2 = League.of(2).getMapSpec();
+    static final MapSpec L3 = League.of(3).getMapSpec();
 
     static Stream<Arguments> specs() {
-        return Stream.of(Arguments.of("L1", L1), Arguments.of("L2/L3", L2), Arguments.of("L4", L4));
+        return Stream.of(Arguments.of("L1", L1), Arguments.of("L2", L2), Arguments.of("L3", L3));
+    }
+
+    /** Spawns of a team: players 0 and 2 for team 0, 1 and 3 for team 1. */
+    private static List<Point> team(GeneratedMap map, int team) {
+        List<Point> spawns = new ArrayList<>(map.getSpawns().get(team));
+        spawns.addAll(map.getSpawns().get(team + 2));
+        return spawns;
     }
 
     /** Consecutive seeds give correlated first draws with java.util.Random: scramble them. */
@@ -129,24 +137,28 @@ class MapGeneratorTest {
     @MethodSource("specs")
     void spawnsAreValidAndMirrored(String name, MapSpec spec) {
         for (GeneratedMap map : maps(spec)) {
-            List<Point> mine = map.getSpawns().get(0);
-            List<Point> theirs = map.getSpawns().get(1);
-            assertEquals(2, map.getSpawns().size());
-            assertEquals(spec.robotsPerPlayer, mine.size());
-            assertEquals(spec.robotsPerPlayer, theirs.size());
-            assertEquals(spec.robotsPerPlayer, new HashSet<>(mine).size(), "distinct spawns");
-            for (int i = 0; i < mine.size(); i++) {
-                Point p = mine.get(i);
-                assertFalse(map.isWall(p.getX(), p.getY()));
-                assertTrue(p.getX() < map.getWidth() / 3, "left third: " + p);
-                assertTrue(freeNeighbours(map, p.getX(), p.getY()) >= 2, "room around " + p);
-                assertEquals(map.mirror(p), theirs.get(i), "player 1 spawn = mirror image, same order");
+            assertEquals(4, map.getSpawns().size());
+            for (int player = 0; player < 4; player++) {
+                assertEquals(spec.robotsPerPlayer, map.getSpawns().get(player).size());
             }
-            if (mine.size() >= 2) {
-                int minY = mine.stream().mapToInt(Point::getY).min().getAsInt();
-                int maxY = mine.stream().mapToInt(Point::getY).max().getAsInt();
-                assertTrue(maxY - minY >= map.getHeight() / 3, "spread vertically\n" + ascii(map));
+            Set<Point> all = new HashSet<>();
+            map.getSpawns().forEach(all::addAll);
+            assertEquals(4 * spec.robotsPerPlayer, all.size(), "distinct spawns");
+            for (int player : new int[] {0, 2}) {
+                List<Point> mine = map.getSpawns().get(player);
+                List<Point> theirs = map.getSpawns().get(player + 1);
+                for (int i = 0; i < mine.size(); i++) {
+                    Point p = mine.get(i);
+                    assertFalse(map.isWall(p.getX(), p.getY()));
+                    assertTrue(p.getX() < map.getWidth() / 3, "left third: " + p);
+                    assertTrue(freeNeighbours(map, p.getX(), p.getY()) >= 2, "room around " + p);
+                    assertEquals(map.mirror(p), theirs.get(i), "spawn of player " + (player + 1) + " = mirror image");
+                }
             }
+            List<Point> mine = team(map, 0);
+            int minY = mine.stream().mapToInt(Point::getY).min().getAsInt();
+            int maxY = mine.stream().mapToInt(Point::getY).max().getAsInt();
+            assertTrue(maxY - minY >= map.getHeight() / 3, "spread vertically\n" + ascii(map));
         }
     }
 
@@ -154,8 +166,8 @@ class MapGeneratorTest {
     @MethodSource("specs")
     void opponentsStartFarApart(String name, MapSpec spec) {
         for (GeneratedMap map : maps(spec)) {
-            int[][] dist = bfs(map, map.getSpawns().get(1));
-            for (Point p : map.getSpawns().get(0)) {
+            int[][] dist = bfs(map, team(map, 1));
+            for (Point p : team(map, 0)) {
                 assertTrue(dist[p.getY()][p.getX()] >= map.getWidth() / 2, "too close\n" + ascii(map));
             }
         }
@@ -173,8 +185,8 @@ class MapGeneratorTest {
             }
             assertTrue(pairs.size() <= 2);
             withPortals += pairs.isEmpty() ? 0 : 1;
-            Set<Point> spawns = new HashSet<>(map.getSpawns().get(0));
-            spawns.addAll(map.getSpawns().get(1));
+            Set<Point> spawns = new HashSet<>();
+            map.getSpawns().forEach(spawns::addAll);
             List<Point> all = new ArrayList<>();
             for (Point[] pair : pairs) {
                 assertEquals(2, pair.length);
@@ -197,13 +209,13 @@ class MapGeneratorTest {
         }
     }
 
-    /** Sanity check of the spawn mirroring: both players own as many squares by Voronoi split. */
+    /** Sanity check of the spawn mirroring: both teams own as many squares by Voronoi split. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("specs")
     void voronoiSplitIsFair(String name, MapSpec spec) {
         for (GeneratedMap map : maps(spec)) {
-            int[][] d0 = bfs(map, map.getSpawns().get(0));
-            int[][] d1 = bfs(map, map.getSpawns().get(1));
+            int[][] d0 = bfs(map, team(map, 0));
+            int[][] d1 = bfs(map, team(map, 1));
             int closer0 = 0;
             int closer1 = 0;
             for (int y = 0; y < map.getHeight(); y++) {
@@ -263,10 +275,11 @@ class MapGeneratorTest {
         for (MapStyle style : MapStyle.values()) {
             for (Symmetry symmetry : Symmetry.values()) {
                 for (int seed = 0; seed < 100; seed++) {
-                    GeneratedMap map = MapGenerator.generate(new Random(seed), L4, 27, 17, style, symmetry);
+                    GeneratedMap map = MapGenerator.generate(new Random(seed), L3, L3.maxWidth, L3.maxHeight,
+                            style, symmetry);
                     assertEquals(style, map.getStyle());
                     assertEquals(symmetry, map.getSymmetry());
-                    assertEquals(3, map.getSpawns().get(0).size());
+                    assertEquals(2, map.getSpawns().get(0).size());
                 }
             }
         }
@@ -275,12 +288,12 @@ class MapGeneratorTest {
     @Test
     void generationIsFast() {
         for (int seed = 0; seed < 200; seed++) {
-            generate(L4, seed); // warm up
+            generate(L3, seed); // warm up
         }
         long start = System.nanoTime();
         int count = 1000;
         for (int seed = 0; seed < count; seed++) {
-            generate(L4, 10_000 + seed);
+            generate(L3, 10_000 + seed);
         }
         double ms = (System.nanoTime() - start) / 1e6 / count;
         assertTrue(ms < 20, "average generation time " + ms + " ms");

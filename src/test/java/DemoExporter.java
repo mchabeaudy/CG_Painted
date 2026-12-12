@@ -11,16 +11,16 @@ import javax.tools.ToolProvider;
 
 /**
  * Regenerates src/main/resources/view/demo.js, the replay displayed on the game page, from a game
- * between league bosses.
+ * between league bosses (2 vs 2).
  *
  * <pre>
- * Usage: DemoExporter [league] [seed]     (default: league 4, seed 3)
+ * Usage: DemoExporter [league] [seed]     (default: league 3, seed 3)
  * </pre>
  */
 public class DemoExporter {
 
     public static void main(String[] args) throws Exception {
-        int league = args.length > 0 ? Integer.parseInt(args[0]) : 4;
+        int league = args.length > 0 ? Integer.parseInt(args[0]) : 3;
         long seed = args.length > 1 ? Long.parseLong(args[1]) : 3L;
 
         Path bossDir = Paths.get("target", "bosses", "level" + league);
@@ -31,7 +31,7 @@ public class DemoExporter {
             throw new IllegalStateException("Boss does not compile");
         }
         String java = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
-        String[] names = {"Picasso", "Monet"};
+        String[] names = {"Picasso", "Monet", "Matisse", "Turner"};
 
         MultiplayerGameRunner runner = new MultiplayerGameRunner();
         runner.setLeagueLevel(league);

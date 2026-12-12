@@ -98,8 +98,8 @@ class MapToolsTest {
     void spawnsAreFarFromTheEnemy() {
         MapGrid grid = new MapGrid(17, 11, Symmetry.ROTATE_180);
         for (int seed = 0; seed < 50; seed++) {
-            var spawns = SpawnPlacer.spawns(grid, 3, new Random(seed));
-            assertEquals(3, spawns.size());
+            var spawns = SpawnPlacer.spawns(grid, 4, new Random(seed));
+            assertEquals(4, spawns.size());
             int[][] dist = Connectivity.distances(grid, spawns.get(0).getY() * 17 + spawns.get(0).getX());
             Point enemy = grid.mirror(spawns.get(0));
             assertTrue(dist[enemy.getY()][enemy.getX()] >= 8);

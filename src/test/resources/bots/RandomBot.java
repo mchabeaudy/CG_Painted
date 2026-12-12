@@ -1,7 +1,7 @@
 import java.util.Random;
 import java.util.Scanner;
 
-/** Random moves. */
+/** Random moves, and PAINT one turn out of three. */
 class Player {
 
     public static void main(String[] args) {
@@ -28,11 +28,11 @@ class Player {
                 in.nextInt();
             }
             int bombs = in.nextInt();
-            for (int i = 0; i < bombs * 2; i++) {
-                in.nextInt();
+            for (int i = 0; i < bombs * 6; i++) {
+                in.next();
             }
             for (int i = 0; i < k; i++) {
-                System.out.println("MOVE " + dirs[random.nextInt(4)]);
+                System.out.println(random.nextInt(3) == 0 ? "PAINT" : "MOVE " + dirs[random.nextInt(4)]);
             }
         }
     }

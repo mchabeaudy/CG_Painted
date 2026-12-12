@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Chooses the starting squares of player 0 (player 1 gets the symmetric images) and the portal
+ * Chooses the starting squares of team 0 (team 1 gets the symmetric images) and the portal
  * pairs. Works on a connected grid.
  */
 public final class SpawnPlacer {
@@ -20,7 +20,7 @@ public final class SpawnPlacer {
     }
 
     /**
-     * Spawns of player 0: {@code count} free squares with at least 2 free neighbours (3 when
+     * Spawns of team 0: {@code count} free squares with at least 2 free neighbours (3 when
      * possible) in the left third of the board, one per horizontal band (top to bottom), at least
      * {@link #minEnemyDistance(int)} steps away from every enemy spawn.
      *

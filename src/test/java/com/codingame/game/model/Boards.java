@@ -4,91 +4,98 @@ import com.codingame.game.action.Action;
 import com.codingame.game.action.InvalidAction;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 /**
  * Builds game states from ascii maps for the tests.
  *
  * <pre>
- * '#' wall, '.' neutral, '0' / '1' painted by player 0 / 1, 'P' portal (linked two by two in
- * reading order), '*' bomb, 'a' 'b' 'c' robots 0, 1, 2 of player 0, 'A' 'B' 'C' robots 3, 4, 5 of
- * player 1 (robots stand on neutral squares).
+ * '#' wall, '.' neutral, '0' to '3' painted by player 0 to 3, 'P' portal (linked two by two in
+ * reading order), robots (standing on neutral squares):
+ *   'a' 'b' 'c'  robots 0, 1, 2  of player 0 (team 0)
+ *   'A' 'B' 'C'  robots 3, 4, 5  of player 1 (team 1)
+ *   'd' 'e' 'f'  robots 6, 7, 8  of player 2 (team 0, ally of player 0)
+ *   'D' 'E' 'F'  robots 9, 10, 11 of player 3 (team 1, ally of player 1)
  * </pre>
- *
- * The map symmetry is a left/right mirror and the bombs spawn from {@code new Random(SEED)}.
  */
 final class Boards {
 
-    static final long SEED = 42;
     static final int ROBOTS_PER_PLAYER = 3;
 
     private Boards() {
     }
 
     static GameState state(String... rows) {
-        return state(false, rows);
-    }
-
-    static GameState state(boolean bombSpawning, String... rows) {
         int height = rows.length;
         int width = rows[0].length();
         boolean[][] walls = new boolean[height][width];
         List<Robot> robots = new ArrayList<>();
         List<Point> portalSquares = new ArrayList<>();
-        List<Point> bombs = new ArrayList<>();
-        List<Point> painted0 = new ArrayList<>();
-        List<Point> painted1 = new ArrayList<>();
+        List<Point[]> painted = new ArrayList<>();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 char c = rows[y].charAt(x);
                 Point p = Point.of(x, y);
                 walls[y][x] = c == '#';
-                if (c == '0') {
-                    painted0.add(p);
-                } else if (c == '1') {
-                    painted1.add(p);
+                int player = -1;
+                int index = 0;
+                if (c >= '0' && c <= '3') {
+                    painted.add(new Point[] {p, Point.of(c - '0', 0)});
                 } else if (c == 'P') {
                     portalSquares.add(p);
-                } else if (c == '*') {
-                    bombs.add(p);
                 } else if (c >= 'a' && c <= 'c') {
-                    robots.add(new Robot(c - 'a', 0, p, Direction.RIGHT));
+                    player = 0;
+                    index = c - 'a';
                 } else if (c >= 'A' && c <= 'C') {
-                    robots.add(new Robot(ROBOTS_PER_PLAYER + c - 'A', 1, p, Direction.LEFT));
+                    player = 1;
+                    index = c - 'A';
+                } else if (c >= 'd' && c <= 'f') {
+                    player = 2;
+                    index = c - 'd';
+                } else if (c >= 'D' && c <= 'F') {
+                    player = 3;
+                    index = c - 'D';
+                }
+                if (player >= 0) {
+                    robots.add(new Robot(player * ROBOTS_PER_PLAYER + index, player, p,
+                            Rules.team(player) == 0 ? Direction.RIGHT : Direction.LEFT));
                 }
             }
         }
-        robots.sort((r1, r2) -> Integer.compare(r1.getId(), r2.getId()));
         List<Portal> portals = new ArrayList<>();
         for (int i = 0; i + 1 < portalSquares.size(); i += 2) {
             portals.add(new Portal(portalSquares.get(i), portalSquares.get(i + 1)));
             portals.add(new Portal(portalSquares.get(i + 1), portalSquares.get(i)));
         }
         Board board = new Board(walls);
-        painted0.forEach(p -> board.set(p, Cell.PLAYER0));
-        painted1.forEach(p -> board.set(p, Cell.PLAYER1));
-        GameState state = new GameState(board, robots, portals, p -> Point.of(width - 1 - p.getX(), p.getY()),
-                bombSpawning, new Random(SEED));
-        bombs.forEach(state::addBomb);
-        return state;
+        painted.forEach(pair -> board.set(pair[0], Cell.ofPlayer(pair[1].getX())));
+        return new GameState(board, robots, portals);
     }
 
     /** Gives a command to a robot (the others keep theirs, WAIT by default). */
     static void command(GameState state, int robotId, String command) {
         try {
-            state.getRobot(robotId).setAction(Action.parse(command, 4));
+            state.getRobot(robotId).setAction(Action.parse(command, 3));
         } catch (InvalidAction e) {
             throw new IllegalArgumentException(e);
         }
     }
 
-    /** Rows of the board as seen by player 0, robots excluded. */
+    /** Rows of the board with the painter of each square ('0' to '3'), robots excluded. */
     static String[] rows(GameState state) {
         Board board = state.getBoard();
         String[] rows = new String[board.getHeight()];
         for (int y = 0; y < board.getHeight(); y++) {
-            rows[y] = board.rowFor(0, y);
+            StringBuilder sb = new StringBuilder();
+            for (int x = 0; x < board.getWidth(); x++) {
+                Cell cell = board.get(Point.of(x, y));
+                sb.append(cell == Cell.WALL ? '#' : cell == Cell.NEUTRAL ? '.' : (char) ('0' + cell.getOwner()));
+            }
+            rows[y] = sb.toString();
         }
         return rows;
+    }
+
+    static String row(GameState state) {
+        return rows(state)[0];
     }
 }

@@ -14,11 +14,14 @@ import com.codingame.game.model.Portal;
 import com.codingame.game.model.Robot;
 import com.codingame.game.model.Rules;
 import com.codingame.game.model.TurnResult;
-import com.codingame.game.model.event.Capture;
+import com.codingame.game.model.event.BombLaunch;
+import com.codingame.game.model.event.BombMove;
+import com.codingame.game.model.event.BombRelay;
+import com.codingame.game.model.event.Crash;
 import com.codingame.game.model.event.Explosion;
 import com.codingame.game.model.event.MoveEvent;
+import com.codingame.game.model.event.PaintEvent;
 import com.codingame.game.model.event.PortalJump;
-import com.codingame.game.model.event.ShotEvent;
 import com.codingame.game.model.event.SquareChange;
 import com.codingame.gameengine.module.entities.BlendableEntity.BlendMode;
 import com.codingame.gameengine.module.entities.Curve;
@@ -41,27 +44,26 @@ import java.util.Map;
  *
  * <p>Timeline of a turn (fractions of the frame):
  * <pre>
- *   0.00 - 0.40  robots walk (or bump), they paint their square when they arrive
+ *   0.00        robots of crashed players fade out
+ *   0.00 - 0.40  robots walk (or bump)
  *   0.25 - 0.56  portal: shrink and spin into the entrance, pop out of the exit
- *   0.44 - 0.70  shots: a paint blob flies along the path, squares splash one after the other,
- *                the robot hit flashes and gets stun stars
- *   0.42 - 0.78  bombs picked up: shock ring, squares painted by distance, small shake
- *   0.62 - 0.98  captures: squares flip in waves, "+N" rises from the area (flash and shake
- *                for big ones)
- *   0.82 - 1.00  new bombs pop in
+ *   0.42        PAINT: the square (and duo paint squares) pop in the robot's colour
+ *   0.45 - 0.85  bombs: launched at 0.45, roll one square per sub-step (0.45-0.65, 0.65-0.85),
+ *                explode at the end of their sub-step (cone painted, robots hit get stun stars)
  * </pre>
  * No entity is created after {@link #init}: effects use pre-created pools.
  */
 public class Viewer {
 
-    private static final String[] ROBOT_SPRITES = {"robot-01", "robot-08"};
+    private static final String[] ROBOT_SPRITES = {"robot-01", "robot-08", "robot-01", "robot-08"};
     private static final String[] PORTAL_SPRITES = {"tp-01.png", "tp-02.png"};
 
     static final String DEBUG_TOGGLE = "debug";
     static final String MESSAGES_TOGGLE = "messages";
 
     private static final int MARGIN = 10;
-    private static final int BOMB_GLOW_COLOR = 0xFFD45A;
+    /** Size of the bomb sprite pool per robot; bombs beyond it are not drawn. */
+    private static final int BOMB_POOL_PER_ROBOT = 3;
 
     private final GraphicEntityModule graphics;
     private final TooltipModule tooltips;
@@ -70,8 +72,7 @@ public class Viewer {
     private final Board board;
     private final MapStyle style;
     private final Layout layout;
-    /** Shots and bombs are introduced in the same league. */
-    private final boolean shootingAndBombs;
+    private final boolean bombsEnabled;
 
     private int tile;
     private BoardContext boardContext;
@@ -96,7 +97,7 @@ public class Viewer {
         this.board = state.getBoard();
         this.style = style;
         this.layout = Layout.forLeague(league.getLevel());
-        this.shootingAndBombs = league.hasBombs();
+        this.bombsEnabled = league.hasBombs();
     }
 
     // =================================================================== init
@@ -142,19 +143,18 @@ public class Viewer {
     /** Effect pools and bombs: no entity is created after init. */
     private void initPools() {
         effects.createPools();
-        if (shootingAndBombs) {
-            for (int i = 0; i < Rules.MAX_BOMBS; i++) {
+        if (bombsEnabled) {
+            for (int i = 0; i < BOMB_POOL_PER_ROBOT * state.getRobots().size(); i++) {
                 bombViews.add(new BombView());
             }
         }
-        effects.createFlash();
     }
 
     private void initHud(int x, int y) {
         hud = new Hud(graphics, layout, board.paintableCount());
         hud.initPlayers(players);
         hud.initBar(x, y, grid.width(), style, board.getWidth(), board.getHeight(), ZOrder.HUD);
-        hud.update(0, scores(), 0, new boolean[Rules.PLAYER_COUNT]);
+        hud.update(0, scores(), 0, new boolean[Rules.TEAM_COUNT]);
     }
 
     /** Coordinates along the top and left borders, only displayed in debug mode. */
@@ -188,52 +188,45 @@ public class Viewer {
     public void update(TurnResult result) {
         effects.startTurn();
         PaintSchedule schedule = new PaintSchedule();
-        Map<Integer, Double> arrivals = new HashMap<>();
 
-        animateMoves(result.getMoves(), arrivals);
-        for (PortalJump jump : result.getPortalJumps()) {
-            robotViews.get(jump.getRobotId()).jump(jump);
-            arrivals.put(jump.getRobotId(), PORTAL_ARRIVAL);
+        showCrashes(result.getCrashes());
+        animateMoves(result.getMoves());
+        result.getPortalJumps().forEach(jump -> robotViews.get(jump.getRobotId()).jump(jump));
+        for (PaintEvent paint : result.getPaints()) {
+            schedule.paintAt(paint.getPoint(), PAINT_TIME);
+            if (paint.isPainted()) {
+                effects.robotSplash(paint.getPoint(), paint.getPlayer(), PAINT_TIME);
+            }
         }
-        result.getShots().forEach(shot -> animateShot(shot, schedule));
-        paintUnderRobots(result.getRobotPaint(), arrivals, schedule);
-        result.getExplosions().forEach(explosion -> animateExplosion(explosion, schedule));
-        result.getCaptures().forEach(capture -> animateCapture(capture, schedule));
+        animateBombs(result, schedule);
         for (SquareChange change : result.getChanges()) {
             Point p = change.getPoint();
-            floor.paint(p, change.getAfter(), schedule.timeOf(p, MOVE_END), schedule.isElastic(p));
+            floor.paint(p, change.getAfter(), schedule.timeOf(p, PAINT_TIME), schedule.isElastic(p));
         }
-        result.getSpawnedBombs().forEach(this::spawnBomb);
-        bombsById.values().forEach(b -> b.idle(result.getSpawnedBombs()));
         portalViews.forEach(PortalView::idle);
         effects.applyShakes();
         robotViews.values().forEach(RobotView::refresh);
-        hud.update(result.getTurn(), scores(), MOVE_END, capturingPlayers(result));
+        hud.update(result.getTurn(), scores(), MOVE_END, new boolean[Rules.TEAM_COUNT]);
     }
 
-    /** Greys out the robots and the panel of the eliminated players. */
-    public void showEliminations() {
-        for (Player player : players) {
-            if (!player.isActive()) {
-                hud.greyOut(player.getIndex());
-                state.robotsOf(player.getIndex()).forEach(r -> robotViews.get(r.getId()).sprite.setAlpha(0.35));
+    /** The robots of crashed players fade out, their panel is greyed out. */
+    public void showCrashes(List<Crash> crashes) {
+        for (Crash crash : crashes) {
+            hud.greyOut(crash.getPlayer());
+            for (int id : crash.getRobotIds()) {
+                RobotView view = robotViews.get(id);
+                if (view != null) {
+                    view.disintegrate();
+                }
             }
         }
     }
 
     private int[] scores() {
-        return new int[] {state.score(0), state.score(1)};
+        return new int[] {state.teamScore(0), state.teamScore(1)};
     }
 
-    private static boolean[] capturingPlayers(TurnResult result) {
-        boolean[] capturing = new boolean[Rules.PLAYER_COUNT];
-        for (int i = 0; i < Rules.PLAYER_COUNT; i++) {
-            capturing[i] = result.capturedBy(i) > 0;
-        }
-        return capturing;
-    }
-
-    private void animateMoves(List<MoveEvent> moves, Map<Integer, Double> arrivals) {
+    private void animateMoves(List<MoveEvent> moves) {
         for (MoveEvent move : moves) {
             RobotView view = robotViews.get(move.getRobotId());
             view.face(move.getDirection(), 0);
@@ -241,92 +234,59 @@ public class Viewer {
                 view.bump(move.getFrom(), move.getDirection());
             } else {
                 view.slideTo(move.getTo());
-                arrivals.put(move.getRobotId(), MOVE_END);
             }
-        }
-    }
-
-    /** Robots paint their square when they arrive on it. */
-    private void paintUnderRobots(List<Point> squares, Map<Integer, Double> arrivals, PaintSchedule schedule) {
-        for (Point p : squares) {
-            Robot robot = state.robotAt(p).orElse(null);
-            double time = robot == null ? MOVE_END : arrivals.getOrDefault(robot.getId(), PAINT_WITHOUT_MOVE);
-            schedule.paintAt(p, time);
-            effects.robotSplash(p, robot == null ? board.get(p).getOwner() : robot.getOwner(), time);
-        }
-    }
-
-    // ------------------------------------------------------------------ shots
-
-    private void animateShot(ShotEvent shot, PaintSchedule schedule) {
-        RobotView shooter = robotViews.get(shot.getRobotId());
-        Direction d = shot.getDirection();
-        shooter.face(d, SHOT_START);
-        shooter.recoil(d);
-        List<Point> path = shot.getPath();
-        int steps = Math.max(1, path.size());
-        double end = SHOT_START + SHOT_STEP * steps;
-        for (int i = 0; i < path.size(); i++) {
-            schedule.paintAt(path.get(i), SHOT_START + SHOT_STEP * (i + 1));
-        }
-        Grid.Pixel target;
-        if (path.isEmpty()) {
-            // the paint hits the wall right in front of the robot
-            Grid.Pixel from = grid.center(shot.getFrom());
-            target = new Grid.Pixel(from.x() + d.getDx() * tile / 2, from.y() + d.getDy() * tile / 2);
-        } else {
-            Point last = path.get(path.size() - 1);
-            target = grid.center(last);
-            effects.shotImpactSplash(last, shot.getPlayer(), end);
-        }
-        shooter.fire(target, d, end);
-        if (shot.hasHitRobot()) {
-            robotViews.get(shot.getHitRobotId()).hit(shot.getPlayer(), end, shot.isStun());
         }
     }
 
     // ------------------------------------------------------------------ bombs
 
-    private void animateExplosion(Explosion explosion, PaintSchedule schedule) {
-        BombView bomb = bombsById.remove(explosion.getBombId());
-        if (bomb != null) {
-            bomb.burst();
+    private void animateBombs(TurnResult result, PaintSchedule schedule) {
+        for (BombLaunch launch : result.getLaunches()) {
+            robotViews.get(launch.getRobotId()).face(launch.getDirection(), BOMB_START);
+            BombView view = freeBombView();
+            if (view != null) {
+                bombsById.put(launch.getBombId(), view);
+                view.launch(launch);
+            }
         }
-        Point c = explosion.getCenter();
-        effects.explosion(c, explosion.getPlayer());
-        for (Point p : explosion.getArea()) {
-            schedule.paintAt(p, BOMB_START + BOMB_STEP * (p.manhattan(c) + 0.4));
+        for (BombRelay relay : result.getRelays()) {
+            robotViews.get(relay.getRobotId()).face(relay.getDirection(), bombTime(relay.getSubStep()));
+        }
+        for (BombMove move : result.getBombMoves()) {
+            BombView view = bombsById.get(move.getBombId());
+            if (view != null) {
+                view.roll(move);
+            }
+        }
+        for (Explosion explosion : result.getExplosions()) {
+            double time = bombTime(explosion.getSubStep());
+            BombView view = bombsById.remove(explosion.getBombId());
+            if (view != null) {
+                view.burst(time);
+            }
+            effects.explosion(explosion.getImpact(), explosion.getPlayer(), time);
+            for (Point p : explosion.getCone()) {
+                schedule.paintAt(p, time);
+            }
+            for (int id : explosion.getStunnedRobotIds()) {
+                robotViews.get(id).hit(explosion.getPlayer(), time);
+            }
+        }
+        for (Bomb bomb : state.getBombs()) {
+            BombView view = bombsById.get(bomb.getId());
+            if (view != null) {
+                view.refresh(bomb);
+            }
         }
     }
 
-    private void spawnBomb(Bomb bomb) {
+    private BombView freeBombView() {
         for (BombView view : bombViews) {
             if (!bombsById.containsValue(view)) {
-                bombsById.put(bomb.getId(), view);
-                view.spawn(bomb);
-                return;
+                return view;
             }
         }
-    }
-
-    // --------------------------------------------------------------- captures
-
-    /** The captured squares flip in waves, then "+N" pops over the area. */
-    private void animateCapture(Capture capture, PaintSchedule schedule) {
-        List<List<Point>> waves = capture.getWaves();
-        double step = waves.size() <= 1 ? 0 : Math.min(CAPTURE_MAX_STEP, CAPTURE_SPAN / (waves.size() - 1));
-        long sumX = 0;
-        long sumY = 0;
-        for (int i = 0; i < waves.size(); i++) {
-            double time = CAPTURE_START + step * i;
-            for (Point p : waves.get(i)) {
-                schedule.paintElasticAt(p, time);
-                sumX += grid.centerX(p.getX());
-                sumY += grid.centerY(p.getY());
-            }
-        }
-        int size = capture.getSize();
-        effects.capture(new Grid.Pixel((int) (sumX / size), (int) (sumY / size)), capture.getPlayer(), size);
+        return null;
     }
 
     // ================================================================ helpers
@@ -337,10 +297,6 @@ public class Viewer {
 
     private int centerY(int y) {
         return grid.centerY(y);
-    }
-
-    private static double angle(Direction d) {
-        return Math.atan2(d.getDy(), d.getDx());
     }
 
     private void ring(int x, int y, int color, double time, double end, double fromTiles, double toTiles) {
@@ -385,54 +341,54 @@ public class Viewer {
         }
     }
 
-    /** A paint bomb of the pool. */
+    /** A rolling bomb of the pool. */
     private final class BombView {
 
         private final Group group;
         private final Sprite sprite;
         private final Sprite glow;
-        private boolean pulse;
 
         BombView() {
             glow = graphics.createSprite().setImage("glow.png")
-                    .setBaseWidth(tile * 3 / 2).setBaseHeight(tile * 3 / 2)
-                    .setAnchor(0.5).setTint(BOMB_GLOW_COLOR).setAlpha(0.45).setBlendMode(BlendMode.ADD);
+                    .setBaseWidth(tile * 5 / 4).setBaseHeight(tile * 5 / 4)
+                    .setAnchor(0.5).setAlpha(0.5).setBlendMode(BlendMode.ADD);
             sprite = graphics.createSprite().setImage("bomb.png")
-                    .setBaseWidth(tile * 9 / 10).setBaseHeight(tile * 9 / 10)
+                    .setBaseWidth(tile * 7 / 10).setBaseHeight(tile * 7 / 10)
                     .setAnchor(0.5);
             group = graphics.createGroup(glow, sprite).setAlpha(0).setZIndex(ZOrder.BOMB);
             boardGroup.add(group);
         }
 
-        void spawn(Bomb bomb) {
-            Point p = bomb.getPosition();
-            graphics.commitEntityState(SPAWN_START, group);
-            group.setX(centerX(p.getX()), Curve.IMMEDIATE).setY(centerY(p.getY()), Curve.IMMEDIATE)
-                    .setScale(0, Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE);
-            graphics.commitEntityState(SPAWN_START + INSTANT, group);
-            group.setScale(1, Curve.ELASTIC);
-            ring(centerX(p.getX()), centerY(p.getY()), BOMB_GLOW_COLOR, SPAWN_START, 1, 0.3, 1.8);
-            tooltips.setTooltipText(sprite, "Paint bomb " + p + "\npaints every square at distance <= "
-                    + Rules.BOMB_RADIUS + "\nwith the colour of the robot picking it up");
-            pulse = false;
-        }
-
-        /** Breathing glow of the bombs that are lying on the board. */
-        void idle(List<Bomb> spawned) {
-            if (spawned.stream().anyMatch(b -> bombsById.get(b.getId()) == this)) {
-                return;
-            }
-            pulse = !pulse;
-            glow.setScale(pulse ? 1.35 : 1, Curve.EASE_IN_AND_OUT).setAlpha(pulse ? 0.7 : 0.4,
-                    Curve.EASE_IN_AND_OUT);
-            sprite.setScale(pulse ? 1.08 : 1, Curve.EASE_IN_AND_OUT);
-        }
-
-        void burst() {
+        void launch(BombLaunch launch) {
+            Point p = launch.getFrom();
             graphics.commitEntityState(BOMB_START, group);
+            group.setX(centerX(p.getX()), Curve.IMMEDIATE).setY(centerY(p.getY()), Curve.IMMEDIATE)
+                    .setScale(1, Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE);
+            glow.setTint(Palette.PLAYER[launch.getPlayer()], Curve.IMMEDIATE);
+            graphics.commitEntityState(BOMB_START + INSTANT, group, glow);
+        }
+
+        void roll(BombMove move) {
+            double start = bombTime(move.getSubStep() - 1);
+            graphics.commitEntityState(start, group);
+            group.setX(centerX(move.getTo().getX()), Curve.LINEAR).setY(centerY(move.getTo().getY()), Curve.LINEAR);
+            graphics.commitEntityState(bombTime(move.getSubStep()), group);
+            sprite.setRotation(sprite.getRotation() + Math.PI, Curve.LINEAR);
+            graphics.commitEntityState(bombTime(move.getSubStep()), sprite);
+        }
+
+        void burst(double time) {
+            graphics.commitEntityState(time, group);
             group.setScale(1.8, Curve.EASE_OUT).setAlpha(0, Curve.EASE_OUT);
-            graphics.commitEntityState(BOMB_START + 0.1, group);
+            graphics.commitEntityState(Math.min(1, time + 0.1), group);
             tooltips.removeTooltipText(sprite);
+        }
+
+        /** End of turn: owner colour and tooltip. */
+        void refresh(Bomb bomb) {
+            glow.setTint(Palette.PLAYER[bomb.getOwner()]);
+            tooltips.setTooltipText(sprite, "Bomb " + bomb.getId() + " (player " + bomb.getOwner() + ")\nposition: "
+                    + bomb.getPosition() + "\ndirection: " + bomb.getDirection());
         }
     }
 
@@ -444,7 +400,6 @@ public class Viewer {
         private final Sprite sprite;
         private final Sprite stars;
         private final Sprite hitGlow;
-        private final Sprite projectile;
         private final Text message;
         private Direction facing;
         private boolean starsShown;
@@ -452,6 +407,7 @@ public class Viewer {
         private boolean tinted;
         private String shownMessage = "";
         private boolean messageBelow;
+        private boolean removed;
 
         RobotView(Robot robot) {
             this.robot = robot;
@@ -502,12 +458,6 @@ public class Viewer {
                     .setZIndex(ZOrder.ROBOT);
             boardGroup.add(group);
 
-            projectile = graphics.createSprite().setImage("projectile.png")
-                    .setBaseWidth(tile).setBaseHeight(tile / 2)
-                    .setAnchorX(0.85).setAnchorY(0.5)
-                    .setTint(Palette.PLAYER[robot.getOwner()])
-                    .setAlpha(0).setZIndex(ZOrder.FX);
-            boardGroup.add(projectile);
             toggles.displayOnToggleState(badge, DEBUG_TOGGLE, true);
             toggles.displayOnToggleState(message, MESSAGES_TOGGLE, true);
             refreshTooltip();
@@ -567,55 +517,35 @@ public class Viewer {
             ring(centerX(exit.getX()), centerY(exit.getY()), color, PORTAL_OUT, PORTAL_END + 0.1, 0.3, 1.8);
         }
 
-        /** Small kick back when shooting. */
-        void recoil(Direction d) {
-            graphics.commitEntityState(SHOT_START, sprite);
-            sprite.setX(-d.getDx() * tile / 8, Curve.EASE_OUT).setY(-d.getDy() * tile / 8, Curve.EASE_OUT);
-            graphics.commitEntityState(SHOT_START + 0.04, sprite);
-            sprite.setX(0, Curve.EASE_IN_AND_OUT).setY(0, Curve.EASE_IN_AND_OUT);
-            graphics.commitEntityState(SHOT_START + 0.16, sprite);
+        /** The robots of a crashed player disintegrate (placeholder: they fade out). */
+        void disintegrate() {
+            group.setAlpha(0, Curve.EASE_IN).setScale(1.4, Curve.EASE_IN);
+            graphics.commitEntityState(MOVE_END, group);
+            tooltips.removeTooltipText(sprite);
+            removed = true;
         }
 
-        /** The paint blob flies from the robot to {@code target} and disappears at {@code end}. */
-        void fire(Grid.Pixel target, Direction d, double end) {
-            int x = centerX(robot.getPosition().getX());
-            int y = centerY(robot.getPosition().getY());
-            graphics.commitEntityState(SHOT_START, projectile);
-            projectile.setX(x + d.getDx() * tile / 3, Curve.IMMEDIATE).setY(y + d.getDy() * tile / 3, Curve.IMMEDIATE)
-                    .setRotation(angle(d), Curve.IMMEDIATE)
-                    .setScale(0.5, Curve.IMMEDIATE)
-                    .setAlpha(1, Curve.IMMEDIATE);
-            graphics.commitEntityState(SHOT_START + INSTANT, projectile);
-            projectile.setX(target.x(), Curve.LINEAR).setY(target.y(), Curve.LINEAR).setScale(1.1, Curve.EASE_OUT);
-            graphics.commitEntityState(end, projectile);
-            projectile.setAlpha(0, Curve.EASE_OUT).setScale(0.6, Curve.EASE_OUT);
-            graphics.commitEntityState(Math.min(1, end + 0.04), projectile);
-        }
-
-        /** Hit by a shot: flash in the shooter's colour, wobble, and stun stars for an enemy shot. */
-        void hit(int shooter, double time, boolean stun) {
+        /** Hit by an explosion: flash in the bomb owner's colour, wobble and stun stars. */
+        void hit(int shooter, double time) {
             graphics.commitEntityState(time, hitGlow);
             hitGlow.setTint(Palette.PLAYER_LIGHT[shooter], Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE)
                     .setScale(0.6, Curve.IMMEDIATE);
-            graphics.commitEntityState(time + INSTANT, hitGlow);
+            graphics.commitEntityState(Math.min(1, time + INSTANT), hitGlow);
             hitGlow.setAlpha(0, Curve.EASE_IN).setScale(1.2, Curve.EASE_OUT);
             graphics.commitEntityState(Math.min(1, time + 0.25), hitGlow);
-            if (!stun) {
-                return;
-            }
             graphics.commitEntityState(time, sprite);
             sprite.setRotation(0.4, Curve.EASE_OUT);
-            graphics.commitEntityState(time + 0.04, sprite);
+            graphics.commitEntityState(Math.min(1, time + 0.04), sprite);
             sprite.setRotation(-0.3, Curve.EASE_IN_AND_OUT).setTint(Palette.STUN_TINT, Curve.LINEAR);
-            graphics.commitEntityState(time + 0.1, sprite);
+            graphics.commitEntityState(Math.min(1, time + 0.1), sprite);
             sprite.setRotation(0, Curve.EASE_IN_AND_OUT);
-            graphics.commitEntityState(time + 0.16, sprite);
+            graphics.commitEntityState(Math.min(1, time + 0.16), sprite);
             tinted = true;
             if (!starsShown) {
                 starsShown = true;
                 graphics.commitEntityState(time, stars);
                 stars.setAlpha(1, Curve.IMMEDIATE).setScale(0, Curve.IMMEDIATE);
-                graphics.commitEntityState(time + INSTANT, stars);
+                graphics.commitEntityState(Math.min(1, time + INSTANT), stars);
                 stars.setScale(1, Curve.ELASTIC);
                 graphics.commitEntityState(Math.min(1, time + 0.2), stars);
             }
@@ -623,6 +553,9 @@ public class Viewer {
 
         /** End of turn state: stun, message and tooltip. */
         void refresh() {
+            if (removed) {
+                return;
+            }
             if (robot.isStunned()) {
                 // the stars keep spinning while the robot is stunned
                 starRotation += Math.PI;
@@ -663,7 +596,7 @@ public class Viewer {
             if (robot.isStunned()) {
                 text.append("\nstunned: ").append(robot.getStun()).append(robot.getStun() > 1 ? " turns" : " turn");
             }
-            if (shootingAndBombs) {
+            if (bombsEnabled) {
                 text.append("\ncooldown: ").append(robot.getCooldown());
             }
             text.append("\naction: ").append(robot.getAction().instruction());

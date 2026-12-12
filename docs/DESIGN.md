@@ -1,39 +1,48 @@
-# Painted 2.0 — game design (source of truth)
+# Painted 2v2 — game design (source of truth)
 
-Same idea as before — robots paint the squares they walk on, the biggest territory wins — but
-built around **tension and big swings**: enclosing an area captures it at once, robots can shoot
-paint and stun each other, paint bombs pop up on the map, and every game is played on a
-different kind of map.
+Four robot painters, two teams. Robots walk on a grid, **paint** the square they stand on (it takes
+the whole turn) and roll **bombs** that splash paint and stun whoever they hit. Allies can paint
+side by side, relay each other's bombs and wake each other up. After 100 turns the team with the
+most painted squares wins.
 
-Design goals: understandable in 10 seconds from a replay, spectacular replays (captures, shots,
-explosions), real decisions every turn (expand vs. cut vs. attack), fair (symmetric maps,
-simultaneous moves), a smooth league progression.
+Design goals: understandable in 10 seconds from a replay, spectacular replays (rolling bombs,
+explosions, relays), real decisions every turn (move vs. paint vs. bomb), team play, fair
+(team-symmetric maps, simultaneous moves), a smooth league progression.
 
 ## 1. Overview
 
-- 1 vs 1 in every league. Player 0 and player 1.
-- Each player controls 1 to 3 robots on a W×H grid. Squares are walls, neutral or painted by a
-  player.
-- Every turn both players give one command per robot. Commands are resolved simultaneously.
-- After **100 turns** the player with the most painted squares wins (equal = draw).
+- Always **4 players**: team 0 = players 0 and 2, team 1 = players 1 and 3.
+- Each player controls 1 or 2 robots on a W×H grid. Squares are walls, neutral or painted by one
+  of the 4 players (each player has its own colour; allies have close shades).
+- Every turn each player gives one command per robot. Commands are resolved simultaneously.
+- **Score** = number of squares painted by the team (both players' squares). Both players of a
+  team get the team score. After **100 turns** the team with the higher score wins (equal =
+  draw).
+- **Crash** (timeout, invalid command): the player's robots are removed from the board (they are
+  no longer obstacles), its paint stays and still counts for its team, its rolling bombs keep
+  rolling. The game goes on. It ends early only when **both players of a team** have crashed: that
+  team scores -1 (both players), the other team its team score. A team out at the end of turn 100
+  also scores -1.
 
 ## 2. Leagues
 
 | League | Robots / player | Map | New in this league |
 |---|---|---|---|
-| 1 | 1 | small arena, W 11–13, H 7–9, few obstacles | `MOVE`, `WAIT`, painting, **capture** |
-| 2 | 2 | all map styles, W 17–23, H 11–15 | walls/map styles, **portals** |
-| 3 | 2 | all map styles, W 17–23, H 11–15 | **`SHOOT`** (stun), **paint bombs** |
-| 4 | 3 | all map styles, W 21–27, H 13–17 | 3 robots, bigger maps |
+| 1 | 1 (4 robots) | small arena, W 11–13, H 7–9 | `MOVE`, `PAINT`, `WAIT`, duo paint, wake-up |
+| 2 | 1 (4 robots) | all map styles, W 13–17, H 11–12, portals | `BOMB` (rolling bombs, relay, fuse) |
+| 3 | 2 (8 robots) | all map styles, W 15–19, H 11–13, portals | 2 robots per player |
 
-Widths are odd so the map has a central column. Exact values live in `League.java`.
+Widths are odd so the map has a central column. Exact values live in `League.java`; map sizes are
+placeholders until the maps are tuned with BalanceLab.
 
 ## 3. Turn resolution
 
-Constants (in `League`/`Rules`): `MAX_TURNS = 100`, `SHOOT_RANGE = 4`, `SHOOT_COOLDOWN = 5`,
-`STUN_DURATION = 2`, `BOMB_RADIUS = 2`, `BOMB_INTERVAL = 8`, `MAX_BOMBS = 4`.
+Constants (`Rules`): `MAX_TURNS = 100`, `BOMB_COOLDOWN = 5`, `STUN_DURATION = 2`,
+`BOMB_SPEED = 2` (squares per turn).
 
-Each turn, in this order:
+Before the turn is resolved the referee sends its input to every player still in the game, reads
+every output, and removes the robots of the players that crashed this turn. If a whole team is
+out, the game ends there. Then, in this order (`GameState.playTurn`):
 
 1. **Stunned robots** (`stun > 0` at the start of the turn) ignore their command.
 2. **Movement** (simultaneous). Each `MOVE` gives a wanted destination (adjacent square).
@@ -43,54 +52,60 @@ Each turn, in this order:
    - A robot cannot enter a square occupied by a robot that does not leave it (repeat until
      stable: a robot whose move fails becomes an obstacle for the others). Moving in a train
      (A follows B) works.
+   - Moving does **not** paint. Rolling bombs are not obstacles for robots.
 3. **Portals.** A robot that entered a portal square this turn is transported to the linked
    portal, unless a robot stands there or another robot is transported to the same portal (then
-   it stays on the entrance). Arriving through a portal never triggers another jump, and only
-   the square where the robot ends up is painted.
-4. **Shots** (simultaneous, from the positions after movement). `SHOOT dir` paints, with the
-   shooter's colour, the squares in that direction starting next to the shooter, up to
-   `SHOOT_RANGE` squares. It stops before a wall or the edge. If the shot reaches a square
-   holding a robot it paints that square and stops; an **enemy** robot hit is **stunned** for
-   `STUN_DURATION` turns. A square painted by both players' shots in the same turn keeps its
-   previous colour. Shooting requires `cooldown == 0`; otherwise the command does nothing.
-   (The square of a robot hit by an enemy shot is repainted by that robot at step 5.)
-5. **Painting.** Every robot (stunned or not) paints the square it stands on.
-6. **Bombs.** A robot standing on a bomb picks it up: every non-wall square at Manhattan
-   distance ≤ `BOMB_RADIUS` gets the robot owner's colour. A square reached by both players'
-   bombs the same turn keeps its previous colour. Picked up bombs disappear.
-7. **Capture.** For each player P, consider the connected areas (4-neighbourhood) of non-wall
-   squares that are **not** painted by P. An area containing **no robot of the opponent** and of
-   at most `MAX_CAPTURE_SIZE = 25` squares is captured: all its squares get P's colour. Areas captured by both players the same turn keep
-   their colours. (The area holding the opponent's robots is never captured, so you must cut
-   areas off: your paint, walls and the board edges are the borders.)
-8. **Bomb spawn** (league 3+). At the end of every `BOMB_INTERVAL`-th turn (turns 8, 16, ...),
-   if a new pair keeps the board at `MAX_BOMBS` bombs or fewer (i.e. at most 2 bombs are on the
-   board), a symmetric pair of bombs appears on random non-wall squares without robot, bomb or
-   portal (the second is the mirror image of the first by the map symmetry; squares that are
-   their own mirror image are excluded). Bombs can appear on painted squares. Players first see
-   them in the input of the next turn (turn 9, 17, ...).
-9. **Timers.** A robot that shot this turn gets `cooldown = SHOOT_COOLDOWN`, others
+   it stays on the entrance). Arriving through a portal never triggers another jump.
+4. **Paint claims.** `PAINT` claims the robot's square with its player's colour.
+   **Duo paint:** if two robots of **allied players** (same team, different players — not two
+   robots of the same player) are orthogonally adjacent and both `PAINT` (neither is stunned),
+   each one also claims the square on its far side: for A at p and B at p+d, A claims p−d and B
+   claims p+2d (walls and squares outside the board are skipped), extending the pair into a line
+   of 4. A robot with several partners applies each pair. Claims are only applied at step 6.
+5. **Bombs** (league 2+), simulated as a whole (`GameState.BombSimulation`):
+   - **Sub-step 0.** A bomb (already on the board) whose square holds a robot that **arrived**
+     there this turn (walked or came out of a portal) explodes on that square.
+   - **Launches.** Every robot ordering `BOMB dir [n]` that is not stunned, has `cooldown == 0`
+     and does not relay a bomb this turn (see relay) creates a bomb on its own square: owner =
+     its player, direction `dir`, fuse `n` (or none).
+   - **Sub-steps 1 and 2.** Every bomb rolls one square, resolved in this order:
+     1. a bomb whose next square is a wall or outside the board explodes on its current square
+        (this includes a bomb launched against a wall: it explodes on its launcher);
+     2. two bombs crossing each other (each entering the other's square) both explode, each on
+        its current square;
+     3. a bomb entering the square of a bomb exploding in place (cases 1–2), or entering the
+        same square as another bomb, explodes on that square;
+     4. the other bombs move one square (the fuse, if any, decreases by 1);
+     5. a bomb that entered a square holding a robot explodes there, unless it is a **relay**:
+        the robot belongs to the bomb owner's **team** (ally or another robot of the owner),
+        ordered `BOMB dir [n]` and is not stunned. Then the bomb does not explode: it now belongs
+        to the relayer's player, rolls in the new direction from the relayer's square in the next
+        sub-step (or the next turn), with the new fuse `n` or no fuse. The relayer is not
+        stunned, does not launch its own bomb and its cooldown is not used (relaying works even
+        on cooldown). If launching its own bomb would have made it relay, the phase is simulated
+        again without its launch (repeated until no relayer launches; a robot whose launch was
+        cancelled this way may end up neither launching nor relaying in rare cases);
+     6. a moving bomb whose fuse reached 0 explodes on its new square.
+   - A bomb ignores portals (it rolls over them). A bomb resting on its relayer's square at the
+     end of a turn does not explode on it: only a robot arriving on a bomb or a bomb entering a
+     robot's square triggers an explosion.
+   - **Explosion** of a bomb travelling in direction d with impact square p: a T-shaped cone
+     pointing back toward the thrower — p, p−d, and the two squares beside p−d (walls and
+     squares outside the board skipped) — is claimed with the bomb owner's colour. Every robot
+     on p (enemy, ally or own) is hit.
+6. **Painting.** Every claim of steps 4 and 5 is applied at once: a square claimed by **both
+   teams** keeps its previous colour; a square claimed by two players of the **same team** takes
+   the colour of the lowest player index; otherwise it takes the claimer's colour (replacing any
+   paint, enemy or allied).
+7. **Timers.** A robot that launched a bomb gets `cooldown = BOMB_COOLDOWN`, others
    `cooldown = max(0, cooldown - 1)`. A robot that was stunned at the start of the turn gets
    `stun - 1`. Robots hit this turn get `stun = STUN_DURATION`.
+8. **Wake-up.** Every robot still stunned that is orthogonally adjacent to a robot of its team
+   that is not stunned (values after step 7, all checked simultaneously) gets `stun - 1`.
 
-So after shooting on turn t, `cooldown` reads 5 on turn t+1 ... 1 on turn t+5 and 0 on t+6 (can
-shoot again). A robot hit on turn t ignores its commands on turns t+1 and t+2.
-
-**End of game:** after `MAX_TURNS` turns, or when a player is eliminated (timeout, crash,
-invalid command): the eliminated player scores -1 and the game stops.
-
-### Balancing notes (BalanceLab, 150 games per league, bots of equal strength)
-
-| Capture rule | L1 margin | L2–L4 margin | biggest capture | lead changes |
-|---|---|---|---|---|
-| unlimited | 80% | 43–60% | 31–60% of the board | 1.7–3.4 |
-| neutral squares only | 43% | 14–21% | 15–46% | 1.3–3.1 |
-| **max 25 squares** | 14% | 21–25% | 10–12% | 1.6–4.3 |
-
-Unlimited captures made one paint wall across the map decide the game. The 25 squares limit
-keeps captures frequent and spectacular while games stay close and skill still dominates (a
-strong bot beats a weak one 86–99% of the time). League 1 maps were shrunk to 11–13 × 7–9 so a
-single robot can cover the board.
+So after launching on turn t, `cooldown` reads 5 on turn t+1 ... 1 on turn t+5 and 0 on t+6 (can
+launch again). A robot hit on turn t ignores its commands on turns t+1 and t+2 (only t+1 if an
+active ally stands next to it at the end of turn t).
 
 ## 4. Commands
 
@@ -103,20 +118,27 @@ spaces are tolerated, any text after the parameters is a message displayed above
 | `WAIT` | 1 | nothing |
 | `MOVE UP\|DOWN\|LEFT\|RIGHT` | 1 | move one square |
 | `MOVE x y` | 1 | one step along a shortest path to (x,y). Walls are obstacles, robots are ignored, portals are used. If (x,y) is a wall, outside the board, unreachable or the robot's square: no move |
-| `SHOOT UP\|DOWN\|LEFT\|RIGHT` | 3 | shoot paint (see above). Accepted in earlier leagues? **No**: it is an invalid command before league 3 |
+| `PAINT` | 1 | paint the robot's square (whole turn, no move) |
+| `BOMB UP\|DOWN\|LEFT\|RIGHT [n]` | 2 | launch a rolling bomb (whole turn, no move), or relay an allied bomb arriving on the robot. Optional fuse n ≥ 1: the bomb explodes after rolling n squares |
+
+The fuse is the third word when it starts like a number (a digit, or `+`/`-` followed by a
+digit); it must then be an integer ≥ 1 (`BOMB UP 0`, `BOMB UP -2`, `BOMB UP 1.5` are invalid).
+Otherwise the third word starts the message (`BOMB UP go` has no fuse).
 
 Invalid commands (unknown keyword, missing/invalid parameter, command not available in the
-league) eliminate the player with a clear message. `SHOOT` while on cooldown or stunned is
-valid and does nothing.
+league) crash the player with a clear message. `BOMB` while on cooldown (and not relaying) or
+stunned is valid and does nothing.
 
 ## 5. Protocol
 
-Ownership in the map and robot lists is **relative to the reader**: `0` = you, `1` = opponent.
+Ownership is **relative to the reader**. Grid: `0` = your team, `1` = the opposing team. Robots
+and bombs: owner `0` = you, `1` = your ally, `2` = the enemy whose spawns mirror yours (player
+`myId xor 1`), `3` = the other enemy.
 
 **Initialization input**
 
 ```
-myId                         0 or 1
+myId                         0 to 3 (team = myId % 2, ally = myId xor 2)
 width height
 robotsPerPlayer
 portalCount                  0, 2 or 4
@@ -127,15 +149,16 @@ portalCount lines: x y linkedX linkedY
 
 ```
 turn                         1..100
-myScore opponentScore        painted squares
-height lines of width chars  '#' wall, '.' neutral, '0' your paint, '1' opponent paint
-robotCount                   both players
-robotCount lines: robotId owner x y stun cooldown     owner: 0 you, 1 opponent
+myTeamScore opponentTeamScore
+height lines of width chars  '#' wall, '.' neutral, '0' your team's paint, '1' opposing team's paint
+robotCount                   robots on the board (crashed players' robots are removed)
+robotCount lines: robotId owner x y stun cooldown
 bombCount
-bombCount lines: x y
+bombCount lines: bombId owner x y direction fuse      direction U/D/L/R, fuse -1 if none
 ```
 
-Robot ids: player 0 owns `0 .. k-1`, player 1 owns `k .. 2k-1` (k = robots per player).
+Robot ids: player p owns `p*k .. p*k+k-1` (k = robots per player). Bomb ids increase in launch
+order.
 
 **Output for one turn:** `robotsPerPlayer` lines.
 
@@ -143,26 +166,28 @@ Time: 1000 ms first turn, 50 ms per turn.
 
 ## 6. Maps
 
-Generated by `map/MapGenerator` from the game seed. Every map is **symmetric** (either mirrored
-left/right or rotated 180°), fully connected (every non-wall square reachable on foot), with
-spawns of player 1 mirroring those of player 0 on the opposite side. Map styles (each game picks
-one, shown in the viewer and the game summary):
+Generated by `map/MapGenerator` from the game seed. Every map is **team-symmetric** (mirrored
+left/right or rotated 180°) and fully connected. Team 0 spawns on the left part; player 1's
+spawns are the mirror images of player 0's and player 3's those of player 2's (allies are not
+symmetric to each other: spawns are placed one per horizontal band, alternating between player 0
+and player 2). Spawn squares are painted at the start. Map styles (shown in the viewer and the
+game summary): Arena, Maze, Caves, Rooms, Lanes, Islands. League 1 only uses Arena. Portals
+(league 2+, ~50% of maps): 1 or 2 pairs, each linking a square to its mirror image.
 
-- **Arena** — open field with scattered pillars.
-- **Maze** — braided maze with wide corridors and many loops.
-- **Caves** — organic cellular-automata caves.
-- **Rooms** — rooms linked by doors and corridors.
-- **Lanes** — long horizontal/vertical lanes with gaps, good for cutting.
-- **Islands** — wall islands of random shapes.
-
-League 1 only uses Arena. Wall density 8–35%. Portals (league 2+, ~50% of maps): 1 or 2 pairs,
-each pair links a square to its mirror image (so the map stays symmetric).
+Still to do (maps): smaller boards tuned for 4–8 robots, long straight lanes ending on a wall
+to roll bombs along.
 
 ## 7. Viewer
 
-1920×1080. Board centred in the frame of the background artwork, HUD under it (territory bar,
-turn counter, map style name). Player 0 is blue, player 1 orange (matching the robot artwork).
-Effects: eased moves, paint splash, capture wave (squares flip in a wave from the border with a
-"+N" popup), shot projectile and splatter, stun stars/blink, bomb pick-up explosion, portal
-swirl, bump when blocked. Options: DEBUG (coordinates, ids), ROBOT MESSAGES. Tooltips on robots,
-bombs, portals.
+1920×1080. Board centred in the frame of the background artwork, one side panel per team, HUD
+under the board (team territory bar, turn counter, map style name). Team 0 in blues, team 1 in
+oranges (ally shades close). Effects: eased moves, paint splash, rolling bombs moving square by
+square in two sub-steps, explosion rings and shake, stun stars, portal swirl, bump when blocked,
+crashed robots fading out. Options: DEBUG (coordinates, ids), ROBOT MESSAGES. Tooltips on
+robots, bombs, portals.
+
+The model exposes for the viewer (`TurnResult`): crashes (player, removed robots and their last
+squares), stunned robots, moves, portal jumps, paint claims (`PaintEvent`, duo squares flagged
+with the partner), bomb launches, bomb moves per sub-step, relays (new owner, direction, fuse),
+explosions (sub-step, cause WALL/ROBOT/BOMB/FUSE, impact, cone, painted squares, stunned
+robots), wake-ups and the square colour changes.

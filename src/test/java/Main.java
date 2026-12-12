@@ -11,9 +11,9 @@ import javax.tools.ToolProvider;
  *
  * <pre>
  * Main [league] [seed]
- *   league  1..4 (default {@link #LEAGUE})
+ *   league  1..3 (default {@link #LEAGUE})
  *   seed    map seed (default {@link #SEED}; "random" for a random one)
- * The league boss config/levelN/Boss.java plays both seats.
+ * The league boss config/levelN/Boss.java plays the 4 seats (2 vs 2).
  * Run it from the IDE (test classpath), e.g. with the arguments "3 7", from the project root (the
  * bosses are compiled from config/).
  * System properties: -Dport=8888, -Dtalk=true (boss robots also send a short message, to check
@@ -22,10 +22,10 @@ import javax.tools.ToolProvider;
  */
 public class Main {
 
-    static final int LEAGUE = 4;
+    static final int LEAGUE = 3;
     static final String SEED = "42";
 
-    private static final String[] NAMES = {"Bob", "Alice"};
+    private static final String[] NAMES = {"Bob", "Alice", "Carol", "Dave"};
 
     public static void main(String[] args) throws Exception {
         int league = args.length > 0 ? Integer.parseInt(args[0]) : LEAGUE;

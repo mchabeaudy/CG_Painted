@@ -72,7 +72,6 @@ public final class Layout {
                 return league1();
             case 2:
             case 3:
-            case 4:
                 return league234();
             default:
                 throw new IllegalArgumentException("No layout for league " + level);

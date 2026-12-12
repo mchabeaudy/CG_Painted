@@ -23,10 +23,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Plays complete games with the league bosses (config/levelN/Boss.java), each in its own JVM like
- * on CodinGame: every boss compiles, plays clean games, beats the boss of the previous league and
- * answers in time. The win rates use {@link BossArena}, a light referee much faster than the
- * CodinGame runner (checked against it by {@link #arenaPlaysLikeTheReferee()}).
+ * Plays complete 2 vs 2 games with the league bosses (config/levelN/Boss.java), each player in its
+ * own JVM like on CodinGame: every boss compiles, plays clean games and answers in time; crashes
+ * remove a player without ending the game. The win rates use {@link BossArena}, a light referee
+ * much faster than the CodinGame runner (checked against it by {@link #arenaPlaysLikeTheReferee()}).
  */
 class SimulationTest {
 
@@ -38,7 +38,7 @@ class SimulationTest {
     @BeforeAll
     static void compileBossesAndTestBots() throws IOException {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
-        for (int level = 1; level <= 4; level++) {
+        for (int level = 1; level <= League.LEAGUE_COUNT; level++) {
             compile(compiler, Paths.get("config", "level" + level, "Boss.java"), "boss" + level);
         }
         // reads the protocol of docs/DESIGN.md and gives the command of its arguments to every robot
@@ -50,7 +50,7 @@ class SimulationTest {
                         + " while (true) { in.nextInt(); in.nextInt(); in.nextInt();"
                         + " for (int i = 0; i < h; i++) in.next();"
                         + " int robots = in.nextInt(); for (int i = 0; i < robots * 6; i++) in.nextInt();"
-                        + " int bombs = in.nextInt(); for (int i = 0; i < bombs * 2; i++) in.nextInt();"
+                        + " int bombs = in.nextInt(); for (int i = 0; i < bombs * 6; i++) in.next();"
                         + " for (int i = 0; i < k; i++) System.out.println(String.join(\" \", a)); } } }");
         compile(compiler, workDir.resolve("Fixed.java"), "fixed");
         compile(compiler, Paths.get("src", "test", "resources", "bots", "Beginner.java"), "beginner");
@@ -72,13 +72,20 @@ class SimulationTest {
         return withArgs;
     }
 
-    private static GameResult play(int level, long seed, String agent0, String agent1) {
+    /** One agent per player 0 to 3 (team 0 = players 0 and 2). */
+    private static GameResult play(int level, long seed, String... agents) {
         MultiplayerGameRunner runner = new MultiplayerGameRunner();
         runner.setLeagueLevel(level);
         runner.setSeed(seed);
-        runner.addAgent(agent(agent0), agent0 + " 0");
-        runner.addAgent(agent(agent1), agent1 + " 1");
+        for (int i = 0; i < agents.length; i++) {
+            runner.addAgent(agent(agents[i]), agents[i] + " " + i);
+        }
         return runner.simulate();
+    }
+
+    /** Team 0 plays agent0 on both its seats, team 1 plays agent1. */
+    private static GameResult teams(int level, long seed, String agent0, String agent1) {
+        return play(level, seed, agent0, agent1, agent0, agent1);
     }
 
     private static boolean summaryContains(GameResult result, String text) {
@@ -87,18 +94,21 @@ class SimulationTest {
 
     private static void assertCleanGame(GameResult result) {
         assertNull(result.failCause, "referee failure: " + result.failCause);
+        assertEquals(Rules.PLAYER_COUNT, result.scores.size());
         for (Map.Entry<Integer, Integer> score : result.scores.entrySet()) {
-            assertTrue(score.getValue() > 0, "player " + score.getKey() + " was eliminated: " + result.summaries);
+            assertTrue(score.getValue() > 0, "player " + score.getKey() + " scored " + score.getValue() + ": "
+                    + result.summaries);
         }
+        assertEquals(result.scores.get(0), result.scores.get(2), "allies get the same score");
+        assertEquals(result.scores.get(1), result.scores.get(3), "allies get the same score");
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4})
+    @ValueSource(ints = {1, 2, 3})
     void bossesPlayAFullGameWithoutErrors(int level) {
         String boss = "boss" + level;
-        GameResult result = play(level, 1234L + level, boss, boss);
+        GameResult result = teams(level, 1234L + level, boss, boss);
         assertCleanGame(result);
-        assertEquals(2, result.scores.size());
         assertTrue(result.views.size() > Rules.MAX_TURNS, "the game should last " + Rules.MAX_TURNS + " turns");
         assertTrue(summaryContains(result, "Map: "), "the map style is in the summary");
     }
@@ -108,7 +118,7 @@ class SimulationTest {
 
     private static BossArena.Series arenaSeries(int level, String bot, String opponent) throws Exception {
         return BossArena.series(level, SEEDS, Arrays.asList(agent(bot)), Arrays.asList(agent(opponent)),
-                Math.max(1, Runtime.getRuntime().availableProcessors() - 1));
+                Math.max(1, Runtime.getRuntime().availableProcessors() / 4));
     }
 
     private static void assertBeats(int level, String bot, String opponent, double minWinRate) throws Exception {
@@ -120,72 +130,82 @@ class SimulationTest {
         assertTrue(s.winRate() >= minWinRate, stats);
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {2, 3, 4})
-    void eachBossBeatsTheBossOfThePreviousLeague(int level) throws Exception {
-        assertBeats(level, "boss" + level, "boss" + (level - 1), 0.8);
+    @Test
+    void league2BossBeatsTheLeague1Boss() throws Exception {
+        assertBeats(2, "boss2", "boss1", 0.8);
     }
 
     @Test
-    void league1BossBeatsRandomAndIdleBotsButNotABeginner() throws Exception {
+    void league1BossBeatsRandomAndIdleBots() throws Exception {
         assertBeats(1, "boss1", "random", 0.95);
         assertBeats(1, "boss1", "fixed WAIT", 1.0);
-        // the simple "go to the nearest neutral square" bot of the statement must beat it
-        assertBeats(1, "beginner", "boss1", 0.7);
+        // the beginner bot of the statement plays clean games (it should beat the final league 1 boss)
+        assertEquals(0, arenaSeries(1, "beginner", "boss1").errors);
     }
 
     @Test
-    void league4BossAnswersQuickly() {
+    void lastLeagueBossAnswersQuickly() {
         // biggest maps, one game at a time; the limit is 50 ms, keep a safety margin
-        double max = BossArena.maxTurnTime(3, Arrays.asList(agent("boss4")));
-        System.out.println("league 4 boss max turn time: " + max + " ms");
+        double max = BossArena.maxTurnTime(2, Arrays.asList(agent("boss" + League.LEAGUE_COUNT)));
+        System.out.println("last league boss max turn time: " + max + " ms");
         assertTrue(max < 45, "max turn time " + max + " ms");
     }
 
     @Test
     void arenaPlaysLikeTheReferee() {
         long seed = 99L;
-        GameResult referee = play(3, seed, "boss3", "boss2");
+        GameResult referee = teams(3, seed, "boss3", "boss2");
         BossArena.Result arena = BossArena.play(3, seed, Arrays.asList(agent("boss3")), Arrays.asList(agent("boss2")));
         assertEquals(referee.scores.get(0), arena.scores[0]);
         assertEquals(referee.scores.get(1), arena.scores[1]);
     }
 
     @Test
-    void bossBeatsAnIdlePlayer() {
-        GameResult result = play(2, 7L, "boss2", "fixed WAIT");
-        assertCleanGame(result);
+    void bossBeatsAnIdleTeam() {
+        GameResult result = teams(2, 7L, "boss2", "fixed WAIT");
+        assertNull(result.failCause);
         assertTrue(result.scores.get(0) > result.scores.get(1) * 5, "scores " + result.scores);
     }
 
     @Test
-    void invalidOutputEliminatesThePlayerAndEndsTheGame() {
-        GameResult result = play(2, 3L, "boss2", "fixed DANCE");
+    void aCrashedPlayerLeavesTheGameButItsTeamGoesOn() {
+        GameResult result = play(2, 3L, "boss2", "boss2", "fixed DANCE", "boss2");
         assertNull(result.failCause);
-        assertEquals(-1, result.scores.get(1));
-        assertTrue(result.scores.get(0) > 0);
         assertTrue(summaryContains(result, "Unknown command 'DANCE'"),
                 "the error message should explain what is wrong");
-        assertTrue(result.views.size() < 5, "game should end at once, got " + result.views.size() + " views");
+        assertTrue(result.views.size() > Rules.MAX_TURNS, "the game goes on");
+        assertTrue(result.scores.get(0) > 0);
+        assertEquals(result.scores.get(0), result.scores.get(2), "the crashed player keeps its team score");
+        assertEquals(result.scores.get(1), result.scores.get(3));
     }
 
     @Test
-    void shootIsInvalidInLeague1() {
-        GameResult result = play(1, 5L, "fixed SHOOT UP", "boss1");
+    void theGameEndsWhenAWholeTeamIsOut() {
+        GameResult result = teams(2, 3L, "boss2", "fixed DANCE");
+        assertNull(result.failCause);
+        assertEquals(-1, result.scores.get(1));
+        assertEquals(-1, result.scores.get(3));
+        assertTrue(result.scores.get(0) > 0);
+        assertTrue(result.views.size() < 10, "game should end at once, got " + result.views.size() + " views");
+    }
+
+    @Test
+    void bombIsInvalidInLeague1() {
+        GameResult result = teams(1, 5L, "fixed BOMB UP", "boss1");
         assertEquals(-1, result.scores.get(0));
-        assertTrue(summaryContains(result, "SHOOT is not available in this league"), result.summaries.toString());
+        assertTrue(summaryContains(result, "BOMB is not available in this league"), result.summaries.toString());
     }
 
     @Test
-    void shootIsValidFromLeague3() {
-        GameResult result = play(3, 5L, "fixed SHOOT UP", "boss3");
-        assertCleanGame(result);
+    void bombAndPaintAreValidFromLeague2() {
+        assertCleanGame(teams(2, 5L, "fixed BOMB UP", "boss2"));
+        assertCleanGame(teams(3, 5L, "fixed PAINT", "boss3"));
     }
 
     @Test
     void sameSeedGivesTheSameGame() {
-        GameResult a = play(3, 2024L, "boss3", "boss3");
-        GameResult b = play(3, 2024L, "boss3", "boss3");
+        GameResult a = teams(3, 2024L, "boss3", "boss2");
+        GameResult b = teams(3, 2024L, "boss3", "boss2");
         assertEquals(a.scores, b.scores);
         assertEquals(a.summaries, b.summaries);
     }

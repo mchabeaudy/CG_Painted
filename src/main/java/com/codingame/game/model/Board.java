@@ -49,6 +49,19 @@ public final class Board {
         return inBounds(p) && get(p) != Cell.WALL;
     }
 
+    /** Number of squares painted by the team (both of its players). */
+    public int teamScore(int team) {
+        int score = 0;
+        for (Cell[] row : cells) {
+            for (Cell cell : row) {
+                if (cell.isOwnedByTeam(team)) {
+                    score++;
+                }
+            }
+        }
+        return score;
+    }
+
     /** Number of squares painted by the player. */
     public int score(int player) {
         int score = 0;

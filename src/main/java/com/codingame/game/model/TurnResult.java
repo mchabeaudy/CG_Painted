@@ -1,12 +1,17 @@
 package com.codingame.game.model;
 
-import com.codingame.game.model.event.Capture;
+import com.codingame.game.model.event.BombLaunch;
+import com.codingame.game.model.event.BombMove;
+import com.codingame.game.model.event.BombRelay;
+import com.codingame.game.model.event.Crash;
 import com.codingame.game.model.event.Explosion;
 import com.codingame.game.model.event.MoveEvent;
+import com.codingame.game.model.event.PaintEvent;
 import com.codingame.game.model.event.PortalJump;
-import com.codingame.game.model.event.ShotEvent;
 import com.codingame.game.model.event.SquareChange;
+import com.codingame.game.model.event.WakeUp;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Everything that happened during one turn, in resolution order: what the viewer animates and
@@ -15,33 +20,43 @@ import java.util.List;
 public final class TurnResult {
 
     private final int turn;
+    private final List<Crash> crashes;
     private final List<Integer> stunnedRobotIds;
     private final List<MoveEvent> moves;
     private final List<PortalJump> portalJumps;
-    private final List<ShotEvent> shots;
-    private final List<Point> robotPaint;
+    private final List<PaintEvent> paints;
+    private final List<BombLaunch> launches;
+    private final List<BombMove> bombMoves;
+    private final List<BombRelay> relays;
     private final List<Explosion> explosions;
-    private final List<Capture> captures;
-    private final List<Bomb> spawnedBombs;
+    private final List<WakeUp> wakeUps;
     private final List<SquareChange> changes;
 
-    TurnResult(int turn, List<Integer> stunnedRobotIds, List<MoveEvent> moves, List<PortalJump> portalJumps,
-            List<ShotEvent> shots, List<Point> robotPaint, List<Explosion> explosions, List<Capture> captures,
-            List<Bomb> spawnedBombs, List<SquareChange> changes) {
+    TurnResult(int turn, List<Crash> crashes, List<Integer> stunnedRobotIds, List<MoveEvent> moves,
+            List<PortalJump> portalJumps, List<PaintEvent> paints, List<BombLaunch> launches,
+            List<BombMove> bombMoves, List<BombRelay> relays, List<Explosion> explosions, List<WakeUp> wakeUps,
+            List<SquareChange> changes) {
         this.turn = turn;
+        this.crashes = List.copyOf(crashes);
         this.stunnedRobotIds = List.copyOf(stunnedRobotIds);
         this.moves = List.copyOf(moves);
         this.portalJumps = List.copyOf(portalJumps);
-        this.shots = List.copyOf(shots);
-        this.robotPaint = List.copyOf(robotPaint);
+        this.paints = List.copyOf(paints);
+        this.launches = List.copyOf(launches);
+        this.bombMoves = List.copyOf(bombMoves);
+        this.relays = List.copyOf(relays);
         this.explosions = List.copyOf(explosions);
-        this.captures = List.copyOf(captures);
-        this.spawnedBombs = List.copyOf(spawnedBombs);
+        this.wakeUps = List.copyOf(wakeUps);
         this.changes = List.copyOf(changes);
     }
 
     public int getTurn() {
         return turn;
+    }
+
+    /** Players who crashed before this turn was played (their robots are already removed). */
+    public List<Crash> getCrashes() {
+        return crashes;
     }
 
     /** Robots that were stunned at the start of the turn and ignored their command. */
@@ -59,37 +74,42 @@ public final class TurnResult {
         return portalJumps;
     }
 
-    /** Shots fired (SHOOT commands while on cooldown or stunned do not appear). */
-    public List<ShotEvent> getShots() {
-        return shots;
+    /** Squares claimed by PAINT commands, duo paint bonus squares included. */
+    public List<PaintEvent> getPaints() {
+        return paints;
     }
 
-    /** Squares whose colour changed when the robots painted the square they stand on. */
-    public List<Point> getRobotPaint() {
-        return robotPaint;
+    /** New bombs (BOMB commands of robots that are not stunned, on cooldown 0 and do not relay). */
+    public List<BombLaunch> getLaunches() {
+        return launches;
     }
 
+    /** Every square rolled by a bomb, in sub-step order (sub-step 1 then 2). */
+    public List<BombMove> getBombMoves() {
+        return bombMoves;
+    }
+
+    /** The bomb moves of one sub-step (1 or 2). */
+    public List<BombMove> getBombMoves(int subStep) {
+        return bombMoves.stream().filter(m -> m.getSubStep() == subStep).collect(Collectors.toList());
+    }
+
+    public List<BombRelay> getRelays() {
+        return relays;
+    }
+
+    /** Explosions in order of sub-step (0, 1, 2). */
     public List<Explosion> getExplosions() {
         return explosions;
     }
 
-    /** Captured areas, one event per area. */
-    public List<Capture> getCaptures() {
-        return captures;
-    }
-
-    /** Bombs that appeared at the end of the turn. */
-    public List<Bomb> getSpawnedBombs() {
-        return spawnedBombs;
+    /** Stunned robots helped by an adjacent ally at the end of the turn. */
+    public List<WakeUp> getWakeUps() {
+        return wakeUps;
     }
 
     /** Every square whose colour differs between the start and the end of the turn. */
     public List<SquareChange> getChanges() {
         return changes;
-    }
-
-    /** Number of squares captured by the player this turn. */
-    public int capturedBy(int player) {
-        return captures.stream().filter(c -> c.getPlayer() == player).mapToInt(Capture::getSize).sum();
     }
 }
