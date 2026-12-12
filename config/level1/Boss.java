@@ -36,6 +36,11 @@ class Player {
 
     static int width, height, cells;
     static int[] portalExit;
+    static int myId, perPlayer;
+    /** Team 1 plays in the mirror image of the map so that its choices mirror those of team 0. */
+    static boolean flipX, flipY;
+    static boolean symmetryKnown;
+    static int[][] portalList;
     static boolean[] wall;
     static char[] owner;
 
@@ -51,40 +56,53 @@ class Player {
 
     public static void main(String[] args) {
         Scanner in = new Scanner(System.in);
-        in.nextInt();
+        myId = in.nextInt();
         width = in.nextInt();
         height = in.nextInt();
-        in.nextInt();
+        perPlayer = in.nextInt();
         cells = width * height;
         int portalCount = in.nextInt();
-        portalExit = new int[cells];
-        Arrays.fill(portalExit, -1);
+        portalList = new int[portalCount][4];
         for (int i = 0; i < portalCount; i++) {
-            int x = in.nextInt(), y = in.nextInt(), lx = in.nextInt(), ly = in.nextInt();
-            portalExit[y * width + x] = ly * width + lx;
+            for (int j = 0; j < 4; j++) {
+                portalList[i][j] = in.nextInt();
+            }
         }
         while (true) {
             in.nextInt();
             in.nextInt();
             in.nextInt();
+            String[] rows = new String[height];
+            for (int y = 0; y < height; y++) {
+                rows[y] = in.next();
+            }
+            int robotCount = in.nextInt();
+            int[][] rawRobots = new int[robotCount][6];
+            for (int i = 0; i < robotCount; i++) {
+                for (int j = 0; j < 6; j++) {
+                    rawRobots[i][j] = in.nextInt();
+                }
+            }
+            if (!symmetryKnown) {
+                detectSymmetry(rows, rawRobots);
+            }
             wall = new boolean[cells];
             owner = new char[cells];
             for (int y = 0; y < height; y++) {
-                String row = in.next();
                 for (int x = 0; x < width; x++) {
-                    wall[y * width + x] = row.charAt(x) == '#';
-                    owner[y * width + x] = row.charAt(x);
+                    int c = canon(x, y);
+                    wall[c] = rows[y].charAt(x) == '#';
+                    owner[c] = rows[y].charAt(x);
                 }
             }
-            int robotCount = in.nextInt();
-            robots = new int[robotCount][6];
+            robots = rawRobots;
             occupant = new int[cells];
             Arrays.fill(occupant, -1);
             for (int i = 0; i < robotCount; i++) {
-                for (int j = 0; j < 6; j++) {
-                    robots[i][j] = in.nextInt();
-                }
-                occupant[robots[i][3] * width + robots[i][2]] = i;
+                int c = canon(robots[i][2], robots[i][3]);
+                robots[i][2] = c % width;
+                robots[i][3] = c / width;
+                occupant[c] = i;
             }
             int bombCount = in.nextInt();
             bombs = new int[bombCount][6];
@@ -92,8 +110,57 @@ class Player {
                 for (int j = 0; j < 6; j++) {
                     bombs[i][j] = j == 4 ? DIR_CHARS.indexOf(in.next().charAt(0)) : in.nextInt();
                 }
+                int c = canon(bombs[i][2], bombs[i][3]);
+                bombs[i][2] = c % width;
+                bombs[i][3] = c / width;
+                bombs[i][4] = flipDir(bombs[i][4]);
             }
             play();
+        }
+    }
+
+    // ------------------------------------------------------------------ team-canonical frame
+
+    /** Index of the square (x, y) in the frame of the reader (mirrored for team 1). */
+    static int canon(int x, int y) {
+        return (flipY ? height - 1 - y : y) * width + (flipX ? width - 1 - x : x);
+    }
+
+    /** The mapping is its own inverse: maps a direction between the real and the canonical frame. */
+    static int flipDir(int d) {
+        if (d < 2) {
+            return flipX ? d ^ 1 : d;
+        }
+        return flipY ? d ^ 1 : d;
+    }
+
+    /** Team 1 detects the symmetry of the map (mirror or half-turn) and plays through it. */
+    static void detectSymmetry(String[] rows, int[][] rs) {
+        symmetryKnown = true;
+        if (myId % 2 == 1) {
+            boolean mirror = true, half = true;
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    boolean w = rows[y].charAt(x) == '#';
+                    mirror &= w == (rows[y].charAt(width - 1 - x) == '#');
+                    half &= w == (rows[height - 1 - y].charAt(width - 1 - x) == '#');
+                }
+            }
+            for (int[] a : rs) {
+                for (int[] b : rs) {
+                    if (a[1] == 0 && b[1] == 2 && a[0] % perPlayer == b[0] % perPlayer) {
+                        mirror &= b[2] == width - 1 - a[2] && b[3] == a[3];
+                        half &= b[2] == width - 1 - a[2] && b[3] == height - 1 - a[3];
+                    }
+                }
+            }
+            flipX = true;
+            flipY = !mirror && half;
+        }
+        portalExit = new int[cells];
+        Arrays.fill(portalExit, -1);
+        for (int[] p : portalList) {
+            portalExit[canon(p[0], p[1])] = canon(p[2], p[3]);
         }
     }
 
@@ -125,10 +192,19 @@ class Player {
         int[][] teamDist = teamDistances();
         StringBuilder out = new StringBuilder();
         for (int r : mine) {
-            out.append(decide(r, teamDist)).append('\n');
+            out.append(toReal(decide(r, teamDist))).append('\n');
         }
         System.out.print(out);
         System.out.flush();
+    }
+
+    /** Translates a command of the canonical frame into the real frame. */
+    static String toReal(String cmd) {
+        String[] w = cmd.split(" ");
+        if (w.length > 1 && (w[0].equals("MOVE") || w[0].equals("BOMB"))) {
+            w[1] = DIRS[flipDir(Arrays.asList(DIRS).indexOf(w[1]))];
+        }
+        return String.join(" ", w);
     }
 
     /** Marks the cone of a friendly bomb in flight as already mine. */

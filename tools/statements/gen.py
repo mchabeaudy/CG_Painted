@@ -95,15 +95,15 @@ def legend():
 def league_alert():
     news = {
         1: t('In this first league each player controls <b>a single robot</b> on a small arena: move, paint, and '
-             'paint side by side with your ally (<b>duo paint</b>). Rolling bombs, portals, bigger maps and more '
+             'paint side by side with your ally (<b>duo paint</b>). Rolling bombs, portals, more map styles and more '
              'robots are waiting in the next leagues.',
              'Dans cette première ligue, chaque joueur contrôle <b>un seul robot</b> dans une petite arène : '
              'déplacez-vous, peignez, et peignez côte à côte avec votre allié (<b>peinture en duo</b>). Bombes '
-             'roulantes, portails, cartes plus grandes et plus de robots vous attendent dans les ligues suivantes.'),
+             'roulantes, portails, plus de styles de carte et plus de robots vous attendent dans les ligues suivantes.'),
         2: t('New in this league: the <action>BOMB</action> command (<b>rolling bombs</b>, explosions, stun, '
-             'cooldown, fuse and <b>relay</b>), bigger maps in <b>6 map styles</b>, and <b>portals</b>.',
+             'cooldown, fuse and <b>relay</b>), <b>6 map styles</b> and <b>portals</b>.',
              'Nouveau dans cette ligue : la commande <action>BOMB</action> (<b>bombes roulantes</b>, explosions, '
-             'étourdissement, recharge, mèche et <b>relais</b>), des cartes plus grandes en <b>6 styles</b>, et des '
+             'étourdissement, recharge, mèche et <b>relais</b>), <b>6 styles</b> de carte et des '
              '<b>portails</b>.'),
         3: t('New in this league: <b>2 robots</b> per player (8 robots on the map) and even bigger maps.',
              'Nouveau dans cette ligue : <b>2 robots</b> par joueur (8 robots sur la carte) et des cartes encore '
@@ -171,9 +171,9 @@ def rules_section():
           'downwards.' % (c(0), c(0)),
           '(%s,%s) est la case en haut à gauche. <var>x</var> augmente vers la droite et <var>y</var> augmente vers '
           'le bas.' % (c(0), c(0))),
-        t('<b>Walls</b> cannot be crossed by robots nor by bombs. The edges of the map are walls too.',
-          'Les <b>murs</b> ne peuvent être franchis ni par les robots ni par les bombes. Les bords de la carte '
-          'sont aussi des murs.'),
+        t('<b>Walls</b> cannot be crossed by robots nor by bombs. The outside of the map acts like a wall.',
+          'Les <b>murs</b> ne peuvent être franchis ni par les robots ni par les bombes. L\'extérieur de la carte '
+          'se comporte comme un mur.'),
         t('Every other square is neutral or painted with the colour of one of the players. The squares where the '
           'robots start are already painted.',
           'Toute autre case est neutre ou peinte à la couleur d\'un des joueurs. Les cases de départ des robots '
@@ -481,6 +481,18 @@ def expert():
           'again every turn. It ignores robots, so the move may fail.',
           '<action>MOVE</action> <var>x</var> <var>y</var> n\'avance que d\'une case par tour ; le chemin est '
           'recalculé à chaque tour. Il ignore les robots : le déplacement peut donc échouer.'),
+        t('Ties between shortest paths of <action>MOVE</action> <var>x</var> <var>y</var> are broken by the order '
+          'in which neighbours are explored: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, '
+          '<action>DOWN</action> for team 0, and the mirror image of that order for team 1 (the map is symmetric: '
+          '<action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> if it is '
+          'mirrored left/right, <action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, '
+          '<action>UP</action> if it is rotated by half a turn).',
+          'Les égalités entre plus courts chemins de <action>MOVE</action> <var>x</var> <var>y</var> sont départagées '
+          'par l\'ordre d\'exploration des voisins : <action>LEFT</action>, <action>RIGHT</action>, '
+          '<action>UP</action>, <action>DOWN</action> pour l\'équipe 0, et l\'image miroir de cet ordre pour '
+          'l\'équipe 1 (la carte est symétrique : <action>RIGHT</action>, <action>LEFT</action>, '
+          '<action>UP</action>, <action>DOWN</action> si elle est en miroir gauche/droite, <action>RIGHT</action>, '
+          '<action>LEFT</action>, <action>DOWN</action>, <action>UP</action> si elle est tournée d\'un demi-tour).'),
     ]
     if L >= 2:
         items += [
@@ -488,7 +500,7 @@ def expert():
               'explodes. Then the bombs on the map roll their %s squares in two sub-steps. In each sub-step: bombs '
               'about to enter a wall explode where they are; bombs that cross, enter the same square, or enter the '
               'square of a bomb that stays there explode; the others roll one square; a bomb that entered a robot\'s '
-              'square is relayed by it (unless it was already hit this turn) or explodes there; a bomb whose fuse is spent explodes on its new square. '
+              'square is relayed by it (if the robot is not stunned, was not hit by an explosion this turn and has not already relayed this turn) or explodes there; a bomb whose fuse is spent explodes on its new square. '
               'Last, the <action>BOMB</action> commands that did not relay a bomb launch new bombs (if the cooldown '
               'is %s and the robot was not hit by an explosion this turn). Launched and relayed bombs start rolling on the next turn.' % (c(2), c(0)),
               '<b>Les bombes en détail</b> : d\'abord, une bombe sur la case d\'un robot de l\'autre équipe (il a '
@@ -496,7 +508,7 @@ def expert():
               'chaque sous-étape : les bombes sur le point d\'entrer dans un mur explosent là où elles sont ; les '
               'bombes qui se croisent, entrent sur la même case, ou entrent sur la case d\'une bombe qui y reste '
               'explosent ; les autres roulent d\'une case ; une bombe entrée sur la case d\'un robot est relayée par '
-              'lui (sauf s\'il a déjà été touché ce tour-ci) ou y explose ; une bombe dont la mèche est épuisée explose sur sa nouvelle case. Enfin, les '
+              'lui (s\'il n\'est pas étourdi, n\'a pas été touché par une explosion ce tour-ci et n\'a pas déjà relayé ce tour-ci) ou y explose ; une bombe dont la mèche est épuisée explose sur sa nouvelle case. Enfin, les '
               'commandes <action>BOMB</action> qui n\'ont pas relayé de bombe lancent de nouvelles bombes (si la '
               'recharge vaut %s et que le robot n\'a pas été touché par une explosion ce tour-ci). Les bombes lancées et relayées commencent à rouler au tour suivant.'
               % (c(2), c(0))),
@@ -787,8 +799,8 @@ def welcome():
          'can be <b>relayed</b> by your ally.',
          'Vous pouvez maintenant faire rouler des <b>bombes</b> avec <b>BOMB</b> : elles peignent un cône en T, '
          'étourdissent les robots touchés et peuvent être <b>relayées</b> par votre allié.'),
-       t('The maps are bigger, come in <b>6 styles</b>, and <b>portals</b> may beam your robots across the map!',
-         'Les cartes sont plus grandes, en <b>6 styles</b>, et des <b>portails</b> peuvent téléporter vos robots '
+       t('The maps keep the same size but come in <b>6 styles</b>, and <b>portals</b> may beam your robots across the map!',
+         'Les cartes gardent la même taille mais existent en <b>6 styles</b>, et des <b>portails</b> peuvent téléporter vos robots '
          'd\'un bout à l\'autre de la carte !'),
        t('See the updated statement for details.', 'Consultez l\'énoncé mis à jour pour les détails.'))
     return '''<div style="text-align: center">
