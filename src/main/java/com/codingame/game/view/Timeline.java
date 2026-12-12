@@ -21,6 +21,17 @@ final class Timeline {
     static final double BOMB_START = 0.45;
     static final double BOMB_STEP = 0.2;
 
+    /** Wake-up of stunned robots next to an active ally, at the end of the turn. */
+    static final double WAKE = 0.86;
+
+    /** A crashed robot has glitched until then, then breaks into pixels. */
+    static final double DISINTEGRATE_TIME = 0.15;
+
+    /** Delay between two squares of the T cone, per square away from the impact. */
+    static final double CONE_STAGGER = 0.035;
+    /** The far squares of a duo paint pop after the squares under the robots. */
+    static final double DUO_STAGGER = 0.05;
+
     /** Duration of a square popping to its new colour. */
     static final double POP = 0.12;
 
