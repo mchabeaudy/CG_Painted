@@ -89,14 +89,14 @@ out, the game ends there. Then, in this order (`GameState.playTurn`, one phase c
       6. a moving bomb whose fuse reached 0 (and was not relayed) explodes on its new square.
    3. **Launch.** Every `BOMB dir [n]` command not used by a relay, from a robot that is not
       stunned and has `cooldown == 0`, creates a bomb on the robot's square: owner = its player,
-      direction `dir`, fuse `n` (or none). This also holds for a robot hit by an explosion during
-      this turn (step 1). A `BOMB` command is never both a relay and a launch.
+      direction `dir`, fuse `n` (or none). A robot hit by an explosion during this turn (steps 1–2)
+      launches nothing. A `BOMB` command is never both a relay and a launch.
    - A newly launched or relayed bomb stays on its square for the rest of the turn and starts
      rolling on the **next** turn, so players see it in their input before it moves. A bomb
      launched against a wall therefore explodes on its launch square during sub-step 1 of the next
      turn (stunning the launcher if it stayed there).
    - Two bombs reaching a relayer during the same sub-step collide (rule 3) and both explode on
-     it: no relay, the relayer is hit, and its `BOMB` command then launches a new bomb (launch rule).
+     it: no relay, the relayer is hit and launches nothing.
    - A bomb ignores portals (it rolls over them).
    - **Explosion** of a bomb travelling in direction d with impact square p: a T-shaped cone
      pointing back toward the thrower — p, p−d, and the two squares beside p−d (walls and
@@ -201,8 +201,9 @@ every style).
 
 1920×1080. Board centred in the frame of the background artwork, one side panel per team, HUD
 under the board (team territory bar, turn counter, map style name). Team 0 in blues, team 1 in
-oranges (ally shades close). Effects: eased moves, paint splash, rolling bombs moving square by
-square in two sub-steps, explosion rings and shake, stun stars, portal swirl, bump when blocked,
+oranges (ally shades close). Effects: eased moves, paint splash, bombs (a new bomb drops on its
+launcher's square, wears an arrow for its direction and its fuse, and rolls square by square from the
+next turn; a relayed bomb stops on the relayer with its new colour and arrow), explosion rings and shake, stun stars, portal swirl, bump when blocked,
 crashed robots disintegrating (target: disintegration animation and a big "BUG" text; the
 viewer is being reworked separately). Options: DEBUG (coordinates, ids), ROBOT MESSAGES. Tooltips on
 robots, bombs, portals.

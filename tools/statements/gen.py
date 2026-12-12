@@ -484,7 +484,7 @@ def expert():
               'square of a bomb that stays there explode; the others roll one square; a bomb that entered a robot\'s '
               'square is relayed by it or explodes there; a bomb whose fuse is spent explodes on its new square. '
               'Last, the <action>BOMB</action> commands that did not relay a bomb launch new bombs (if the cooldown '
-              'is %s). Launched and relayed bombs start rolling on the next turn.' % (c(2), c(0)),
+              'is %s and the robot was not hit by an explosion this turn). Launched and relayed bombs start rolling on the next turn.' % (c(2), c(0)),
               '<b>Les bombes en détail</b> : d\'abord, une bombe sur la case d\'un robot de l\'autre équipe (il a '
               'marché dessus) explose. Puis les bombes sur la carte parcourent leurs %s cases en deux sous-étapes. À '
               'chaque sous-étape : les bombes sur le point d\'entrer dans un mur explosent là où elles sont ; les '
@@ -492,7 +492,7 @@ def expert():
               'explosent ; les autres roulent d\'une case ; une bombe entrée sur la case d\'un robot est relayée par '
               'lui ou y explose ; une bombe dont la mèche est épuisée explose sur sa nouvelle case. Enfin, les '
               'commandes <action>BOMB</action> qui n\'ont pas relayé de bombe lancent de nouvelles bombes (si la '
-              'recharge vaut %s). Les bombes lancées et relayées commencent à rouler au tour suivant.'
+              'recharge vaut %s et que le robot n\'a pas été touché par une explosion ce tour-ci). Les bombes lancées et relayées commencent à rouler au tour suivant.'
               % (c(2), c(0))),
             t('A <action>BOMB</action> command is never both a relay and a launch. The fuse is the third word of '
               '<action>BOMB</action> when it starts like a number; it must then be an integer &ge; %s '

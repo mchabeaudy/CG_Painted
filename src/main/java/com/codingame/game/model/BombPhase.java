@@ -26,8 +26,8 @@ import java.util.stream.Collectors;
  * square per sub-step (see {@link #roll(int)}). A bomb entering the square of a robot of its
  * owner's team that obeys a BOMB command is <b>relayed</b>: it stops there for the rest of the
  * turn and takes the relayer's player, direction and fuse.</li>
- * <li><b>Launch.</b> Every BOMB command not used by a relay, from a robot whose cooldown is 0,
- * creates a bomb on the robot's square.</li>
+ * <li><b>Launch.</b> Every BOMB command not used by a relay, from a robot whose cooldown is 0
+ * and that was not hit by an explosion during this phase, creates a bomb on the robot's square.</li>
  * </ol>
  *
  * A launched or relayed bomb only starts rolling on the next turn, so players see it in their
@@ -232,10 +232,15 @@ final class BombPhase {
 
     // ------------------------------------------------------------------ 3. launch
 
-    /** BOMB commands not used by a relay launch a bomb when the robot's cooldown is over. */
+    /**
+     * BOMB commands not used by a relay launch a bomb when the robot's cooldown is over. A robot
+     * hit by an explosion earlier in this phase is knocked out and launches nothing.
+     */
     private void launchBombs() {
+        Set<Integer> hitThisTurn = blasts.stream().flatMap(b -> b.stunnedRobotIds().stream())
+                .collect(Collectors.toSet());
         for (Robot robot : orders.robotsOrdering(ActionType.BOMB)) {
-            if (relayers.contains(robot) || robot.getCooldown() > 0) {
+            if (relayers.contains(robot) || robot.getCooldown() > 0 || hitThisTurn.contains(robot.getId())) {
                 continue;
             }
             Action command = robot.getAction();
@@ -243,7 +248,7 @@ final class BombPhase {
                     command.getFuse());
             robot.setFacing(command.getDirection());
             launches.add(new BombLaunch(bomb.getId(), robot.getId(), robot.getOwner(), bomb.getPosition(),
-                    bomb.getDirection()));
+                    bomb.getDirection(), bomb.getFuse()));
         }
     }
 
