@@ -10,6 +10,7 @@ import com.codingame.game.model.event.BombLaunch;
 import com.codingame.game.model.event.BombMove;
 import com.codingame.game.model.event.BombRelay;
 import com.codingame.gameengine.module.entities.BlendableEntity.BlendMode;
+import com.codingame.gameengine.module.entities.Circle;
 import com.codingame.gameengine.module.entities.Curve;
 import com.codingame.gameengine.module.entities.GraphicEntityModule;
 import com.codingame.gameengine.module.entities.Group;
@@ -62,6 +63,9 @@ final class BombView {
         this.grid = ctx.grid();
         this.tile = ctx.tile();
         int size = tile * 7 / 10;
+        // dark disc under the bomb: it stays readable on squares of its own colour
+        Circle backdrop = graphics.createCircle().setRadius(tile * 38 / 100)
+                .setFillColor(0x05070B).setFillAlpha(0.6).setLineWidth(0);
         glow = graphics.createSprite().setImage("glow.png")
                 .setBaseWidth(tile * 5 / 4).setBaseHeight(tile * 5 / 4)
                 .setAnchor(0.5).setAlpha(0.5).setBlendMode(BlendMode.ADD);
@@ -87,7 +91,7 @@ final class BombView {
                 .setAnchor(0.5)
                 .setY(tile / 14)
                 .setAlpha(0);
-        group = graphics.createGroup(glow, halo, sprite, arrowPivot, fuseText).setAlpha(0).setZIndex(ZOrder.BOMB);
+        group = graphics.createGroup(backdrop, glow, halo, sprite, arrowPivot, fuseText).setAlpha(0).setZIndex(ZOrder.BOMB);
         ctx.add(group);
     }
 
@@ -173,8 +177,8 @@ final class BombView {
         showFuse();
         tint(Palette.PLAYER[bomb.getOwner()]);
         point(bomb.getDirection());
-        ctx.tooltips().setTooltipText(sprite, "Bomb " + bomb.getId() + " (player " + bomb.getOwner() + ")\nposition: "
-                + bomb.getPosition() + "\ndirection: " + bomb.getDirection()
-                + (bomb.getFuse() >= 0 ? "\nfuse: " + bomb.getFuse() : ""));
+        ctx.tooltips().setTooltipText(sprite, "Bomb " + bomb.getId() + " (player " + bomb.getOwner() + ") at "
+                + bomb.getPosition() + "\nrolling " + bomb.getDirection()
+                + (bomb.getFuse() >= 0 ? ", fuse " + bomb.getFuse() : ""));
     }
 }

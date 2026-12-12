@@ -181,7 +181,6 @@ final class Effects {
     void explosion(Point center, int player, double time, boolean clash) {
         Grid.Pixel at = board.grid().center(center);
         ring(at, Palette.PLAYER[player], time, time + 0.3, 0.4, 3.2);
-        ring(at, 0xFFFFFF, time, time + 0.15, 0.2, 2.2);
         flash(at, clash ? 0xFFFFFF : Palette.PLAYER_LIGHT[player], time, clash ? 3.0 : 2.0, 0.22, 0.8);
         splash(center, player, time, 2.0, 0.3);
         shake(time, Math.max(2, board.tile() / (clash ? 10 : 14)));
