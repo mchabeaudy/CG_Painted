@@ -5,6 +5,15 @@ import { EndScreenModule } from './endscreen-module/EndScreenModule.js';
 
 export const gameName = 'Painted';
 
+// Player colours (player list, end screen): team A blues for players 0 and 2, team B oranges for 1 and 3.
+// Same as Palette.PLAYER in the Java viewer.
+export const playerColors = [
+  '#2C6BFF',
+  '#FF6A1A',
+  '#42B8FF',
+  '#FFAE24'
+];
+
 // List of viewer modules used by the game
 export const modules = [
   GraphicEntityModule,
