@@ -46,3 +46,14 @@ This file is the brief for the refactor. Once done, `docs/DESIGN.md` must be rew
 - Smaller maps, sized for 4 to 8 robots over 100 turns, given that painting costs a full turn. Tune with BalanceLab (target: a good bot covers a large share but not all of the map).
 - Only one symmetry: team symmetry. Player 1 is the symmetric image of player 0 and player 3 the image of player 2 (MIRROR_X or ROTATE_180). Allies need not be symmetric to each other.
 - Add interesting corridors to roll bombs along: straight lanes ending on a wall, a few very long ones. Keep connectivity and no long dead ends.
+
+## Revision 2 — launch & relay rule (replaces the previous relay/launch timing)
+Bomb phase, in this order:
+1. Bombs already on the board roll (2 sub-steps, same collision rules as before).
+2. Relay: when a bomb enters the cell of a robot of its owner's TEAM (ally or own other robot) that output `BOMB dir [n]` this turn and is not stunned, the bomb STOPS on that cell. It takes direction `dir`, fuse `n` (none if omitted) and that robot's player as new owner. No explosion, no stun, cooldown untouched. Without such a command, it explodes as usual (stun included).
+3. Launch: every `BOMB` command not used for a relay creates a new bomb on the launcher's cell if its cooldown is 0 (then cooldown 5).
+4. A newly launched or relayed bomb stays on that cell for the rest of the turn and starts rolling on the NEXT turn, so players see it in their input before it moves. A bomb resting on the cell of a robot of its owner's team does not explode; an enemy robot moving onto it makes it explode; another bomb entering its cell is a bomb-bomb collision.
+Consequence: a `BOMB` command is never both a launch and a relay; no re-simulation anywhere.
+
+## Code quality requirement
+Code must be human-readable, maintainable and easy to extend: small focused classes, clear names, explicit turn phases (e.g. one class/method per phase), abstractions where they pay off (commands, phases, bomb resolution, events), no duplicated logic, comments explaining the rules rather than the code.
