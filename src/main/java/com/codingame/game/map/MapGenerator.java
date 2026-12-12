@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Map generator entry point (docs/DESIGN.md §6).
@@ -23,9 +24,15 @@ public final class MapGenerator {
     /** Longest dead-end corridor allowed. */
     public static final int MAX_DEAD_END = 3;
 
-    static final int MAX_ATTEMPTS = 40;
+    static final int MAX_ATTEMPTS = 80;
+    private static final AtomicInteger FALLBACKS = new AtomicInteger();
 
     private MapGenerator() {
+    }
+
+    /** Number of times no draft was valid and the empty board was used (for tests and tools). */
+    public static int fallbackCount() {
+        return FALLBACKS.get();
     }
 
     /** Random size, style (among {@code spec.styles}) and symmetry. */
@@ -45,12 +52,15 @@ public final class MapGenerator {
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             MapGrid grid = new MapGrid(width, height, symmetry);
             StyleBuilder.of(style).build(grid, random);
+            if (random.nextDouble() < Lanes.LONG_LANE_CHANCE) {
+                Lanes.carve(grid, random);
+            }
             GeneratedMap map = finish(grid, random, spec, style, true);
             if (map != null) {
                 return map;
             }
         }
-        // never observed: an open field always works
+        FALLBACKS.incrementAndGet();
         MapGrid grid = new MapGrid(width, height, symmetry);
         GeneratedMap map = finish(grid, random, spec, MapStyle.ARENA, false);
         if (map == null) {
@@ -73,6 +83,9 @@ public final class MapGenerator {
             }
         }
         if (Connectivity.componentCount(grid) != 1 || DeadEnds.longest(grid, MAX_DEAD_END) > MAX_DEAD_END) {
+            return null;
+        }
+        if (checkDensity && Lanes.longestRun(grid.toArray()) < Lanes.requiredRun(grid.getWidth(), grid.getHeight())) {
             return null;
         }
         double density = grid.wallDensity();

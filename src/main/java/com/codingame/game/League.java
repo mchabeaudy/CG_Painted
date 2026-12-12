@@ -32,7 +32,7 @@ public final class League {
             case 2:
                 return new League(2, new MapSpec(13, 17, 11, 12, 1, true, ALL_STYLES));
             case 3:
-                return new League(3, new MapSpec(15, 19, 11, 13, 2, true, ALL_STYLES));
+                return new League(3, new MapSpec(19, 23, 13, 15, 2, true, ALL_STYLES));
             default:
                 throw new IllegalArgumentException("League " + level + " has not been implemented");
         }
