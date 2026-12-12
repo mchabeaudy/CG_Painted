@@ -198,7 +198,7 @@ game summary): Arena, Maze, Caves, Rooms, Lanes, Islands. League 1 only uses Are
 Sizes (odd width, `League.java`), tuned so that strong bots cover roughly 70-80% of the squares
 by turn 100 (painting costs a whole turn): league 1 11-13 x 7-9, league 2 11-13 x 7-9,
 league 3 15-19 x 11-13 (8 robots). Measured final coverage with the boss bots (`BossArena duel`,
-boss_n vs boss_n, 50 seeds): 71% / 66% / 75%. Width 9 does not leave room for the bomb lanes and
+boss_n vs boss_n, 50 seeds, bomb cooldown 7, stun 3): 73% / 81% / 91%. Width 9 does not leave room for the bomb lanes and
 the spawn spread, so 11 is the smallest width. Spawns of a team must span at least height / 3 rows
 (`SpawnPlacer` rejects the draft otherwise).
 
@@ -251,7 +251,7 @@ cone, painted squares, stunned robots), wake-ups and the square colour changes.
 | `model/Board`, `Cell`, `Robot`, `Bomb`, `Portal`, `Point`, `Direction` | state and value types |
 | `map/*` | map generation (section 6) |
 | `view/*` | viewer (section 7) |
-| `tools/bosses` | `Boss.template.java` → `config/levelN/Boss.java` (`gen_bosses.py`); measured with `BossArena matrix`. Team 1 detects the map symmetry at turn 1 (walls and spawns) and plays in the mirrored frame, mapping its commands back, so that boss vs boss is seat-neutral (200 seeds: 0 wins, 400 draws per league) |
+| `tools/bosses` | `Boss.template.java` → `config/levelN/Boss.java` (`gen_bosses.py`); measured with `BossArena matrix`. Team 1 detects the map symmetry at turn 1 (walls and spawns) and plays in the mirrored frame, mapping its commands back, so that boss vs boss is seat-neutral (200 seeds: 0 wins, 400 draws per league). All bosses value enemy paint 2; bosses 2 and 3 only bomb from the square they stand on (no walking to a bomb spot, `LOCAL_BOMB`), which the lab found far stronger (docs/lab) |
 | `tools/statements` | `gen.py` writes every statement, welcome page and stub from one source |
 
 To add a rule: add its constant to `Rules`, put the logic in the phase class of its step (or a new

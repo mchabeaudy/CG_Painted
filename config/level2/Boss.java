@@ -26,7 +26,9 @@ class Player {
     static final boolean DUO = LEVEL >= 3;
     static final boolean RELAY = LEVEL >= 3;
     /** Value of a square: neutral 1, enemy paint 2 (it is a swing of 2 in the score difference). */
-    static final double ENEMY_VALUE = LEVEL >= 2 ? 2 : 1;
+    static final double ENEMY_VALUE = 2;
+    /** Only bombs from the square it stands on (never walks to a distant bomb spot). */
+    static final boolean LOCAL_BOMB = LEVEL >= 2;
     /** A bomb is launched when its cone is worth at least this much (painting is worth 1 per turn). */
     static final double BOMB_MIN = 2.5;
     static final double FOREIGN_REGION = 0.4;
@@ -447,7 +449,7 @@ class Player {
                     continue;
                 }
                 double g = c == cur ? paintHere : val[c];
-                if (BOMBS && me[5] <= dist[c]) {
+                if (BOMBS && me[5] <= dist[c] && (!LOCAL_BOMB || c == cur)) {
                     g = Math.max(g, bombValue[c] >= BOMB_MIN ? bombValue[c] : 0);
                 }
                 double score = g * weight[c] / (dist[c] + 1) - dist[c] * 1e-4;
