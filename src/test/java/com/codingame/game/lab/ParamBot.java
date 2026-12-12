@@ -57,7 +57,8 @@ public class ParamBot implements LabBot {
         c.teamwork = level >= 3;
         c.duo = level >= 3;
         c.relay = level >= 3;
-        c.enemyValue = level >= 2 ? 2 : 1;
+        c.enemyValue = 2;
+        c.localBomb = level >= 2;
         return c;
     }
 
