@@ -186,8 +186,11 @@ game summary): Arena, Maze, Caves, Rooms, Lanes, Islands. League 1 only uses Are
 (league 2+, ~50% of maps): 1 or 2 pairs, each linking a square to its mirror image.
 
 Sizes (odd width, `League.java`), tuned so that strong bots cover roughly 70-80% of the squares
-by turn 100 (painting costs a whole turn): league 1 11-13 x 7-9, league 2 13-17 x 11-12,
-league 3 19-23 x 13-15 (8 robots). Measured with the boss bots (`BossArena duel`): 72% / 74% / 81%.
+by turn 100 (painting costs a whole turn): league 1 11-13 x 7-9, league 2 11 x 7,
+league 3 15-19 x 11-13 (8 robots). Measured final coverage with the boss bots (`BossArena duel`,
+boss_n vs boss_n, 50 seeds): 71% / 72% / 75%. Width 9 does not leave room for the bomb lanes and
+the spawn spread, so 11 is the smallest width. Spawns of a team must span at least height / 3 rows
+(`SpawnPlacer` rejects the draft otherwise).
 
 Bomb lanes (`map/Lanes`): bombs roll straight, so every map must contain a straight run of free
 squares at least half the board wide (min 6) and at least 2 runs of 5+ squares; drafts without are

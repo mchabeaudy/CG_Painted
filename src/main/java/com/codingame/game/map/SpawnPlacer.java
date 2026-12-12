@@ -55,6 +55,12 @@ public final class SpawnPlacer {
             }
             spawns.add(p);
         }
+        // robots must be spread vertically (the fallback of the loop above may have crowded them)
+        int minY = spawns.stream().mapToInt(Point::getY).min().orElse(0);
+        int maxY = spawns.stream().mapToInt(Point::getY).max().orElse(0);
+        if (count > 1 && maxY - minY < h / 3) {
+            return null;
+        }
         return spawns;
     }
 

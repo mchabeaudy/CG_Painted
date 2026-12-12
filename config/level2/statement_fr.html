@@ -25,7 +25,7 @@ La partie oppose <const>4</const> joueurs répartis en <b>2 équipes de 2</b> su
 
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">La carte</h3>
 <ul>
-<li>La carte fait de <const>13</const> à <const>17</const> cases de large (toujours un nombre impair) et de <const>11</const> à <const>12</const> cases de haut. L'équipe <const>0</const> démarre sur la partie gauche de la carte, l'équipe <const>1</const> sur la partie droite. La carte est <b>symétrique</b> (miroir ou demi-tour) pour que les deux équipes soient traitées équitablement : les cases de départ du joueur adverse numéro <var>myId</var> xor <const>1</const> sont le reflet des vôtres.</li>
+<li>La carte fait de <const>11</const> à <const>11</const> cases de large (toujours un nombre impair) et de <const>7</const> à <const>7</const> cases de haut. L'équipe <const>0</const> démarre sur la partie gauche de la carte, l'équipe <const>1</const> sur la partie droite. La carte est <b>symétrique</b> (miroir ou demi-tour) pour que les deux équipes soient traitées équitablement : les cases de départ du joueur adverse numéro <var>myId</var> xor <const>1</const> sont le reflet des vôtres.</li>
 <li>(<const>0</const>,<const>0</const>) est la case en haut à gauche. <var>x</var> augmente vers la droite et <var>y</var> augmente vers le bas.</li>
 <li>Les <b>murs</b> ne peuvent être franchis ni par les robots ni par les bombes. Les bords de la carte sont aussi des murs.</li>
 <li>Toute autre case est neutre ou peinte à la couleur d'un des joueurs. Les cases de départ des robots sont déjà peintes.</li>
@@ -191,8 +191,8 @@ Tout texte après une commande est affiché au-dessus du robot.
 <div class="blk">
 <div class="title">Contraintes</div>
 <div class="text">
-<const>13</const> &le; <var>width</var> &le; <const>17</const> (impair)<br>
-<const>11</const> &le; <var>height</var> &le; <const>12</const><br>
+<const>11</const> &le; <var>width</var> &le; <const>11</const> (impair)<br>
+<const>7</const> &le; <var>height</var> &le; <const>7</const><br>
 <var>robotsPerPlayer</var> = <const>1</const><br>
 <var>portalCount</var> = <const>0</const>, <const>2</const> ou <const>4</const><br>
 <const>0</const> &le; <var>bombCount</var> &le; <const>8</const><br>

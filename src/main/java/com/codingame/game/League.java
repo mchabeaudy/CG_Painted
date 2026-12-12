@@ -29,9 +29,9 @@ public final class League {
             case 1: // small arenas, no portals, MOVE / PAINT / WAIT
                 return new League(1, new MapSpec(11, 13, 7, 9, 1, false, List.of(MapStyle.ARENA)));
             case 2: // every map style, portals, BOMB
-                return new League(2, new MapSpec(13, 17, 11, 12, 1, true, ALL_STYLES));
+                return new League(2, new MapSpec(11, 11, 7, 7, 1, true, ALL_STYLES));
             case 3: // 2 robots per player, bigger maps
-                return new League(3, new MapSpec(19, 23, 13, 15, 2, true, ALL_STYLES));
+                return new League(3, new MapSpec(15, 19, 11, 13, 2, true, ALL_STYLES));
             default:
                 throw new IllegalArgumentException("League " + level + " has not been implemented");
         }
