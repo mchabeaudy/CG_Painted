@@ -1,0 +1,72 @@
+=== cd4 (L2 -Dtweak.cooldown=4)
+boss2:vsB=-,avg=71.5  painter:vsB=1,avg=1.8  bomber:vsB=38,avg=62.2  hunter:vsB=5,avg=24.9  camper:vsB=10,avg=33.9  sniper:vsB=55,avg=76.4  teamwork:vsB=63,avg=79.3  
+boss2 win 71.5% marg +14.6% |m| 20.9% close 19% | steal 76.9% bombs 37.6 stunE 2.8 stunF 0.7 relay 0.0 wake 0.5 duo 0.0 | PAINTs 12.7 cells/PAINT 0.99 cells/bomb 2.91 bombShare 89.7% | stunned 3.7% corr 17.5% (map 27.4%) | cov 70.8% leadCh 7.0 decided t52.5 lead@25/50/75/90 68/ 75/ 78/ 83%
+painter win 1.8% marg -40.8% |m| 41.2% close 1% | steal 79.5% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.5 duo 0.8 | PAINTs 77.2 cells/PAINT 0.99 cells/bomb 0.00 bombShare 0.0% | stunned 5.2% corr 23.5% (map 27.4%) | cov 72.5% leadCh 1.0 decided t10.1 lead@25/50/75/90 98/ 97/ 98/ 99%
+L2 mirror boss2 team0 win 44.0% (draws 20/200)
+ boss2 win 50.0% marg +0.0% |m| 10.0% close 33% | steal 79.9% bombs 37.7 stunE 1.9 stunF 0.5 relay 0.0 wake 0.3 duo 0.0 | PAINTs 13.5 cells/PAINT 1.00 cells/bomb 2.93 bombShare 89.2% | stunned 2.2% corr 15.3% (map 27.2%) | cov 67.4% leadCh 10.7 decided t72.9 lead@25/50/75/90 52/ 57/ 64/ 70%
+=== cd7 (L2 -Dtweak.cooldown=7)
+boss2:vsB=-,avg=71.6  painter:vsB=0,avg=6.0  bomber:vsB=32,avg=58.0  hunter:vsB=6,avg=31.3  camper:vsB=6,avg=23.1  sniper:vsB=55,avg=74.7  teamwork:vsB=73,avg=85.4  
+boss2 win 71.6% marg +11.0% |m| 17.9% close 18% | steal 76.1% bombs 24.7 stunE 1.6 stunF 0.4 relay 0.0 wake 0.4 duo 0.1 | PAINTs 24.1 cells/PAINT 1.00 cells/bomb 3.11 bombShare 76.2% | stunned 2.7% corr 16.7% (map 27.4%) | cov 65.2% leadCh 6.1 decided t53.0 lead@25/50/75/90 61/ 75/ 77/ 79%
+painter win 6.0% marg -29.6% |m| 30.8% close 6% | steal 76.6% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.4 duo 0.7 | PAINTs 77.6 cells/PAINT 1.00 cells/bomb 0.00 bombShare 0.0% | stunned 3.2% corr 22.3% (map 27.4%) | cov 67.6% leadCh 2.0 decided t19.6 lead@25/50/75/90 88/ 91/ 94/ 96%
+L2 mirror boss2 team0 win 43.3% (draws 23/200)
+ boss2 win 50.0% marg +0.0% |m| 8.2% close 42% | steal 76.5% bombs 24.4 stunE 1.0 stunF 0.4 relay 0.0 wake 0.2 duo 0.1 | PAINTs 22.7 cells/PAINT 1.00 cells/bomb 2.92 bombShare 75.9% | stunned 1.3% corr 14.5% (map 27.2%) | cov 60.6% leadCh 7.7 decided t70.6 lead@25/50/75/90 46/ 57/ 58/ 62%
+=== cd10 (L2 -Dtweak.cooldown=10)
+boss2:vsB=-,avg=66.1  painter:vsB=5,avg=15.2  bomber:vsB=38,avg=56.9  hunter:vsB=26,avg=41.0  camper:vsB=12,avg=17.0  sniper:vsB=50,avg=70.6  teamwork:vsB=73,avg=83.3  
+boss2 win 66.1% marg +6.5% |m| 13.8% close 25% | steal 74.7% bombs 19.0 stunE 1.0 stunF 0.3 relay 0.0 wake 0.2 duo 0.2 | PAINTs 36.6 cells/PAINT 1.00 cells/bomb 2.91 bombShare 60.2% | stunned 1.9% corr 18.0% (map 27.4%) | cov 65.0% leadCh 5.6 decided t54.0 lead@25/50/75/90 65/ 72/ 79/ 77%
+painter win 15.2% marg -17.3% |m| 20.3% close 11% | steal 75.3% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.2 duo 0.6 | PAINTs 77.6 cells/PAINT 1.00 cells/bomb 0.00 bombShare 0.0% | stunned 2.1% corr 23.2% (map 27.4%) | cov 66.8% leadCh 2.9 decided t29.2 lead@25/50/75/90 80/ 87/ 91/ 92%
+L2 mirror boss2 team0 win 46.5% (draws 26/200)
+ boss2 win 50.0% marg +0.0% |m| 8.9% close 36% | steal 73.7% bombs 19.1 stunE 0.6 stunF 0.2 relay 0.0 wake 0.1 duo 0.2 | PAINTs 33.9 cells/PAINT 1.00 cells/bomb 2.73 bombShare 60.5% | stunned 0.8% corr 16.0% (map 27.2%) | cov 62.4% leadCh 6.0 decided t64.2 lead@25/50/75/90 43/ 59/ 66/ 65%
+=== cone2 (L2 -Dtweak.cone=2)
+boss2:vsB=-,avg=62.3  painter:vsB=20,avg=28.6  bomber:vsB=51,avg=66.1  hunter:vsB=24,avg=38.6  camper:vsB=17,avg=17.5  sniper:vsB=51,avg=64.1  teamwork:vsB=64,avg=72.8  
+boss2 win 62.3% marg +4.0% |m| 9.4% close 33% | steal 72.8% bombs 32.9 stunE 2.1 stunF 0.5 relay 0.0 wake 0.3 duo 0.1 | PAINTs 21.0 cells/PAINT 1.00 cells/bomb 1.64 bombShare 71.9% | stunned 3.2% corr 16.5% (map 27.4%) | cov 59.9% leadCh 7.6 decided t63.4 lead@25/50/75/90 50/ 64/ 72/ 79%
+painter win 28.6% marg -7.1% |m| 12.5% close 27% | steal 70.6% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.5 duo 0.6 | PAINTs 76.6 cells/PAINT 1.01 cells/bomb 0.00 bombShare 0.0% | stunned 3.9% corr 21.7% (map 27.4%) | cov 63.3% leadCh 9.1 decided t55.4 lead@25/50/75/90 49/ 70/ 79/ 84%
+L2 mirror boss2 team0 win 39.3% (draws 13/200)
+ boss2 win 50.0% marg +0.0% |m| 7.1% close 48% | steal 71.0% bombs 32.9 stunE 1.5 stunF 0.5 relay 0.0 wake 0.4 duo 0.1 | PAINTs 20.4 cells/PAINT 1.00 cells/bomb 1.58 bombShare 71.7% | stunned 1.7% corr 14.6% (map 27.2%) | cov 58.2% leadCh 7.1 decided t67.0 lead@25/50/75/90 51/ 62/ 66/ 73%
+=== cone1 (L2 -Dtweak.cone=1)
+boss2:vsB=-,avg=73.0  painter:vsB=0,avg=1.6  bomber:vsB=37,avg=63.1  hunter:vsB=4,avg=21.3  camper:vsB=7,avg=33.4  sniper:vsB=50,avg=72.8  teamwork:vsB=66,avg=84.8  
+boss2 win 73.0% marg +20.5% |m| 26.9% close 18% | steal 77.4% bombs 32.0 stunE 2.0 stunF 0.6 relay 0.0 wake 0.5 duo 0.0 | PAINTs 6.2 cells/PAINT 0.97 cells/bomb 4.28 bombShare 95.8% | stunned 3.3% corr 15.3% (map 27.4%) | cov 76.1% leadCh 7.2 decided t52.9 lead@25/50/75/90 68/ 71/ 77/ 79%
+painter win 1.6% marg -52.5% |m| 53.0% close 1% | steal 82.8% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.5 duo 1.0 | PAINTs 82.0 cells/PAINT 0.97 cells/bomb 0.00 bombShare 0.0% | stunned 4.0% corr 24.6% (map 27.4%) | cov 78.7% leadCh 0.8 decided t 8.2 lead@25/50/75/90 98/ 97/ 99/ 99%
+L2 mirror boss2 team0 win 43.3% (draws 21/200)
+ boss2 win 50.0% marg +0.0% |m| 10.5% close 37% | steal 81.9% bombs 31.9 stunE 1.4 stunF 0.5 relay 0.0 wake 0.3 duo 0.0 | PAINTs 5.4 cells/PAINT 0.97 cells/bomb 4.38 bombShare 96.4% | stunned 1.6% corr 13.7% (map 27.2%) | cov 70.2% leadCh 10.6 decided t77.3 lead@25/50/75/90 47/ 50/ 62/ 61%
+=== speed1 (L2 -Dtweak.speed=1)
+boss2:vsB=-,avg=73.3  painter:vsB=2,avg=4.5  bomber:vsB=39,avg=64.8  hunter:vsB=3,avg=26.4  camper:vsB=17,avg=29.5  sniper:vsB=44,avg=72.3  teamwork:vsB=58,avg=79.3  
+boss2 win 73.3% marg +14.7% |m| 20.3% close 17% | steal 75.3% bombs 32.2 stunE 2.7 stunF 0.6 relay 0.0 wake 0.4 duo 0.0 | PAINTs 16.7 cells/PAINT 1.00 cells/bomb 2.97 bombShare 85.2% | stunned 3.5% corr 17.0% (map 27.4%) | cov 71.0% leadCh 7.0 decided t55.3 lead@25/50/75/90 65/ 69/ 74/ 78%
+painter win 4.5% marg -35.4% |m| 36.3% close 5% | steal 76.6% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.4 duo 0.7 | PAINTs 78.0 cells/PAINT 0.99 cells/bomb 0.00 bombShare 0.0% | stunned 4.2% corr 23.1% (map 27.4%) | cov 72.0% leadCh 2.2 decided t16.6 lead@25/50/75/90 91/ 95/ 95/ 97%
+L2 mirror boss2 team0 win 42.0% (draws 14/200)
+ boss2 win 50.0% marg +0.0% |m| 11.5% close 31% | steal 77.9% bombs 32.1 stunE 2.2 stunF 0.5 relay 0.0 wake 0.4 duo 0.1 | PAINTs 17.2 cells/PAINT 1.00 cells/bomb 3.00 bombShare 84.9% | stunned 2.3% corr 15.5% (map 27.2%) | cov 67.5% leadCh 9.9 decided t74.2 lead@25/50/75/90 49/ 46/ 57/ 66%
+=== speed3 (L2 -Dtweak.speed=3)
+boss2:vsB=-,avg=72.8  painter:vsB=0,avg=4.0  bomber:vsB=38,avg=64.1  hunter:vsB=3,avg=23.8  camper:vsB=8,avg=31.1  sniper:vsB=55,avg=73.3  teamwork:vsB=61,avg=80.8  
+boss2 win 72.8% marg +13.6% |m| 19.4% close 20% | steal 77.2% bombs 32.3 stunE 2.0 stunF 0.6 relay 0.0 wake 0.5 duo 0.0 | PAINTs 16.7 cells/PAINT 0.99 cells/bomb 3.03 bombShare 85.6% | stunned 3.5% corr 16.9% (map 27.4%) | cov 67.7% leadCh 6.5 decided t51.5 lead@25/50/75/90 64/ 74/ 82/ 81%
+painter win 4.0% marg -37.4% |m| 38.1% close 4% | steal 79.2% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.4 duo 0.7 | PAINTs 77.5 cells/PAINT 0.99 cells/bomb 0.00 bombShare 0.0% | stunned 4.1% corr 22.9% (map 27.4%) | cov 70.2% leadCh 1.2 decided t12.2 lead@25/50/75/90 93/ 96/ 96/ 98%
+L2 mirror boss2 team0 win 45.0% (draws 20/200)
+ boss2 win 50.0% marg +0.0% |m| 9.7% close 40% | steal 80.0% bombs 32.4 stunE 1.6 stunF 0.6 relay 0.0 wake 0.4 duo 0.1 | PAINTs 17.1 cells/PAINT 0.99 cells/bomb 3.02 bombShare 85.2% | stunned 1.9% corr 14.5% (map 27.2%) | cov 63.0% leadCh 9.2 decided t71.3 lead@25/50/75/90 50/ 57/ 66/ 62%
+=== stun1 (L2 -Dtweak.stun=1)
+boss2:vsB=-,avg=74.9  painter:vsB=0,avg=3.1  bomber:vsB=28,avg=63.1  hunter:vsB=4,avg=26.2  camper:vsB=7,avg=27.3  sniper:vsB=49,avg=71.8  teamwork:vsB=64,avg=83.8  
+boss2 win 74.9% marg +14.5% |m| 20.1% close 19% | steal 77.0% bombs 32.7 stunE 2.2 stunF 0.6 relay 0.0 wake 0.2 duo 0.0 | PAINTs 17.6 cells/PAINT 0.99 cells/bomb 3.04 bombShare 85.1% | stunned 1.8% corr 16.8% (map 27.4%) | cov 69.3% leadCh 6.8 decided t53.4 lead@25/50/75/90 64/ 73/ 76/ 81%
+painter win 3.1% marg -36.2% |m| 37.0% close 4% | steal 78.4% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.2 duo 0.6 | PAINTs 78.8 cells/PAINT 0.99 cells/bomb 0.00 bombShare 0.0% | stunned 2.0% corr 23.4% (map 27.4%) | cov 71.2% leadCh 1.4 decided t13.8 lead@25/50/75/90 94/ 95/ 97/ 98%
+L2 mirror boss2 team0 win 39.8% (draws 17/200)
+ boss2 win 50.0% marg +0.0% |m| 10.3% close 32% | steal 79.7% bombs 32.4 stunE 1.6 stunF 0.6 relay 0.0 wake 0.1 duo 0.1 | PAINTs 17.3 cells/PAINT 1.00 cells/bomb 3.03 bombShare 85.1% | stunned 1.0% corr 14.9% (map 27.2%) | cov 64.0% leadCh 9.7 decided t72.6 lead@25/50/75/90 50/ 58/ 69/ 67%
+=== stun3 (L2 -Dtweak.stun=3)
+boss2:vsB=-,avg=71.2  painter:vsB=1,avg=2.3  bomber:vsB=41,avg=66.5  hunter:vsB=9,avg=27.1  camper:vsB=7,avg=28.7  sniper:vsB=49,avg=71.8  teamwork:vsB=67,avg=82.6  
+boss2 win 71.2% marg +13.8% |m| 19.9% close 21% | steal 76.5% bombs 32.0 stunE 2.2 stunF 0.6 relay 0.0 wake 0.7 duo 0.0 | PAINTs 16.5 cells/PAINT 0.99 cells/bomb 3.03 bombShare 85.6% | stunned 4.8% corr 16.6% (map 27.4%) | cov 68.7% leadCh 6.7 decided t53.0 lead@25/50/75/90 65/ 71/ 79/ 83%
+painter win 2.3% marg -37.5% |m| 37.8% close 5% | steal 77.8% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.8 duo 0.7 | PAINTs 76.0 cells/PAINT 0.99 cells/bomb 0.00 bombShare 0.0% | stunned 6.0% corr 23.0% (map 27.4%) | cov 71.0% leadCh 1.1 decided t12.0 lead@25/50/75/90 96/ 97/ 97/ 97%
+L2 mirror boss2 team0 win 37.3% (draws 13/200)
+ boss2 win 50.0% marg +0.0% |m| 9.7% close 31% | steal 79.3% bombs 32.2 stunE 1.7 stunF 0.6 relay 0.0 wake 0.6 duo 0.1 | PAINTs 16.6 cells/PAINT 1.00 cells/bomb 3.03 bombShare 85.5% | stunned 2.9% corr 14.9% (map 27.2%) | cov 64.4% leadCh 9.6 decided t74.4 lead@25/50/75/90 53/ 58/ 65/ 74%
+=== paintFront (L2 -Dtweak.paintFront=true)
+boss2:vsB=-,avg=66.3  painter:vsB=4,avg=15.0  bomber:vsB=55,avg=68.6  hunter:vsB=11,avg=28.4  camper:vsB=10,avg=21.7  sniper:vsB=57,avg=68.9  teamwork:vsB=66,avg=81.1  
+boss2 win 66.3% marg +8.5% |m| 16.0% close 22% | steal 79.5% bombs 32.4 stunE 2.4 stunF 0.6 relay 0.0 wake 0.4 duo 0.0 | PAINTs 30.7 cells/PAINT 0.89 cells/bomb 3.08 bombShare 78.5% | stunned 3.4% corr 15.6% (map 27.4%) | cov 71.0% leadCh 8.1 decided t62.3 lead@25/50/75/90 61/ 71/ 75/ 79%
+painter win 15.0% marg -18.5% |m| 21.9% close 12% | steal 76.5% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.4 duo 0.5 | PAINTs 121.5 cells/PAINT 0.92 cells/bomb 0.00 bombShare 0.0% | stunned 4.3% corr 18.1% (map 27.4%) | cov 73.7% leadCh 7.1 decided t43.2 lead@25/50/75/90 68/ 82/ 88/ 91%
+L2 mirror boss2 team0 win 42.8% (draws 17/200)
+ boss2 win 50.0% marg +0.0% |m| 10.8% close 32% | steal 79.5% bombs 32.2 stunE 1.7 stunF 0.5 relay 0.0 wake 0.4 duo 0.0 | PAINTs 30.4 cells/PAINT 0.89 cells/bomb 3.03 bombShare 78.3% | stunned 2.0% corr 14.3% (map 27.2%) | cov 67.6% leadCh 9.3 decided t71.2 lead@25/50/75/90 48/ 52/ 59/ 69%
+=== steal1 (L2 -Dtweak.steal=1)
+boss2:vsB=-,avg=72.4  painter:vsB=0,avg=1.2  bomber:vsB=33,avg=61.6  hunter:vsB=0,avg=21.8  camper:vsB=10,avg=32.8  sniper:vsB=54,avg=75.0  teamwork:vsB=69,avg=85.3  
+boss2 win 72.4% marg +17.5% |m| 23.8% close 16% | steal 65.0% bombs 32.3 stunE 2.1 stunF 0.5 relay 0.0 wake 0.4 duo 0.0 | PAINTs 16.4 cells/PAINT 0.31 cells/bomb 3.12 bombShare 95.2% | stunned 3.2% corr 16.5% (map 27.4%) | cov 61.2% leadCh 6.1 decided t47.7 lead@25/50/75/90 68/ 75/ 81/ 87%
+painter win 1.2% marg -48.1% |m| 48.3% close 2% | steal 0.0% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.4 duo 0.5 | PAINTs 104.8 cells/PAINT 0.56 cells/bomb 0.00 bombShare 0.0% | stunned 3.9% corr 23.5% (map 27.4%) | cov 70.0% leadCh 0.7 decided t 6.8 lead@25/50/75/90 98/ 98/ 99/ 99%
+L2 mirror boss2 team0 win 43.3% (draws 17/200)
+ boss2 win 50.0% marg +0.0% |m| 9.6% close 37% | steal 68.9% bombs 32.4 stunE 1.7 stunF 0.5 relay 0.0 wake 0.3 duo 0.0 | PAINTs 16.3 cells/PAINT 0.24 cells/bomb 3.13 bombShare 96.3% | stunned 2.0% corr 14.8% (map 27.2%) | cov 55.4% leadCh 9.5 decided t75.3 lead@25/50/75/90 53/ 55/ 69/ 66%
+=== steal2 (L2 -Dtweak.steal=2)
+boss2:vsB=-,avg=65.0  painter:vsB=0,avg=6.5  bomber:vsB=44,avg=62.5  hunter:vsB=7,avg=26.2  camper:vsB=20,avg=32.1  sniper:vsB=65,avg=73.5  teamwork:vsB=76,avg=84.3  
+boss2 win 65.0% marg +7.0% |m| 13.3% close 25% | steal 0.0% bombs 32.6 stunE 2.1 stunF 0.5 relay 0.0 wake 0.4 duo 0.0 | PAINTs 16.1 cells/PAINT 0.54 cells/bomb 1.63 bombShare 85.8% | stunned 3.3% corr 16.5% (map 27.4%) | cov 36.9% leadCh 5.2 decided t44.9 lead@25/50/75/90 69/ 74/ 81/ 84%
+painter win 6.5% marg -22.1% |m| 23.0% close 9% | steal 0.0% bombs 0.0 stunE 0.0 stunF 0.0 relay 0.0 wake 0.3 duo 0.4 | PAINTs 103.1 cells/PAINT 0.62 cells/bomb 0.00 bombShare 0.0% | stunned 3.5% corr 20.8% (map 27.4%) | cov 50.9% leadCh 1.4 decided t14.7 lead@25/50/75/90 89/ 93/ 96/ 96%
+L2 mirror boss2 team0 win 39.5% (draws 18/200)
+ boss2 win 50.0% marg +0.0% |m| 7.4% close 43% | steal 0.0% bombs 32.5 stunE 1.6 stunF 0.5 relay 0.0 wake 0.4 duo 0.0 | PAINTs 15.5 cells/PAINT 0.57 cells/bomb 1.66 bombShare 85.9% | stunned 1.8% corr 15.6% (map 27.2%) | cov 29.7% leadCh 7.1 decided t60.8 lead@25/50/75/90 55/ 63/ 70/ 78%
