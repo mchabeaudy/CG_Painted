@@ -48,7 +48,7 @@ class GameSetupTest {
     @Test
     void turnInputIsRelativeToEachReader() {
         GameState state = state(3, 11);
-        state.addBomb(1, state.getRobot(2).getPosition(), Direction.UP);
+        state.addBomb(1, state.getRobot(2).getPosition(), Direction.UP, Rules.NO_FUSE);
         int height = state.getBoard().getHeight();
         for (int player = 0; player < Rules.PLAYER_COUNT; player++) {
             List<String> lines = GameSetup.turnInput(state, player, 4);

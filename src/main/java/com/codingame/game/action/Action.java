@@ -5,7 +5,7 @@ import com.codingame.game.model.Point;
 import com.codingame.game.model.Rules;
 
 /**
- * A robot command, parsed from a player's output line by {@link ActionParser}.
+ * A robot command, parsed from a player's output line by {@link ActionParser#parse}.
  *
  * <pre>
  * WAIT [message]
@@ -19,8 +19,6 @@ public final class Action {
 
     public static final int MAX_MESSAGE_LENGTH = 40;
     public static final Action WAIT_ACTION = waitAction(null);
-    /** Value of {@link #getFuse()} when no fuse is given. */
-    public static final int NO_FUSE = Rules.NO_FUSE;
 
     private final ActionType type;
     private final Direction direction;
@@ -37,33 +35,23 @@ public final class Action {
     }
 
     static Action waitAction(String message) {
-        return new Action(ActionType.WAIT, null, null, NO_FUSE, message);
+        return new Action(ActionType.WAIT, null, null, Rules.NO_FUSE, message);
     }
 
     static Action paint(String message) {
-        return new Action(ActionType.PAINT, null, null, NO_FUSE, message);
+        return new Action(ActionType.PAINT, null, null, Rules.NO_FUSE, message);
     }
 
     static Action move(Direction direction, String message) {
-        return new Action(ActionType.MOVE, direction, null, NO_FUSE, message);
+        return new Action(ActionType.MOVE, direction, null, Rules.NO_FUSE, message);
     }
 
     static Action moveTo(Point target, String message) {
-        return new Action(ActionType.MOVE, null, target, NO_FUSE, message);
+        return new Action(ActionType.MOVE, null, target, Rules.NO_FUSE, message);
     }
 
     static Action bomb(Direction direction, int fuse, String message) {
         return new Action(ActionType.BOMB, direction, null, fuse, message);
-    }
-
-    /**
-     * Parses one output line (see {@link ActionParser}).
-     *
-     * @param league level of the league: commands that are not available yet are invalid
-     * @throws InvalidAction with a message explaining what is wrong
-     */
-    public static Action parse(String input, int league) throws InvalidAction {
-        return ActionParser.parse(input, league);
     }
 
     public ActionType getType() {
@@ -80,7 +68,7 @@ public final class Action {
         return target;
     }
 
-    /** Fuse of BOMB dir n, {@link #NO_FUSE} when not given. */
+    /** Fuse of BOMB dir n, {@link Rules#NO_FUSE} when not given. */
     public int getFuse() {
         return fuse;
     }
@@ -93,7 +81,7 @@ public final class Action {
     /** Canonical command, without the message. */
     public String instruction() {
         if (direction != null) {
-            return type + " " + direction + (fuse == NO_FUSE ? "" : " " + fuse);
+            return type + " " + direction + (fuse == Rules.NO_FUSE ? "" : " " + fuse);
         }
         if (target != null) {
             return type + " " + target.getX() + " " + target.getY();

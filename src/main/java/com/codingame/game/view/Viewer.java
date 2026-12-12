@@ -29,8 +29,10 @@ import com.codingame.gameengine.module.toggle.ToggleModule;
 import com.codingame.gameengine.module.tooltip.TooltipModule;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Draws the game. It only reads the {@link GameState} and the {@link TurnResult} events: all the
@@ -43,11 +45,12 @@ import java.util.Map;
  *   0.25 - 0.56  portal: shrink and spin into the entrance, pop out of the exit
  *   0.42        PAINT: the robot squashes, the square splashes and pops in the robot's colour; allies painting side by side
  *               are linked and the squares of the line of 4 pop one after the other
- *   0.45 - 0.85  bombs, three sub-steps of 0.2 (0 = trap at 0.45, 1 = 0.45-0.65, 2 = 0.65-0.85):
- *                bombs launched this turn drop on their launcher's square at 0.45 and stay there;
- *                bombs on the board roll one square per sub-step; a relayed bomb stops on the relayer
- *                (kick, new colour and arrow); exploding bombs paint their T cone from the impact
- *                outwards and robots hit get stun stars
+ *   0.45 - 0.85  bombs: sub-step 0 is an instant at 0.45 (trap: a bomb under an enemy robot explodes;
+ *                bombs launched this turn drop on their launcher's square and stay there), then two
+ *                rolling sub-steps of 0.2 (1 = 0.45-0.65, 2 = 0.65-0.85): bombs on the board roll one
+ *                square per sub-step; a relayed bomb stops on the relayer (kick, new colour and arrow);
+ *                exploding bombs paint their T cone from the impact outwards and robots hit get stun
+ *                stars
  *   0.86 - 1.00  wake-up of stunned robots next to an active ally
  * </pre>
  * No entity is created after {@link #init}: effects use pre-created pools.
@@ -58,7 +61,13 @@ public class Viewer {
     static final String MESSAGES_TOGGLE = "messages";
 
     private static final int MARGIN = 10;
-    /** Size of the bomb sprite pool per robot; bombs beyond it are not drawn. */
+    /**
+     * Size of the bomb sprite pool per robot. A robot launches at most one bomb every
+     * {@link Rules#BOMB_COOLDOWN} + 1 turns and a bomb rolls {@link Rules#BOMB_SPEED} squares per turn
+     * before it hits a wall, a robot or another bomb, so 3 bombs per robot cover a flight of 36 squares
+     * (more than the arenas are wide). Should the pool still run out, the oldest bomb's sprite is
+     * reused (see {@link #freeBombView}) instead of drawing nothing.
+     */
     private static final int BOMB_POOL_PER_ROBOT = 3;
 
     private final GraphicEntityModule graphics;
@@ -152,7 +161,7 @@ public class Viewer {
         hud = new Hud(graphics, layout, board.paintableCount());
         hud.initPlayers(players);
         hud.initBar(x, y, grid.width(), style, board.getWidth(), board.getHeight(), ZOrder.HUD);
-        hud.update(0, scores(), 0, new boolean[Rules.TEAM_COUNT]);
+        hud.update(0, scores(), 0);
     }
 
     /** Coordinates along the top and left borders, only displayed in debug mode. */
@@ -208,8 +217,9 @@ public class Viewer {
         animateWakeUps(result.getWakeUps());
         portalViews.forEach(PortalView::idle);
         effects.applyShakes();
-        robotViews.values().forEach(RobotView::refresh);
-        hud.update(result.getTurn(), scores(), BOMB_START, new boolean[Rules.TEAM_COUNT]);
+        Set<Integer> stunned = Set.copyOf(result.getStunnedRobotIds());
+        robotViews.forEach((id, view) -> view.refresh(stunned.contains(id)));
+        hud.update(result.getTurn(), scores(), BOMB_START);
         robotViews.values().forEach(RobotView::endUpdate);
         frameOpen = false;
     }
@@ -251,7 +261,7 @@ public class Viewer {
      * beam and the two extra squares of the line of 4 pop right after the first two.
      */
     private void animatePaints(List<PaintEvent> paints, PaintSchedule schedule) {
-        List<Long> linked = new ArrayList<>();
+        Set<RobotPair> linked = new HashSet<>();
         for (PaintEvent paint : paints) {
             Point p = paint.getPoint();
             RobotView view = robotViews.get(paint.getRobotId());
@@ -259,10 +269,7 @@ public class Viewer {
             if (paint.isDuo()) {
                 time += DUO_STAGGER;
                 schedule.paintElasticAt(p, time);
-                long key = Math.min(paint.getRobotId(), paint.getPartnerRobotId()) * 1000L
-                        + Math.max(paint.getRobotId(), paint.getPartnerRobotId());
-                if (!linked.contains(key)) {
-                    linked.add(key);
+                if (linked.add(RobotPair.of(paint.getRobotId(), paint.getPartnerRobotId()))) {
                     Grid.Pixel a = grid.center(state.getRobot(paint.getRobotId()).getPosition());
                     Grid.Pixel b = grid.center(state.getRobot(paint.getPartnerRobotId()).getPosition());
                     effects.link(a, b, Palette.PLAYER_LIGHT[paint.getPlayer()], PAINT_TIME - 0.05, PAINT_TIME + 0.3);
@@ -363,13 +370,22 @@ public class Viewer {
         }
     }
 
+    /** A sprite that shows no bomb; when the pool is exhausted, the oldest bomb gives up its sprite. */
     private BombView freeBombView() {
         for (BombView view : bombViews) {
             if (!bombsById.containsValue(view)) {
                 return view;
             }
         }
-        return null;
+        return bombsById.keySet().stream().min(Integer::compare).map(bombsById::remove).orElse(null);
+    }
+
+    /** Two robots, whatever the order. */
+    private record RobotPair(int low, int high) {
+
+        static RobotPair of(int a, int b) {
+            return new RobotPair(Math.min(a, b), Math.max(a, b));
+        }
     }
 
     // ---------------------------------------------------------------- wake-up

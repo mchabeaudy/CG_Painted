@@ -1,6 +1,7 @@
 package com.codingame.game;
 
 import com.codingame.game.action.Action;
+import com.codingame.game.action.ActionParser;
 import com.codingame.game.action.InvalidAction;
 import com.codingame.gameengine.core.AbstractMultiplayerPlayer;
 import java.util.ArrayList;
@@ -24,7 +25,7 @@ public class Player extends AbstractMultiplayerPlayer {
     public List<Action> getActions(int league) throws TimeoutException, InvalidAction {
         List<Action> actions = new ArrayList<>();
         for (String output : getOutputs()) {
-            actions.add(Action.parse(output, league));
+            actions.add(ActionParser.parse(output, league));
         }
         return actions;
     }

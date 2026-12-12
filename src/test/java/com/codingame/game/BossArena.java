@@ -1,6 +1,7 @@
 package com.codingame.game;
 
 import com.codingame.game.action.Action;
+import com.codingame.game.action.ActionParser;
 import com.codingame.game.action.InvalidAction;
 import com.codingame.game.map.GeneratedMap;
 import com.codingame.game.map.MapGenerator;
@@ -179,7 +180,7 @@ public final class BossArena {
                             break;
                         }
                         try {
-                            mine.get(i).setAction(Action.parse(line, level));
+                            mine.get(i).setAction(ActionParser.parse(line, level));
                         } catch (InvalidAction e) {
                             error = "player " + p + " turn " + turn + ": '" + line + "' " + e.getMessage();
                         }

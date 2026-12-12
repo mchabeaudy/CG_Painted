@@ -5,6 +5,7 @@ import static com.codingame.game.view.Timeline.*;
 import com.codingame.game.model.Bomb;
 import com.codingame.game.model.Direction;
 import com.codingame.game.model.Point;
+import com.codingame.game.model.Rules;
 import com.codingame.game.model.event.BombLaunch;
 import com.codingame.game.model.event.BombMove;
 import com.codingame.game.model.event.BombRelay;
@@ -53,7 +54,7 @@ final class BombView {
     /** Last colour and direction drawn: unchanged values are not set again (smaller replay). */
     private int tint = -1;
     private Direction pointing;
-    private int fuse = Bomb.NO_FUSE;
+    private int fuse = Rules.NO_FUSE;
 
     BombView(BoardContext ctx) {
         this.ctx = ctx;

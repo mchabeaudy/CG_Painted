@@ -61,9 +61,5 @@ class InputEncodingTest {
     void teamsAndRelativeOwners() {
         assertEquals(0, Rules.team(2));
         assertEquals(1, Rules.team(3));
-        assertEquals(2, Rules.ally(0));
-        assertEquals(1, Rules.ally(3));
-        assertEquals(1, Rules.counterpart(0));
-        assertEquals(2, Rules.counterpart(3));
     }
 }

@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
  * at least {@link Rules#MIN_FUSE}, otherwise the command is invalid. Any other third word starts
  * the message.
  */
-final class ActionParser {
+public final class ActionParser {
 
     private static final Pattern COORDINATE = Pattern.compile("-?\\d{1,9}");
     private static final Pattern NUMBER_LIKE = Pattern.compile("[-+]?\\d.*");
@@ -28,7 +28,13 @@ final class ActionParser {
     private ActionParser() {
     }
 
-    static Action parse(String input, int league) throws InvalidAction {
+    /**
+     * Parses one output line.
+     *
+     * @param league level of the league: commands that are not available yet are invalid
+     * @throws InvalidAction with a message explaining what is wrong
+     */
+    public static Action parse(String input, int league) throws InvalidAction {
         String trimmed = input == null ? "" : input.trim();
         if (trimmed.isEmpty()) {
             throw new InvalidAction("Empty command. " + expected(league));
@@ -79,7 +85,7 @@ final class ActionParser {
                 "Unknown direction '" + quote(words[1]) + "' for BOMB. Expected UP, DOWN, LEFT or RIGHT"));
         boolean hasFuse = words.length >= 3 && NUMBER_LIKE.matcher(words[2]).matches();
         if (!hasFuse) {
-            return Action.bomb(direction, Action.NO_FUSE, message(words, 2));
+            return Action.bomb(direction, Rules.NO_FUSE, message(words, 2));
         }
         return Action.bomb(direction, parseFuse(words[2]), message(words, 3));
     }

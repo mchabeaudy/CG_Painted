@@ -26,16 +26,6 @@ public final class Rules {
         return player % 2;
     }
 
-    /** The other player of the same team. */
-    public static int ally(int player) {
-        return player ^ 2;
-    }
-
-    /** The enemy whose spawns are the mirror image of the player's spawns. */
-    public static int counterpart(int player) {
-        return player ^ 1;
-    }
-
     public static boolean sameTeam(int player1, int player2) {
         return team(player1) == team(player2);
     }

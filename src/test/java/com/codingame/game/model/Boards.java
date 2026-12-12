@@ -1,6 +1,7 @@
 package com.codingame.game.model;
 
 import com.codingame.game.action.Action;
+import com.codingame.game.action.ActionParser;
 import com.codingame.game.action.InvalidAction;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,11 @@ final class Boards {
     static final int ROBOTS_PER_PLAYER = 3;
 
     private Boards() {
+    }
+
+    /** Puts a bomb without fuse on the board (bombs are normally launched with BOMB). */
+    static Bomb addBomb(GameState state, int owner, Point p, Direction direction) {
+        return state.addBomb(owner, p, direction, Rules.NO_FUSE);
     }
 
     static GameState state(String... rows) {
@@ -74,7 +80,7 @@ final class Boards {
     /** Gives a command to a robot (the others keep theirs, WAIT by default). */
     static void command(GameState state, int robotId, String command) {
         try {
-            state.getRobot(robotId).setAction(Action.parse(command, 3));
+            state.getRobot(robotId).setAction(ActionParser.parse(command, 3));
         } catch (InvalidAction e) {
             throw new IllegalArgumentException(e);
         }

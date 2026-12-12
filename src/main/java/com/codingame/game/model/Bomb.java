@@ -6,26 +6,19 @@ package com.codingame.game.model;
  */
 public final class Bomb {
 
-    /** Fuse of a bomb that rolls until it hits something. */
-    public static final int NO_FUSE = Rules.NO_FUSE;
-
     private final int id;
     private int owner;
     private Point position;
     private Direction direction;
     private int fuse;
 
-    /** @param fuse squares left to roll before it explodes by itself, {@link #NO_FUSE} for none */
+    /** @param fuse squares left to roll before it explodes by itself, {@link Rules#NO_FUSE} for none */
     public Bomb(int id, int owner, Point position, Direction direction, int fuse) {
         this.id = id;
         this.owner = owner;
         this.position = position;
         this.direction = direction;
         this.fuse = fuse;
-    }
-
-    public Bomb(int id, int owner, Point position, Direction direction) {
-        this(id, owner, position, direction, NO_FUSE);
     }
 
     /** Unique id, in order of launch (lets the viewer match bombs and sprites). */
@@ -50,7 +43,7 @@ public final class Bomb {
         return direction;
     }
 
-    /** Squares left to roll before it explodes by itself, {@link #NO_FUSE} for none. */
+    /** Squares left to roll before it explodes by itself, {@link Rules#NO_FUSE} for none. */
     public int getFuse() {
         return fuse;
     }
@@ -63,7 +56,7 @@ public final class Bomb {
     /** Rolls one square forward; a lit fuse burns one square. */
     void roll() {
         position = next();
-        if (fuse != NO_FUSE) {
+        if (fuse != Rules.NO_FUSE) {
             fuse--;
         }
     }

@@ -228,9 +228,8 @@ final class Hud {
      * Shows the team scores of the end of the turn.
      *
      * @param start when the bars start growing
-     * @param pop teams whose score text pops
      */
-    void update(int turn, int[] score, double start, boolean[] pop) {
+    void update(int turn, int[] score, double start) {
         turnText.setText(turn == 0 ? "READY" : "TURN " + turn + " / " + Rules.MAX_TURNS);
         for (int i = 0; i < TEAMS; i++) {
             int w = (int) Math.round((double) width * score[i] / paintable);
@@ -249,14 +248,7 @@ final class Hud {
             }
             if (score[i] != shownScores[i]) {
                 shownScores[i] = score[i];
-                if (pop[i] && turn > 0) {
-                    graphics.commitEntityState(start, scores[i]);
-                    scores[i].setText(String.valueOf(score[i])).setScale(1.3, Curve.EASE_OUT);
-                    graphics.commitEntityState(Math.min(1, start + 0.15), scores[i]);
-                    scores[i].setScale(1, Curve.EASE_IN_AND_OUT);
-                } else {
-                    scores[i].setText(String.valueOf(score[i]));
-                }
+                scores[i].setText(String.valueOf(score[i]));
             }
         }
     }

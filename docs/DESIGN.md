@@ -29,11 +29,11 @@ explosions, relays), real decisions every turn (move vs. paint vs. bomb), team p
 | League | Robots / player | Map | New in this league |
 |---|---|---|---|
 | 1 | 1 (4 robots) | small arena, W 11–13, H 7–9 | `MOVE`, `PAINT`, `WAIT`, duo paint |
-| 2 | 1 (4 robots) | all map styles, W 13–17, H 11–12, portals | `BOMB` (rolling bombs, stun, relay, fuse), wake-up |
-| 3 | 2 (8 robots) | all map styles, W 19–23, H 13–15, portals | 2 robots per player |
+| 2 | 1 (4 robots) | all map styles, W 11, H 7, portals | `BOMB` (rolling bombs, stun, relay, fuse), wake-up |
+| 3 | 2 (8 robots) | all map styles, W 15–19, H 11–13, portals | 2 robots per player |
 
 Widths are odd so the map has a central column. Exact values live in `League.java`. The commands
-of a league come from `ActionType` (first league of each keyword); `League.hasBombs()` is derived
+of a league come from `ActionType` (`isAvailableIn(league)`); `League.hasBombs()` is derived
 from it. Wake-up is applied by the engine in every league, but without bombs nobody is ever
 stunned, so it only matters from league 2 (where the statements introduce it).
 
@@ -82,10 +82,12 @@ out, the game ends there. Then, in this order (`GameState.playTurn`, one phase c
       4. the other bombs move one square (the fuse, if any, decreases by 1);
       5. a bomb that entered a square holding a robot is **relayed** if the robot belongs to the
          bomb owner's **team** (ally or another robot of the owner), obeys `BOMB dir [n]` (not
-         stunned) and has not relayed yet this turn: the bomb **stops** on that square for the
+         stunned), has not relayed yet this turn and was not hit by an explosion earlier in the
+         same turn (a robot hit this turn launches nothing and relays nothing): the bomb **stops** on that square for the
          rest of the turn and takes direction `dir`, fuse `n` (none if omitted) and the relayer's
          player as new owner. No explosion, no stun, the relayer's cooldown is untouched (relaying
-         works on cooldown). Otherwise the bomb explodes on that square;
+         works on cooldown). Otherwise the bomb explodes on that square (including on a robot
+         already hit by an earlier explosion of the turn);
       6. a moving bomb whose fuse reached 0 (and was not relayed) explodes on its new square.
    3. **Launch.** Every `BOMB dir [n]` command not used by a relay, from a robot that is not
       stunned and has `cooldown == 0`, creates a bomb on the robot's square: owner = its player,
@@ -207,8 +209,8 @@ under the board (team territory bar, turn counter, map style name). Team 0 in bl
 oranges (ally shades close). Effects: eased moves, paint splash, bombs (a new bomb drops on its
 launcher's square, wears an arrow for its direction and its fuse, and rolls square by square from the
 next turn; a relayed bomb stops on the relayer with its new colour and arrow), explosion rings and shake, stun stars, portal swirl, bump when blocked,
-crashed robots disintegrating (target: disintegration animation and a big "BUG" text; the
-viewer is being reworked separately). Options: DEBUG (coordinates, ids), ROBOT MESSAGES. Tooltips on
+crashed robots disintegrating (pixels and a big "BUG" text, the player's card greyed out). A robot
+stunned at the start of the turn shows neither its ignored message nor its ignored action. Options: DEBUG (coordinates, ids), ROBOT MESSAGES. Tooltips on
 robots, bombs, portals.
 
 The model exposes for the viewer (`TurnResult`, events in `model/event`): crashes (player, removed
@@ -226,14 +228,15 @@ cone, painted squares, stunned robots), wake-ups and the square colour changes.
 | `League` | per-league settings (map spec, robots per player, bombs) |
 | `GameSetup` | initial `GameState` from a generated map, input lines of the protocol |
 | `Player` | engine player, parses its output lines into `Action`s |
-| `action/Action`, `ActionType`, `ActionParser`, `InvalidAction` | parsed command model (keyword, direction / target, fuse, message), keyword availability per league, parsing and error messages |
-| `model/Rules` | rule constants and team helpers (`team`, `ally`, `relativeOwner`...) |
+| `action/Action`, `ActionType`, `ActionParser`, `InvalidAction` | parsed command model (keyword, direction / target, fuse, message), keyword availability per league, parsing (`ActionParser.parse`) and error messages |
+| `model/Rules` | rule constants (including `NO_FUSE`) and team helpers (`team`, `relativeOwner`...) |
 | `model/GameState` | board, robots, portals, bombs; `playTurn` is the pipeline of section 3 |
 | `model/Orders` | step 1: which robots obey their command this turn |
 | `model/MovementPhase`, `PathFinder` | step 2: simultaneous moves, shortest path for `MOVE x y` |
 | `model/PortalPhase` | step 3 |
 | `model/PaintPhase` | step 4: `PAINT` and duo paint claims |
-| `model/BombPhase` | step 5: trap, rolling sub-steps (collisions, relays, fuse), launches, cones |
+| `model/BombPhase` | step 5: trap (sub-step 0), rolling sub-steps 1–2 (moves, relays, fuse), launches, cones |
+| `model/BombRoll` | step 5, one rolling sub-step: which bombs collide before moving (rules 1–3), as `Impact`s |
 | `model/PaintBatch` | step 6: simultaneous painting and conflicts |
 | `model/TimerPhase` | steps 7–8: cooldowns, stuns, wake-up |
 | `model/TurnResult`, `model/event/*` | what happened during a turn, for the viewer and the summary |

@@ -358,14 +358,16 @@ def bombs_section():
           'bomb <b>stops</b> on that square: no explosion, no stun. It now belongs to the relaying robot\'s player '
           'and starts rolling on the next turn in the new direction, with the new fuse (none if omitted). The '
           'relaying robot does not launch a bomb of its own, and its cooldown is untouched (it can relay while on '
-          'cooldown). Relay your ally\'s bomb to turn a corner!',
+          'cooldown). A robot already hit by an explosion earlier in the same turn cannot relay: the bomb '
+          'explodes on it. Relay your ally\'s bomb to turn a corner!',
           '<b>Relais</b> : quand une bombe de <b>votre équipe</b> (la vôtre ou celle de votre allié) entre sur la '
           'case d\'un robot de votre équipe qui envoie <action>BOMB</action> <var>direction</var> '
           '[<var>mèche</var>] et n\'est pas étourdi, la bombe <b>s\'arrête</b> sur cette case : pas d\'explosion, '
           'pas d\'étourdissement. Elle appartient désormais au joueur du robot relayeur et commence à rouler au tour '
           'suivant dans la nouvelle direction, avec la nouvelle mèche (aucune si omise). Le robot relayeur ne lance '
-          'pas de bombe à lui et sa recharge n\'est pas touchée (il peut relayer pendant la recharge). Relayez la '
-          'bombe de votre allié pour tourner au coin d\'un couloir !'),
+          'pas de bombe à lui et sa recharge n\'est pas touchée (il peut relayer pendant la recharge). Un robot '
+          'déjà touché par une explosion plus tôt dans le même tour ne peut pas relayer : la bombe explose sur lui. '
+          'Relayez la bombe de votre allié pour tourner au coin d\'un couloir !'),
         t('A bomb of the enemy team that enters a robot\'s square always explodes there.',
           'Une bombe de l\'équipe adverse qui entre sur la case d\'un robot explose toujours à cet endroit.'),
     ]
@@ -482,7 +484,7 @@ def expert():
               'explodes. Then the bombs on the map roll their %s squares in two sub-steps. In each sub-step: bombs '
               'about to enter a wall explode where they are; bombs that cross, enter the same square, or enter the '
               'square of a bomb that stays there explode; the others roll one square; a bomb that entered a robot\'s '
-              'square is relayed by it or explodes there; a bomb whose fuse is spent explodes on its new square. '
+              'square is relayed by it (unless it was already hit this turn) or explodes there; a bomb whose fuse is spent explodes on its new square. '
               'Last, the <action>BOMB</action> commands that did not relay a bomb launch new bombs (if the cooldown '
               'is %s and the robot was not hit by an explosion this turn). Launched and relayed bombs start rolling on the next turn.' % (c(2), c(0)),
               '<b>Les bombes en détail</b> : d\'abord, une bombe sur la case d\'un robot de l\'autre équipe (il a '
@@ -490,7 +492,7 @@ def expert():
               'chaque sous-étape : les bombes sur le point d\'entrer dans un mur explosent là où elles sont ; les '
               'bombes qui se croisent, entrent sur la même case, ou entrent sur la case d\'une bombe qui y reste '
               'explosent ; les autres roulent d\'une case ; une bombe entrée sur la case d\'un robot est relayée par '
-              'lui ou y explose ; une bombe dont la mèche est épuisée explose sur sa nouvelle case. Enfin, les '
+              'lui (sauf s\'il a déjà été touché ce tour-ci) ou y explose ; une bombe dont la mèche est épuisée explose sur sa nouvelle case. Enfin, les '
               'commandes <action>BOMB</action> qui n\'ont pas relayé de bombe lancent de nouvelles bombes (si la '
               'recharge vaut %s et que le robot n\'a pas été touché par une explosion ce tour-ci). Les bombes lancées et relayées commencent à rouler au tour suivant.'
               % (c(2), c(0))),
