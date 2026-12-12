@@ -38,6 +38,7 @@ This file is the brief for the refactor. Once done, `docs/DESIGN.md` must be rew
 - Stun: every robot on the impact cell is STUNNED for 2 turns (ignores its commands). Same timing semantics as the old stun.
 - Relay (ally interaction A): if the bomb hits a robot of the owner's TEAM (ally or own other robot) and that robot outputs `BOMB dir` on this turn while not stunned, the bomb does not explode. It is relaunched from that cell in `dir` (owner becomes the relayer), the relayer is not stunned, and the relay does NOT consume the relayer's cooldown (it does not launch a second bomb either). Otherwise it explodes normally (stun included).
 - Wake-up (ally interaction C): at the end of a turn, a stunned robot orthogonally adjacent to an ally robot (same team, not stunned) has its stun reduced by 1 extra.
+- Duo paint (ally interaction B): if two robots of ALLIED players (same team, different players — not two robots of the same player) are orthogonally adjacent and both do PAINT on the same turn (both not stunned), each one also paints the cell on its far side, extending the pair into a line of 4 (for A at p and B at p+d: cells p−d and p+2d are painted too, walls/out-of-map skipped). If a robot qualifies with several partners, apply each pair. Bonus cells use each robot's own colour and follow the normal conflict rule.
 - Portals: a rolling bomb ignores portals (rolls over them) — the implementer may choose to teleport it if simpler, but document it.
 
 ## Maps
