@@ -181,12 +181,28 @@ public class Referee extends AbstractReferee {
         return count + (count == 1 ? " square" : " squares");
     }
 
+    /**
+     * The end screen ranks by score, so both players of a team show the same team result: the team
+     * names, the final score line and whether the team won. A crashed player keeps its team text.
+     */
     @Override
     public void onEnd() {
         int[] scores = gameManager.getPlayers().stream().mapToInt(Player::getScore).toArray();
-        String[] texts = gameManager.getPlayers().stream()
-                .map(p -> p.getScore() < 0 ? "team out" : squares(p.getScore()) + (p.isActive() ? "" : " (crashed)"))
-                .toArray(String[]::new);
+        int a = state.teamScore(0);
+        int b = state.teamScore(1);
+        String[] texts = gameManager.getPlayers().stream().map(p -> {
+            int team = Rules.team(p.getIndex());
+            String name = "TEAM " + (char) ('A' + team);
+            String text;
+            if (p.getScore() < 0) {
+                text = name + " OUT";
+            } else {
+                int mine = team == 0 ? a : b;
+                int theirs = team == 0 ? b : a;
+                text = name + (mine > theirs ? " WINS " : mine == theirs ? " DRAW " : " ") + mine + " - " + theirs;
+            }
+            return p.isActive() ? text : text + " (crashed)";
+        }).toArray(String[]::new);
         endScreenModule.setScores(scores, texts);
         endScreenModule.setTitleRankingsSprite("logo.png");
     }
