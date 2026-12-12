@@ -480,7 +480,7 @@ class BombTest {
     }
 
     @Test
-    void twoBombsReachingARelayerTogetherCollideAndTheRelayerLaunchesItsOwn() {
+    void twoBombsReachingARelayerTogetherCollideAndTheRelayerLaunchesNothing() {
         GameState state = state(
                 ".d.",
                 "...");
@@ -496,10 +496,8 @@ class BombTest {
             assertEquals(1, explosion.getSubStep());
             assertEquals(List.of(6), explosion.getStunnedRobotIds());
         }
-        assertEquals(1, result.getLaunches().size(), "a BOMB command not used by a relay launches");
-        Bomb bomb = onlyBomb(state);
-        assertEquals(Point.of(1, 0), bomb.getPosition());
-        assertEquals(Direction.DOWN, bomb.getDirection());
+        assertTrue(result.getLaunches().isEmpty(), "a robot hit this turn launches nothing");
+        assertTrue(state.getBombs().isEmpty());
         assertEquals(Rules.STUN_DURATION, state.getRobot(6).getStun());
     }
 }
