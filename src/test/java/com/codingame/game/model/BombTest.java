@@ -71,14 +71,15 @@ class BombTest {
         GameState state = state("a.......");
         command(state, 0, "BOMB RIGHT");
         state.playTurn(1);
-        for (int turn = 2; turn <= 6; turn++) {
-            assertEquals(7 - turn, state.getRobot(0).getCooldown());
+        int ready = Rules.BOMB_COOLDOWN + 2;
+        for (int turn = 2; turn < ready; turn++) {
+            assertEquals(ready - turn, state.getRobot(0).getCooldown());
             command(state, 0, "BOMB LEFT");
             assertTrue(state.playTurn(turn).getLaunches().isEmpty(), "on cooldown at turn " + turn);
         }
         assertEquals(0, state.getRobot(0).getCooldown());
         command(state, 0, "BOMB DOWN");
-        assertEquals(1, state.playTurn(7).getLaunches().size());
+        assertEquals(1, state.playTurn(ready).getLaunches().size());
     }
 
     @Test
@@ -150,15 +151,16 @@ class BombTest {
         assertEquals(".00...", row(state));
         Robot hit = state.getRobot(3);
         assertEquals(Rules.STUN_DURATION, hit.getStun());
-        // stunned on the next two turns
-        for (int turn = 3; turn <= 4; turn++) {
+        // stunned on the next STUN_DURATION turns
+        int free = 3 + Rules.STUN_DURATION;
+        for (int turn = 3; turn < free; turn++) {
             command(state, 3, "MOVE RIGHT");
             TurnResult result = state.playTurn(turn);
             assertEquals(List.of(3), result.getStunnedRobotIds());
             assertEquals(Point.of(2, 0), hit.getPosition());
         }
         assertEquals(0, hit.getStun());
-        state.playTurn(5);
+        state.playTurn(free);
         assertEquals(Point.of(3, 0), hit.getPosition());
     }
 

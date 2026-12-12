@@ -17,8 +17,8 @@ statements are in `config/levelN/statement_{en,fr}.html`.
   painted by the team.
 - Commands: `WAIT`, `MOVE dir`, `MOVE x y`, `PAINT` (league 1+), `BOMB dir [fuse]` (league 2+).
 - Bombs roll 2 squares per turn and explode on walls, robots, other bombs or when the fuse runs
-  out: a T-shaped cone of paint pointing back, robots on the impact square stunned 2 turns.
-  Cooldown 5 turns.
+  out: a T-shaped cone of paint pointing back, robots on the impact square stunned 3 turns.
+  Cooldown 7 turns.
 - A crashed player's robots disappear, its paint stays; the game ends early only if a whole team
   is out.
 
