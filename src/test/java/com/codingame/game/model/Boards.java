@@ -30,7 +30,13 @@ final class Boards {
         return state.addBomb(owner, p, direction, Rules.NO_FUSE);
     }
 
+    /** A state on a left/right mirrored map. */
     static GameState state(String... rows) {
+        return state(false, rows);
+    }
+
+    /** @param halfTurn whether the map counts as symmetric by a half turn (only changes MOVE x y ties) */
+    static GameState state(boolean halfTurn, String... rows) {
         int height = rows.length;
         int width = rows[0].length();
         boolean[][] walls = new boolean[height][width];
@@ -74,7 +80,7 @@ final class Boards {
         }
         Board board = new Board(walls);
         painted.forEach(pair -> board.set(pair[0], Cell.ofPlayer(pair[1].getX())));
-        return new GameState(board, robots, portals);
+        return new GameState(board, robots, portals, halfTurn);
     }
 
     /** Gives a command to a robot (the others keep theirs, WAIT by default). */

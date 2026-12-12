@@ -133,6 +133,14 @@ spaces are tolerated, any text after the parameters is a message displayed above
 | `PAINT` | 1 | paint the robot's square (whole turn, no move) |
 | `BOMB UP\|DOWN\|LEFT\|RIGHT [n]` | 2 | relay a bomb of the team arriving on the robot this turn, otherwise launch a rolling bomb (whole turn, no move). Optional fuse n ≥ 1: the bomb explodes after rolling n squares |
 
+Ties between shortest paths of `MOVE x y` are broken by the order in which the neighbours are
+explored: LEFT, RIGHT, UP, DOWN for team 0, and the mirror image of that order by the map symmetry
+for team 1 (RIGHT, LEFT, UP, DOWN on a left/right mirrored map, RIGHT, LEFT, DOWN, UP on a
+half-turn map; players can tell the symmetry from the spawns of player `myId xor 1`). A robot of
+team 1 thus takes exactly the mirror image of the path a team 0 robot takes toward the mirrored
+target: a single absolute order would favour one side (`TeamSymmetryTest` plays mirrored random
+commands for both teams and checks that the game stays symmetric).
+
 The fuse is the third word when it starts like a number (a digit, or `+`/`-` followed by a
 digit); it must then be an integer ≥ 1 (`BOMB UP 0`, `BOMB UP -2`, `BOMB UP 1.5` are invalid).
 Otherwise the third word starts the message (`BOMB UP go` has no fuse).

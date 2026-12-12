@@ -1,6 +1,7 @@
 package com.codingame.game;
 
 import com.codingame.game.map.GeneratedMap;
+import com.codingame.game.map.Symmetry;
 import com.codingame.game.model.Board;
 import com.codingame.game.model.Direction;
 import com.codingame.game.model.GameState;
@@ -35,7 +36,8 @@ public final class GameSetup {
             portals.add(new Portal(pair[0], pair[1]));
             portals.add(new Portal(pair[1], pair[0]));
         }
-        GameState state = new GameState(new Board(map.getWalls()), robots, portals);
+        GameState state = new GameState(new Board(map.getWalls()), robots, portals,
+                map.getSymmetry() == Symmetry.ROTATE_180);
         state.paintSpawns();
         return state;
     }

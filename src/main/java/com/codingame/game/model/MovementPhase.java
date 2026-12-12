@@ -71,7 +71,7 @@ final class MovementPhase {
         if (action.getDirection() != null) {
             return action.getDirection();
         }
-        return pathFinder.firstStep(robot.getPosition(), action.getTarget());
+        return pathFinder.firstStep(robot.getTeam(), robot.getPosition(), action.getTarget());
     }
 
     /**
