@@ -9,6 +9,7 @@ import com.codingame.game.model.Rules;
 import com.codingame.game.model.event.PortalJump;
 import com.codingame.gameengine.module.entities.BlendableEntity.BlendMode;
 import com.codingame.gameengine.module.entities.Curve;
+import com.codingame.gameengine.module.entities.Entity;
 import com.codingame.gameengine.module.entities.GraphicEntityModule;
 import com.codingame.gameengine.module.entities.Group;
 import com.codingame.gameengine.module.entities.Rectangle;
@@ -80,8 +81,19 @@ final class RobotView {
         cooldownFill = createCooldownFill();
         message = createMessage();
         Group badge = createIdBadge();
-        group = graphics.createGroup(createShadow(), createDisc(), hitGlow, sprite, stars, badge, stunLabel,
-                createCooldownTrack(), cooldownFill, message)
+        // children are drawn by zIndex, then creation order: layer them explicitly
+        Entity<?> shadow = createShadow().setZIndex(0);
+        Entity<?> disc = createDisc().setZIndex(1);
+        sprite.setZIndex(2);
+        hitGlow.setZIndex(3);
+        stars.setZIndex(4);
+        badge.setZIndex(5);
+        stunLabel.setZIndex(6);
+        Entity<?> track = createCooldownTrack().setZIndex(7);
+        cooldownFill.setZIndex(8);
+        message.setZIndex(9);
+        group = graphics.createGroup(shadow, disc, hitGlow, sprite, stars, badge, stunLabel,
+                track, cooldownFill, message)
                 .setX(grid.centerX(robot.getPosition().getX()))
                 .setY(grid.centerY(robot.getPosition().getY()))
                 .setZIndex(ZOrder.ROBOT);
@@ -114,6 +126,7 @@ final class RobotView {
                         .setLineColor(0xFFFFFF).setLineWidth(ringWidth + 4),
                 graphics.createCircle()
                         .setRadius(tile * 47 / 100)
+                        .setFillAlpha(0)
                         .setLineColor(Palette.PLAYER[owner]).setLineWidth(ringWidth));
     }
 
@@ -135,21 +148,22 @@ final class RobotView {
     }
 
     private int stunLabelHeight() {
-        return Math.max(20, tile * 3 / 10);
+        return Math.max(22, tile * 34 / 100);
     }
 
     private int stunLabelWidth() {
-        return tile * 27 / 20;
+        return tile * 8 / 5;
     }
 
     private Text createStunText() {
         return graphics.createText("STUNNED")
                 .setFontFamily(Palette.FONT)
                 .setFontWeight(FontWeight.BOLD)
-                .setFontSize(stunLabelHeight() * 62 / 100)
+                .setFontSize(stunLabelHeight() * 60 / 100)
                 .setFillColor(Palette.STAR_YELLOW)
+                .setStrokeColor(0x000000).setStrokeThickness(3)
                 .setAnchor(0.5)
-                .setY(tile * 3 / 10)
+                .setY(tile * 13 / 50)
                 .setMaxWidth(stunLabelWidth() - 8);
     }
 
@@ -159,9 +173,10 @@ final class RobotView {
         int width = stunLabelWidth();
         RoundedRectangle pill = graphics.createRoundedRectangle()
                 .setWidth(width).setHeight(height).setRadius(height / 2)
-                .setX(-width / 2).setY(tile * 3 / 10 - height / 2)
-                .setFillColor(0x12141C).setAlpha(0.92)
+                .setX(-width / 2).setY(tile * 13 / 50 - height / 2)
+                .setFillColor(0x12141C).setAlpha(1).setZIndex(0)
                 .setLineColor(Palette.STAR_YELLOW).setLineWidth(2);
+        text.setZIndex(1);
         return graphics.createGroup(pill, text).setAlpha(0);
     }
 
@@ -444,7 +459,7 @@ final class RobotView {
         int width = cooldownWidth * (Rules.BOMB_COOLDOWN - cooldown) / Rules.BOMB_COOLDOWN;
         if (width != shownCooldownWidth) {
             shownCooldownWidth = width;
-            graphics.commitEntityState(BOMB_START, cooldownFill);
+            // one commit: the bar moves smoothly during the whole turn (saves replay size)
             cooldownFill.setWidth(width, Curve.EASE_OUT)
                     .setFillColor(cooldown == 0 ? Palette.READY : Palette.CHARGING, Curve.LINEAR);
             graphics.commitEntityState(BOMB_START + 0.12, cooldownFill);
@@ -455,17 +470,19 @@ final class RobotView {
         return ROBOT_SPRITES[robot.getOwner()] + "-" + direction.getSpriteSuffix() + ".png";
     }
 
+    /** Compact (the tooltip text of every robot is replayed every turn): 3 short lines. */
     private void refreshTooltip(boolean stunnedAtStart) {
         StringBuilder text = new StringBuilder("Robot ").append(robot.getId())
-                .append(" (player ").append(robot.getOwner()).append(")")
-                .append("\nposition: ").append(robot.getPosition());
+                .append(" (player ").append(robot.getOwner()).append(") at ").append(robot.getPosition());
         if (robot.isStunned()) {
             text.append("\nstunned: ").append(robot.getStun()).append(robot.getStun() > 1 ? " turns" : " turn");
         }
+        text.append('\n');
         if (bombsEnabled) {
-            text.append("\nbomb: ").append(robot.getCooldown() == 0 ? "ready" : "cooldown " + robot.getCooldown());
+            text.append("bomb: ").append(robot.getCooldown() == 0 ? "ready" : "cooldown " + robot.getCooldown())
+                    .append(", ");
         }
-        text.append("\naction: ").append(stunnedAtStart ? "(stunned)" : robot.getAction().instruction());
+        text.append("action: ").append(stunnedAtStart ? "(stunned)" : robot.getAction().instruction());
         ctx.tooltips().setTooltipText(sprite, text.toString());
     }
 }
