@@ -13,6 +13,10 @@ public final class Rules {
     public static final int STUN_DURATION = 2;
     /** Squares rolled by a bomb each turn, one per sub-step. */
     public static final int BOMB_SPEED = 2;
+    /** Smallest fuse a BOMB command may give. */
+    public static final int MIN_FUSE = 1;
+    /** Fuse of a bomb that rolls until it hits something (also its value in the protocol). */
+    public static final int NO_FUSE = -1;
 
     private Rules() {
     }
@@ -34,6 +38,11 @@ public final class Rules {
 
     public static boolean sameTeam(int player1, int player2) {
         return team(player1) == team(player2);
+    }
+
+    /** The team a team plays against. */
+    public static int opposingTeam(int team) {
+        return 1 - team;
     }
 
     /**

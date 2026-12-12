@@ -70,22 +70,22 @@ public class Referee extends AbstractReferee {
         viewer.init(gameManager.getPlayers());
     }
 
+    /**
+     * One turn: protocol with every player still in the game, removal of the players that crashed,
+     * then the game rules ({@link GameState#playTurn(int)}).
+     */
     @Override
     public void gameTurn(int turn) {
         for (Player player : gameManager.getActivePlayers()) {
-            if (turn == 1) {
-                GameSetup.initialInput(state, player.getIndex(), league.getRobotsPerPlayer())
-                        .forEach(player::sendInputLine);
-            }
-            GameSetup.turnInput(state, player.getIndex(), turn).forEach(player::sendInputLine);
+            sendInput(player, turn);
             player.execute();
         }
         for (Player player : gameManager.getActivePlayers()) {
             readActions(player);
         }
         if (turn == 1) {
-            gameManager.addToGameSummary(String.format("Map: %s (%dx%d)", map.getStyle().getDisplayName(),
-                    map.getWidth(), map.getHeight()));
+            summary(String.format("Map: %s (%dx%d)", map.getStyle().getDisplayName(), map.getWidth(),
+                    map.getHeight()));
         }
         if (isATeamOut()) {
             viewer.showCrashes(state.takeCrashes());
@@ -99,6 +99,13 @@ public class Referee extends AbstractReferee {
         if (turn >= Rules.MAX_TURNS) {
             endGame();
         }
+    }
+
+    private void sendInput(Player player, int turn) {
+        if (turn == 1) {
+            GameSetup.initialInput(state, player.getIndex(), league.getRobotsPerPlayer()).forEach(player::sendInputLine);
+        }
+        GameSetup.turnInput(state, player.getIndex(), turn).forEach(player::sendInputLine);
     }
 
     private boolean isATeamOut() {

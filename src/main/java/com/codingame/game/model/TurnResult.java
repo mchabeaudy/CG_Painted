@@ -79,7 +79,10 @@ public final class TurnResult {
         return paints;
     }
 
-    /** New bombs (BOMB commands of robots that are not stunned, on cooldown 0 and do not relay). */
+    /**
+     * New bombs (BOMB commands of robots that are not stunned, on cooldown 0 and did not relay).
+     * They stay on the launcher's square this turn and start rolling on the next one.
+     */
     public List<BombLaunch> getLaunches() {
         return launches;
     }
@@ -94,6 +97,7 @@ public final class TurnResult {
         return bombMoves.stream().filter(m -> m.getSubStep() == subStep).collect(Collectors.toList());
     }
 
+    /** Bombs stopped by a relayer this turn: they start rolling in their new direction next turn. */
     public List<BombRelay> getRelays() {
         return relays;
     }

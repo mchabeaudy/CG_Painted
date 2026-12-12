@@ -5,15 +5,17 @@ import java.util.Optional;
 
 /** Keywords of the robot commands, with the first league in which each one is available. */
 public enum ActionType {
-    WAIT(1),
-    MOVE(1),
-    PAINT(1),
-    BOMB(2);
+    WAIT(1, "WAIT"),
+    MOVE(1, "MOVE <direction>, MOVE <x> <y>"),
+    PAINT(1, "PAINT"),
+    BOMB(2, "BOMB <direction> [fuse]");
 
     private final int firstLeague;
+    private final String syntax;
 
-    ActionType(int firstLeague) {
+    ActionType(int firstLeague, String syntax) {
         this.firstLeague = firstLeague;
+        this.syntax = syntax;
     }
 
     public int getFirstLeague() {
@@ -22,6 +24,11 @@ public enum ActionType {
 
     public boolean isAvailableIn(int league) {
         return league >= firstLeague;
+    }
+
+    /** Syntax shown in the error messages, without the optional message. */
+    public String getSyntax() {
+        return syntax;
     }
 
     /** Case insensitive parsing, empty for an unknown keyword. */

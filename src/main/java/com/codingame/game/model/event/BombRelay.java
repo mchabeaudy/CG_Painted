@@ -4,8 +4,9 @@ import com.codingame.game.model.Direction;
 import com.codingame.game.model.Point;
 
 /**
- * A bomb rolled onto a robot of its owner's team that ordered BOMB: instead of exploding it is
- * relaunched from that square, in the robot's direction, and now belongs to the robot's owner.
+ * A bomb rolled onto a robot of its owner's team that ordered BOMB: instead of exploding it stops
+ * on that square for the rest of the turn (no further {@link BombMove} this turn), now belongs to
+ * the robot's owner, and starts rolling in the robot's direction on the next turn.
  */
 public final class BombRelay {
 
@@ -60,7 +61,7 @@ public final class BombRelay {
         return newOwner;
     }
 
-    /** New rolling direction. */
+    /** New rolling direction, used from the next turn. */
     public Direction getDirection() {
         return direction;
     }

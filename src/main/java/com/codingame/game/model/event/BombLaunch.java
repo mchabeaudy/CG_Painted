@@ -3,7 +3,10 @@ package com.codingame.game.model.event;
 import com.codingame.game.model.Direction;
 import com.codingame.game.model.Point;
 
-/** A robot launched a new bomb from its square (it then rolls in the same turn). */
+/**
+ * A robot launched a new bomb on its own square. The bomb stays there for the rest of the turn (no
+ * {@link BombMove} on the launch turn) and starts rolling on the next turn.
+ */
 public final class BombLaunch {
 
     private final int bombId;

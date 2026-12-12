@@ -1,16 +1,19 @@
 package com.codingame.game.model;
 
-/** A rolling bomb: it moves {@link Rules#BOMB_SPEED} squares per turn in its direction. */
+/**
+ * A rolling bomb: it rolls {@link Rules#BOMB_SPEED} squares per turn in its direction until it
+ * explodes. Only the bomb phase ({@link BombPhase}) changes it.
+ */
 public final class Bomb {
 
     /** Fuse of a bomb that rolls until it hits something. */
-    public static final int NO_FUSE = -1;
+    public static final int NO_FUSE = Rules.NO_FUSE;
 
     private final int id;
-    private final int owner;
-    private final Point position;
-    private final Direction direction;
-    private final int fuse;
+    private int owner;
+    private Point position;
+    private Direction direction;
+    private int fuse;
 
     /** @param fuse squares left to roll before it explodes by itself, {@link #NO_FUSE} for none */
     public Bomb(int id, int owner, Point position, Direction direction, int fuse) {
@@ -35,6 +38,10 @@ public final class Bomb {
         return owner;
     }
 
+    public int getTeam() {
+        return Rules.team(owner);
+    }
+
     public Point getPosition() {
         return position;
     }
@@ -46,6 +53,31 @@ public final class Bomb {
     /** Squares left to roll before it explodes by itself, {@link #NO_FUSE} for none. */
     public int getFuse() {
         return fuse;
+    }
+
+    /** Square the bomb enters on its next roll. */
+    Point next() {
+        return position.add(direction);
+    }
+
+    /** Rolls one square forward; a lit fuse burns one square. */
+    void roll() {
+        position = next();
+        if (fuse != NO_FUSE) {
+            fuse--;
+        }
+    }
+
+    /** True when the bomb has rolled as many squares as its fuse. */
+    boolean isFuseSpent() {
+        return fuse == 0;
+    }
+
+    /** A relay: the bomb now belongs to the relayer's player, with a new direction and fuse. */
+    void relay(int newOwner, Direction newDirection, int newFuse) {
+        owner = newOwner;
+        direction = newDirection;
+        fuse = newFuse;
     }
 
     /** Input line for the given player: {@code bombId owner x y direction fuse}. */
