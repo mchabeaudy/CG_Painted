@@ -1,8 +1,0 @@
-/**
- * Boss of league 3.
- *
- * A short-sighted version of the league 4 boss: every robot looks 2 moves ahead (paint, captures
- * of small areas, portals) and also shoots when it pays (the line of paint and the stun of an
- * enemy robot are evaluated like a move), and goes for the paint bombs it can reach first. The
- * robots do not coordinate beyond avoiding the same squares.
- */
