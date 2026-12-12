@@ -76,6 +76,29 @@ public final class MapPreview {
 
     /** Per style: share of drafts rejected, wall density range, generation time. */
     static void stats(int seeds) {
+        for (MapSpec spec : Arrays.asList(L1, L2, L4)) {
+            int before = MapGenerator.fallbackCount();
+            int veryLong = 0;
+            double longest = 0;
+            double density = 0;
+            for (int seed = 0; seed < seeds; seed++) {
+                GeneratedMap map = MapGenerator.generate(new Random(seed * 0x9E3779B97F4A7C15L + 12345), spec);
+                int run = Lanes.longestRun(map.getWalls());
+                longest += run;
+                veryLong += run >= 0.75 * Math.max(map.getWidth(), map.getHeight()) ? 1 : 0;
+                int walls = 0;
+                for (boolean[] row : map.getWalls()) {
+                    for (boolean b : row) {
+                        walls += b ? 1 : 0;
+                    }
+                }
+                density += walls / (double) (map.getWidth() * map.getHeight());
+            }
+            System.out.printf("%dx%d..%dx%d: fallbacks %d/%d, avg longest run %.1f, very long lane %.0f%%, "
+                    + "density %.1f%%%n", spec.minWidth, spec.minHeight, spec.maxWidth, spec.maxHeight,
+                    MapGenerator.fallbackCount() - before, seeds, longest / seeds, 100.0 * veryLong / seeds,
+                    100 * density / seeds);
+        }
         for (MapStyle style : MapStyle.values()) {
             for (MapSpec spec : Arrays.asList(L1, L2, L4)) {
                 if (spec == L1 && style != MapStyle.ARENA) {

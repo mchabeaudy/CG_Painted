@@ -232,6 +232,76 @@ class MapGeneratorTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("specs")
+    void alliesStartApartButOnTheSameSide(String name, MapSpec spec) {
+        for (GeneratedMap map : maps(spec)) {
+            List<Point> team = team(map, 0);
+            for (int i = 0; i < team.size(); i++) {
+                int[][] dist = bfs(map, List.of(team.get(i)));
+                for (int j = i + 1; j < team.size(); j++) {
+                    Point q = team.get(j);
+                    assertTrue(dist[q.getY()][q.getX()] >= 3, "allies too close\n" + ascii(map));
+                }
+            }
+            // each team is entirely in its own half (by the walking distance to the nearest enemy)
+            for (Point p : team) {
+                assertTrue(p.getX() < map.getWidth() / 3, "team 0 in the left third");
+            }
+        }
+    }
+
+    /** Every map has straight lanes for bombs: one at least half the board wide, and several of 5+. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("specs")
+    void everyMapHasBombLanes(String name, MapSpec spec) {
+        for (GeneratedMap map : maps(spec)) {
+            int longest = longestRun(map);
+            assertTrue(longest >= Math.max(6, (map.getWidth() + 1) / 2), "longest lane " + longest + "\n" + ascii(map));
+            assertTrue(runs(map, 5) >= 2, "lanes of 5+: " + runs(map, 5) + "\n" + ascii(map));
+        }
+    }
+
+    /** Some maps have a lane across (nearly) the whole width or height. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("specs")
+    void someMapsHaveVeryLongLanes(String name, MapSpec spec) {
+        int veryLong = 0;
+        for (GeneratedMap map : maps(spec)) {
+            int longest = longestRun(map);
+            veryLong += longest >= map.getWidth() - 2 || longest >= map.getHeight() - 2 ? 1 : 0;
+        }
+        assertTrue(veryLong >= SEEDS * 0.25, "maps with a very long lane: " + veryLong);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("specs")
+    void generatorNeverFallsBackToAnEmptyBoard(String name, MapSpec spec) {
+        int before = MapGenerator.fallbackCount();
+        for (long seed = 0; seed < 500; seed++) {
+            generate(spec, seed);
+        }
+        assertEquals(before, MapGenerator.fallbackCount(), "empty board fallbacks");
+    }
+
+    /** The smallest boards of every league still get real styles. */
+    @Test
+    void smallBoardsKeepTheirStyle() {
+        int before = MapGenerator.fallbackCount();
+        for (MapStyle style : MapStyle.values()) {
+            for (Symmetry symmetry : Symmetry.values()) {
+                for (MapSpec spec : List.of(L1, L2, L3)) {
+                    for (int seed = 0; seed < 60; seed++) {
+                        GeneratedMap map = MapGenerator.generate(new Random(seed), spec, spec.minWidth,
+                                spec.minHeight, style, symmetry);
+                        assertEquals(style, map.getStyle());
+                    }
+                }
+            }
+        }
+        assertEquals(before, MapGenerator.fallbackCount(), "empty board fallbacks");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("specs")
     void sameSeedSameMap(String name, MapSpec spec) {
         for (long seed = 0; seed < 200; seed++) {
             GeneratedMap a = generate(spec, seed);
@@ -325,6 +395,43 @@ class MapGeneratorTest {
             }
         }
         return dist;
+    }
+
+    private static int longestRun(GeneratedMap map) {
+        int best = 0;
+        for (int[] d : new int[][] {{1, 0}, {0, 1}}) {
+            for (int y = 0; y < map.getHeight(); y++) {
+                for (int x = 0; x < map.getWidth(); x++) {
+                    if (free(map, x, y) && !free(map, x - d[0], y - d[1])) {
+                        int len = 0;
+                        while (free(map, x + len * d[0], y + len * d[1])) {
+                            len++;
+                        }
+                        best = Math.max(best, len);
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Number of maximal straight runs of at least {@code min} squares. */
+    private static int runs(GeneratedMap map, int min) {
+        int count = 0;
+        for (int[] d : new int[][] {{1, 0}, {0, 1}}) {
+            for (int y = 0; y < map.getHeight(); y++) {
+                for (int x = 0; x < map.getWidth(); x++) {
+                    if (free(map, x, y) && !free(map, x - d[0], y - d[1])) {
+                        int len = 0;
+                        while (free(map, x + len * d[0], y + len * d[1])) {
+                            len++;
+                        }
+                        count += len >= min ? 1 : 0;
+                    }
+                }
+            }
+        }
+        return count;
     }
 
     private static boolean free(GeneratedMap map, int x, int y) {

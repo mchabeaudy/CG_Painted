@@ -64,6 +64,7 @@ public final class BossArena {
         public final int[] bombs = new int[2];
         public final int[] relays = new int[2];
         public String map;
+        public int paintable;
 
         /** 1 if team 0 wins, 0 for a draw, -1 if team 1 wins. */
         public int winner() {
@@ -146,6 +147,7 @@ public final class BossArena {
         GameState state = GameSetup.createState(map, k);
 
         Result result = new Result();
+        result.paintable = state.getBoard().paintableCount();
         result.map = map.getStyle() + " " + map.getWidth() + "x" + map.getHeight();
         Bot[] bots = new Bot[Rules.PLAYER_COUNT];
         boolean[] crashed = new boolean[Rules.PLAYER_COUNT];
@@ -287,6 +289,8 @@ public final class BossArena {
         public int stuns;
         public int bombs;
         public int relays;
+        /** Sum over games of (painted squares of both teams) / paintable squares. */
+        public double coverage;
         public List<String> errorMessages = new ArrayList<>();
         public List<String> lostGames = new ArrayList<>();
 
@@ -334,6 +338,7 @@ public final class BossArena {
             series.stuns += r.stuns[side];
             series.bombs += r.bombs[side];
             series.relays += r.relays[side];
+            series.coverage += (r.scores[0] + r.scores[1]) / (double) r.paintable;
         }
         pool.shutdown();
         return series;
@@ -373,10 +378,10 @@ public final class BossArena {
                 Series s = series(level, seeds, a, b, threads);
                 System.out.printf(Locale.ROOT,
                         "league %d: %s vs %s  W %d D %d L %d (%.0f%%)  margin %+.1f%%  errors %d  max turn %.1f ms"
-                                + "  bombs/game %.1f  enemy stuns/game %.1f  relays/game %.1f%n",
+                                + "  bombs/game %.1f  enemy stuns/game %.1f  relays/game %.1f  coverage %.0f%%%n",
                         level, args[2], args[3], s.wins, s.draws, s.losses, 100 * s.winRate(),
                         100 * s.margin / s.games(), s.errors, s.maxTurnMs, s.bombs / (double) s.games(),
-                        s.stuns / (double) s.games(), s.relays / (double) s.games());
+                        s.stuns / (double) s.games(), s.relays / (double) s.games(), 100 * s.coverage / s.games());
                 s.errorMessages.forEach(m -> System.out.println("   " + m));
                 if (System.getenv("ARENA_LOSSES") != null) {
                     s.lostGames.forEach(m -> System.out.println("   lost: " + m));

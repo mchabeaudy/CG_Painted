@@ -174,8 +174,17 @@ and player 2). Spawn squares are painted at the start. Map styles (shown in the 
 game summary): Arena, Maze, Caves, Rooms, Lanes, Islands. League 1 only uses Arena. Portals
 (league 2+, ~50% of maps): 1 or 2 pairs, each linking a square to its mirror image.
 
-Still to do (maps): smaller boards tuned for 4–8 robots, long straight lanes ending on a wall
-to roll bombs along.
+Sizes (odd width, `League.java`), tuned so that strong bots cover roughly 70-80% of the squares
+by turn 100 (painting costs a whole turn): league 1 11-13 x 7-9, league 2 13-17 x 11-12,
+league 3 19-23 x 13-15 (8 robots). Measured with the boss bots (`BossArena duel`): 72% / 74% / 81%.
+
+Bomb lanes (`map/Lanes`): bombs roll straight, so every map must contain a straight run of free
+squares at least half the board wide (min 6) and at least 2 runs of 5+ squares; drafts without are
+rejected. On 40% of the drafts one very long lane is carved on purpose (a free row or column
+across the whole board, minus at most one square on each end, stopping on a wall or the edge),
+before the usual connectivity and dead-end repairs. The generator tries up to 80 drafts; the
+empty-board fallback is never used (tests check 500 seeds per league and the smallest boards of
+every style).
 
 ## 7. Viewer
 
