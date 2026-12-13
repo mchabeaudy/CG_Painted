@@ -11,8 +11,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Dash step of the turn, after movement and portals: every attacker obeying {@code DASH dir} with a
- * dash cooldown of 0 slides up to {@link Rules#DASH_RANGE} squares in that direction, one square
+ * Dash step of the turn, after movement and portals: every robot obeying {@code DASH dir} with a
+ * dash cooldown of 0 slides up to {@link Rules#DASH_RANGE} squares ({@link Rules#PAINTER_DASH_RANGE} for a
+ * painter, whose dash never tackles: an enemy there is only an obstacle) in that direction, one square
  * per sub-step, all dashers at the same time. In each sub-step, with the positions of the robots at
  * its start:
  *
@@ -49,7 +50,9 @@ final class DashPhase {
         }
         List<Robot> sliding = new ArrayList<>(starts.keySet());
         for (int step = 0; step < Rules.DASH_RANGE && !sliding.isEmpty(); step++) {
-            sliding = slideOneSquare(sliding, robots, tackled);
+            final int sub = step;
+            sliding = slideOneSquare(sliding.stream().filter(r -> sub < Rules.dashRange(r.getRole()))
+                    .collect(java.util.stream.Collectors.toList()), robots, tackled);
         }
         List<DashEvent> events = new ArrayList<>();
         Set<Integer> dasherIds = new LinkedHashSet<>();
@@ -79,7 +82,7 @@ final class DashPhase {
             Point next = robot.getPosition().add(robot.getAction().getDirection());
             Robot there = occupants.get(next);
             if (there != null) {
-                if (there.getTeam() != robot.getTeam()) {
+                if (there.getTeam() != robot.getTeam() && !robot.isPainter()) {
                     tackled.put(robot, there.getId());
                 }
             } else if (board.isWalkable(next)) {

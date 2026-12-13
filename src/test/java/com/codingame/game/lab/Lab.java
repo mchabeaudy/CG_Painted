@@ -96,6 +96,9 @@ public final class Lab {
         int[] painterLost = new int[2];
         int[] painterTurns = new int[2];
         int[] dashes = new int[2];
+        /** Painter dashes, and squares newly painted by their trail (not the arrival square). */
+        int[] pdashes = new int[2];
+        int[] pdashSquares = new int[2];
         /** Tackles of enemy painter robots (tackles counts every enemy robot). */
         int[] painterTackles = new int[2];
         /** Bomb hits on enemy painter robots. */
@@ -214,7 +217,16 @@ public final class Lab {
             g.fuseBombs[Rules.team(l.getPlayer())] += l.getFuse() > 0 ? 1 : 0;
         });
         r.getSwaps().forEach(s -> g.swaps[state.getRobot(s.getAttackerRobotId()).getTeam()]++);
-        r.getDashes().forEach(d -> g.dashes[state.getRobot(d.getRobotId()).getTeam()]++);
+        r.getDashes().forEach(d -> {
+            Robot dasher = state.getRobot(d.getRobotId());
+            if (!dasher.isPainter()) {
+                g.dashes[dasher.getTeam()]++;
+            } else {
+                g.pdashes[dasher.getTeam()]++;
+                r.getPaints().forEach(pe -> g.pdashSquares[dasher.getTeam()] +=
+                        pe.getRobotId() == dasher.getId() && pe.isPainted() && !pe.getPoint().equals(d.getTo()) ? 1 : 0);
+            }
+        });
         r.getTackledRobotIds().forEach(id -> {
             g.tackles[1 - state.getRobot(id).getTeam()]++;
             g.painterTackles[1 - state.getRobot(id).getTeam()] += state.getRobot(id).isPainter() ? 1 : 0;
@@ -247,7 +259,7 @@ public final class Lab {
 
         double games, wins, absMargin, close, coverage, leadChanges, leader90Wins, leader90Games, gains, steals,
                 painterGains, bombs, tackles, swaps, enemyStuns, painterLost, painterTurns, dashes, painterTackles,
-                painterBombHits, fuseBombs, maxStreak, episodes, enemyLost, enemyTurns, ms, maxMs, team0Games, team0Wins;
+                painterBombHits, fuseBombs, pdashes, pdashSquares, maxStreak, episodes, enemyLost, enemyTurns, ms, maxMs, team0Games, team0Wins;
 
         void add(Game g, int team) {
             int o = 1 - team;
@@ -273,6 +285,8 @@ public final class Lab {
             painterLost += g.painterLost[team];
             painterTurns += g.painterTurns[team];
             dashes += g.dashes[team];
+            pdashes += g.pdashes[team];
+            pdashSquares += g.pdashSquares[team];
             painterTackles += g.painterTackles[team];
             painterBombHits += g.painterBombHits[team];
             fuseBombs += g.fuseBombs[team];
@@ -288,9 +302,9 @@ public final class Lab {
         String line2() {
             double n = Math.max(1, games);
             return String.format(Locale.ROOT,
-                    "    dashes %4.1f (tackle %3.0f%%, on painter %4.1f) bombs %4.1f (fuse %3.0f%%, %4.2f sq/bomb, hit painter %4.2f)"
+                    "    pdash %4.1f (+%4.1f sq) dashes %4.1f (tackle %3.0f%%, on painter %4.1f) bombs %4.1f (fuse %3.0f%%, %4.2f sq/bomb, hit painter %4.2f)"
                             + " | own painter down %4.1f%% maxStreak %4.2f episodes %4.1f | enemy painter down %4.1f%% | bot %5.2f ms/turn max %4.0f ms",
-                    dashes / n, 100 * tackles / Math.max(1, dashes), painterTackles / n, bombs / n,
+                    pdashes / n, pdashSquares / n, dashes / n, 100 * tackles / Math.max(1, dashes), painterTackles / n, bombs / n,
                     100 * fuseBombs / Math.max(1, bombs), (gains - painterGains) / Math.max(1, bombs), painterBombHits / n,
                     100 * painterLost / Math.max(1, painterTurns), maxStreak / n, episodes / n,
                     100 * enemyLost / Math.max(1, enemyTurns), ms / n, maxMs);

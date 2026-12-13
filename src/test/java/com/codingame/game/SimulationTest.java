@@ -204,10 +204,10 @@ class SimulationTest {
     }
 
     @Test
-    void paintersCannotUseTheAttackerCommands() {
+    void paintersCannotDashInLeague1() {
         GameResult result = play(1, 5L, "fixed DASH UP", "boss1", "fixed DASH UP", "boss1");
         assertNull(result.failCause);
-        assertTrue(summaryContains(result, "a PAINTER cannot use DASH"), result.summaries.toString());
+        assertTrue(summaryContains(result, "DASH is not available in this league"), result.summaries.toString());
         assertTrue(result.views.size() > Rules.MAX_TURNS, "the attacker of the team plays on");
         assertEquals(result.scores.get(0), result.scores.get(2));
     }

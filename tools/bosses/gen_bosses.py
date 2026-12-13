@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 
 HEADERS = {
     1: """ * Boss of league 1 (2 vs 2, one robot per player, painters and attackers with DASH only).""",
-    2: """ * Boss of league 2 (2 vs 2, one robot per player, attackers also BOMB and SWAP).""",
+    2: """ * Boss of league 2 (2 vs 2, one robot per player, attackers also BOMB and SWAP, painters DASH 2 squares).""",
     3: """ * Boss of league 3 (2 vs 2, two robots per player).""",
 }
 

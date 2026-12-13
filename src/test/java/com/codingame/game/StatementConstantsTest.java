@@ -26,6 +26,8 @@ class StatementConstantsTest {
         String gen = new String(Files.readAllBytes(Paths.get("tools", "statements", "gen.py")), StandardCharsets.UTF_8);
         assertEquals(Rules.DASH_COOLDOWN, genConstant(gen, "DASH_COOLDOWN"));
         assertEquals(Rules.BOMB_COOLDOWN, genConstant(gen, "BOMB_COOLDOWN"));
+        assertEquals(Rules.PAINTER_DASH_COOLDOWN, genConstant(gen, "PAINTER_DASH_COOLDOWN"));
+        assertEquals(Rules.PAINTER_DASH_RANGE, genConstant(gen, "PAINTER_DASH_RANGE"));
     }
 
     @Test

@@ -14,6 +14,8 @@ ROBOTS = {1: 1, 2: 1, 3: 2}                        # robots per player
 WIDTHS = {1: (11, 13), 2: (13, 15), 3: (17, 21)}   # odd widths
 HEIGHTS = {1: (7, 9), 2: (8, 10), 3: (12, 14)}
 DASH_COOLDOWN = 2                               # Rules.DASH_COOLDOWN (docs/lab/exp6)
+PAINTER_DASH_COOLDOWN = 5                       # Rules.PAINTER_DASH_COOLDOWN (docs/lab/exp7)
+PAINTER_DASH_RANGE = 2                          # Rules.PAINTER_DASH_RANGE
 BOMB_COOLDOWN = 8                               # Rules.BOMB_COOLDOWN (docs/lab/exp6)
 
 PAINTER_COLOR = '#2bb3a3'
@@ -118,10 +120,10 @@ def league_alert():
              '<b>Ligue 1.</b> Un robot par joueur sur une petite arène. Le peintre peint et se déplace ; '
              'l\'attaquant se déplace et peut <b>DASH</b>er. Bombes, <b>SWAP</b>, portails et plus de styles de '
              'carte arrivent en ligue 2, un deuxième robot par joueur en ligue 3.'),
-        2: t('<b>New in league 2.</b> The attacker gets <b>BOMB</b> and <b>SWAP</b>. All map styles, '
-             '<b>portals</b> and bigger maps.',
-             '<b>Nouveau en ligue 2.</b> L\'attaquant dispose de <b>BOMB</b> et <b>SWAP</b>. Tous les styles de '
-             'carte, des <b>portails</b> et des cartes plus grandes.'),
+        2: t('<b>New in league 2.</b> The attacker gets <b>BOMB</b> and <b>SWAP</b>, the painter a short <b>DASH</b>. '
+             'All map styles, <b>portals</b> and bigger maps.',
+             '<b>Nouveau en ligue 2.</b> L\'attaquant dispose de <b>BOMB</b> et <b>SWAP</b>, le peintre d\'un petit '
+             '<b>DASH</b>. Tous les styles de carte, des <b>portails</b> et des cartes plus grandes.'),
         3: t('<b>New in league 3.</b> Every player controls <b>2 robots</b> (8 on the map), on even bigger maps.',
              '<b>Nouveau en ligue 3.</b> Chaque joueur contrôle <b>2 robots</b> (8 sur la carte), sur des cartes '
              'encore plus grandes.'),
@@ -184,7 +186,13 @@ def roles_section():
                            t('one step towards square (<var>x</var>, <var>y</var>) by the shortest path',
                              'un pas vers la case (<var>x</var>, <var>y</var>) par le plus court chemin')),
     ]
-    attacker_cmds = list(painter_cmds)
+    if L >= 2:
+        painter_cmds.append(new(2, '%s &mdash; %s' % ('%s <var>dir</var>' % act('DASH'),
+                                                      t('slide up to %s squares, painting each one (no tackle)'
+                                                        % c(PAINTER_DASH_RANGE),
+                                                        'glisser jusqu\'à %s cases en les peignant (pas de plaquage)'
+                                                        % c(PAINTER_DASH_RANGE)))))
+    attacker_cmds = list(painter_cmds[:3])
     attacker_cmds.append('%s &mdash; %s' % ('%s <var>dir</var>' % act('DASH'),
                                            t('slide up to %s squares and tackle an enemy' % c(4),
                                              'glisser jusqu\'à %s cases et plaquer un ennemi' % c(4))))
@@ -312,7 +320,7 @@ def rules_section():
     ]))
 
     # Dash
-    out.append(H3 % t('DASH and tackle (attacker)', 'DASH et plaquage (attaquant)'))
+    out.append(H3 % t('DASH and tackle', 'DASH et plaquage'))
     out.append(ul([
         t('%s slides the robot in a straight line, up to %s squares, one square at a time. It stops before a '
           'wall, the map edge or <b>any robot</b>.' % (act('DASH') + ' <var>dir</var>', c(4)),
@@ -327,7 +335,15 @@ def rules_section():
           'it two squares of paint. Cooldown: %s turns (one dash every %s turns).' % (c(DASH_COOLDOWN), c(DASH_COOLDOWN + 1)),
           'Un peintre plaqué ne peint pas le tour du plaquage <b>et</b> perd son tour suivant : un plaquage lui '
           'coûte deux cases de peinture. Recharge : %s tours (un dash tous les %s tours).' % (c(DASH_COOLDOWN), c(DASH_COOLDOWN + 1))),
-    ]))
+    ] + ([new(2, t('A <b>painter</b>\'s %s works the same way but slides up to %s squares, never tackles (an enemy is just an '
+                   'obstacle) and <b>paints every square it crosses</b>, the arrival square included. Cooldown: %s turns '
+                   '(one dash every %s turns). A painter that is tackled or hit during the turn paints nothing.'
+                   % (act('DASH'), c(PAINTER_DASH_RANGE), c(PAINTER_DASH_COOLDOWN), c(PAINTER_DASH_COOLDOWN + 1)),
+                   'Le %s d\'un <b>peintre</b> fonctionne pareil mais glisse jusqu\'à %s cases, ne plaque jamais (un '
+                   'ennemi est un simple obstacle) et <b>peint toutes les cases traversées</b>, arrivée comprise. '
+                   'Recharge : %s tours (un dash tous les %s tours). Un peintre plaqué ou touché pendant le tour ne '
+                   'peint rien.' % (act('DASH'), c(PAINTER_DASH_RANGE), c(PAINTER_DASH_COOLDOWN),
+                                    c(PAINTER_DASH_COOLDOWN + 1))))] if L >= 2 else [])))
     if L >= 2:
         bomb = []
         bomb.append(H3 % t('BOMB and stun (attacker)', 'BOMB et étourdissement (attaquant)'))
@@ -459,9 +475,10 @@ def technical():
                        'explosions), then new launches.',
                        '<b>Bombes</b> : pièges (un ennemi sur une bombe), deux sous-étapes de roulement (collisions, '
                        'déplacements, explosions), puis nouveaux lancers.'))
-    order.append(t('<b>Painters</b> claim their square (unless stunned or knocked out), then all paint is applied '
-                   'at once.', '<b>Les peintres</b> prennent leur case (sauf s\'ils sont étourdis ou K.O.), puis '
-                               'toute la peinture est appliquée en une fois.'))
+    order.append(t('<b>Painters</b> claim their square, and the squares they dashed across (unless stunned or knocked out), '
+                   'then all paint is applied at once.',
+                   '<b>Les peintres</b> prennent leur case et les cases traversées par leur dash (sauf s\'ils sont '
+                   'étourdis ou K.O.), puis toute la peinture est appliquée en une fois.'))
     order.append(t('<b>Timers</b>: cooldowns and stuns go down by 1; cooldowns of used actions are set, new stuns '
                    'applied.', '<b>Compteurs</b> : recharges et étourdissements baissent de 1 ; les recharges des '
                                'actions utilisées sont fixées, les nouveaux étourdissements appliqués.'))
@@ -569,7 +586,8 @@ def technical():
           % (act('WAIT'), act('MOVE'), act('MOVE')),
           '%s ou %s <var>dir</var> ou %s <var>x</var> <var>y</var> (tout le monde)'
           % (act('WAIT'), act('MOVE'), act('MOVE'))),
-        t('%s <var>dir</var> (attacker)' % act('DASH'), '%s <var>dir</var> (attaquant)' % act('DASH')),
+        t('%s <var>dir</var> (attacker%s)' % (act('DASH'), ', painter too' if L >= 2 else ''),
+          '%s <var>dir</var> (attaquant%s)' % (act('DASH'), ', peintre aussi' if L >= 2 else '')),
     ]
     if L >= 2:
         cmd_lines.append(t('%s <var>dir</var> [<var>fuse</var>] and %s (attacker)' % (act('BOMB'), act('SWAP')),
@@ -617,10 +635,10 @@ def technical():
     errors = [
         t('Invalid command: <b>crash</b>. Unknown keyword, missing or invalid direction/coordinates/fuse, a '
           'command from the other role (e.g. a painter sending %s)%s.'
-          % (act('DASH'), ', a command not yet available in this league' if L < 3 else ''),
+          % (act('DASH' if L == 1 else 'BOMB'), ', a command not yet available in this league' if L < 3 else ''),
           'Commande invalide : <b>plantage</b>. Mot-clé inconnu, direction/coordonnées/mèche manquante ou '
           'invalide, commande de l\'autre rôle (par ex. un peintre qui envoie %s)%s.'
-          % (act('DASH'), ', commande pas encore disponible dans cette ligue' if L < 3 else '')),
+          % (act('DASH' if L == 1 else 'BOMB'), ', commande pas encore disponible dans cette ligue' if L < 3 else '')),
         t('A command on cooldown, or sent by a stunned robot, is valid and simply does nothing.',
           'Une commande en recharge, ou envoyée par un robot étourdi, est valide et ne fait rien.'),
         t('<b>Crash</b> (invalid command or timeout): your robots disappear (they stop being obstacles), your paint '
@@ -758,6 +776,9 @@ def stub_text(width, level):
     out_painter = 'WAIT | MOVE UP|DOWN|LEFT|RIGHT | MOVE x y'
     out_attacker = out_painter + ' | DASH UP|DOWN|LEFT|RIGHT'
     if level >= 2:
+        out_painter += ' | DASH UP|DOWN|LEFT|RIGHT'
+        out_attacker = out_painter
+    if level >= 2:
         out_attacker += ' | BOMB UP|DOWN|LEFT|RIGHT [fuse] | SWAP'
     zero = ' (always 0 in this league)' if level == 1 else ''
     return '''read myId:int
@@ -801,7 +822,7 @@ robotX: x of the robot (0 is the left column)
 robotY: y of the robot (0 is the top row)
 stun: number of turns the robot still ignores its commands
 bombCooldown: ATTACKER only, turns before the robot can launch a bomb (0 = ready)
-dashCooldown: ATTACKER only, turns before the robot can dash (0 = ready)
+dashCooldown: turns before the robot can dash (0 = ready; a PAINTER can only dash from league 2)
 swapCooldown: ATTACKER only, turns before the robot can swap (0 = ready)
 bombCount: number of bombs rolling on the map%s
 bombId: id of the bomb

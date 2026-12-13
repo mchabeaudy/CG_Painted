@@ -562,7 +562,9 @@ final class RobotView {
             text.append("\nstunned: ").append(robot.getStun()).append(robot.getStun() > 1 ? " turns" : " turn");
         }
         text.append('\n').append(robot.getRole());
-        if (!robot.isPainter()) {
+        if (robot.isPainter() && bombsEnabled) {
+            text.append(" dash ").append(robot.getDashCooldown());
+        } else if (!robot.isPainter()) {
             text.append(" dash ").append(robot.getDashCooldown());
             if (bombsEnabled) {
                 text.append(" bomb ").append(robot.getBombCooldown()).append(" swap ").append(robot.getSwapCooldown());

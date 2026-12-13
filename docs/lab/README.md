@@ -34,6 +34,7 @@ team 1 the symmetric image of team 0 (fairness probe).
 | 4 | Roles: painter (auto-paint, no bomb) + attacker (BOMB, DASH, BARRIER, SWAP) | **Adopted** (BOMB + DASH + SWAP) |
 | 5 | Destructible / pushable crates (replacing BARRIER) | Rejected |
 | 6 | Balance review of the real game + complexity evaluation | BOMB cooldown 7 → 8, DASH cooldown 3 → 2 **adopted** |
+| 7 | Painter dash (league 2+, range 2, cooldown 5, no tackle, paints its trail) | **Adopted**, see section 7 |
 
 ## 1–2. Baseline (exp1.txt, exp2.txt)
 - Engine fairness: perfect (900 mirror games, 900 draws) once `MOVE x y` ties were made team-relative.
@@ -85,3 +86,11 @@ Follow-up applied after exp6 (no rule change): the league 1 statement lost the k
 paragraphs (1392 -> 1158 words, they appear from league 2), and boss1's attacker was softened (dash reach 4 -> 3, hunts
 an enemy painter only within 3 squares): `minimal` beats boss1 38% of the time (was 12-13%, 300 seeds x both sides),
 boss1 still wins 100% against random and idle, boss2 and boss3 beat it and boss3 beats boss2 as before, mirror games draw.
+
+## 7. Painter dash (exp7_painter_dash.txt)
+`DASH dir` for painters from league 2 (2 squares, no tackle, paints every square crossed, cooldown 5), 200 seeds × both sides, L2-L3,
+vs origin/main rerun with the same seeds. Used 13.7 (L2) / 28 (L3) times per game, +11 / +23 squares; a strong painter bot without it wins
+only 16-17% against one with it (must-use). Painter share 68 → 72%, painter downtime 5.3 → 4.4%, coverage +2-3 points (L2 72.6, L3 77.7),
+close games 20 → 16%, seats and boss ladder unchanged, style spread smaller (terr 79 → 71, guard 45 → 50) but hunter vs terr 44.7 → 34.5%
+(L2), 39.3 → 33.4% (L3) (hunting stays viable, ~58-60% vs the group). Range 3 rejected (coverage 78-82%), cooldown 4 too strong, 6 ≈ 5.
+Adopted: PAINTER_DASH_RANGE 2, PAINTER_DASH_COOLDOWN 5.
