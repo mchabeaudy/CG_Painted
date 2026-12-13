@@ -80,3 +80,8 @@ Real rules, bosses boss1-3 + RoleBot styles + a "first hour" `MinimalLabBot`, 10
 - Complexity: 17 concepts (L1 9, L2 +7, L3 +1); statements 1383 / 1720 / 1741 words (long for a wood league,
   normal for L2/L3). Verdict: L1 slightly too complex (statement + boss), L2 right, L3 right. Top
   simplifications: trim L1 (knock-out, tie order, turn order → L2), drop bomb-vs-bomb collisions, drop the trap.
+
+Follow-up applied after exp6 (no rule change): the league 1 statement lost the knock-out, MOVE tie-break and turn-order
+paragraphs (1392 -> 1158 words, they appear from league 2), and boss1's attacker was softened (dash reach 4 -> 3, hunts
+an enemy painter only within 3 squares): `minimal` beats boss1 38% of the time (was 12-13%, 300 seeds x both sides),
+boss1 still wins 100% against random and idle, boss2 and boss3 beat it and boss3 beats boss2 as before, mirror games draw.
