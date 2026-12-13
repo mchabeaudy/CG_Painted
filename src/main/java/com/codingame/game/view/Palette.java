@@ -24,11 +24,17 @@ final class Palette {
     static final int STAR_YELLOW = 0xFFE24A;
     /** Crash: the BUG text and the glitching robot. */
     static final int BUG_RED = 0xFF2D4A;
-    /** Wake-up effect. */
-    static final int HEAL_GREEN = 0x6BFFA8;
-    /** Bomb cooldown bar: charging and ready. */
-    static final int CHARGING = 0xFFB300;
-    static final int READY = 0x5DFF7A;
+    /** "NO PAINT" of a knocked out painter. */
+    static final int NO_PAINT = 0xFF8A8A;
+    /** Rim of the attackers' badge. */
+    static final int ATTACK_YELLOW = 0xFFD23F;
+    /** Cooldown bars of the attackers when ready: dash, bomb, swap. */
+    static final int[] COOLDOWN = {0xFFD23F, 0xFF5A3C, 0x5DE8FF};
+    /** The same bars while the action recharges. */
+    static final int[] COOLDOWN_DIM = {0x8F7A2E, 0x8F3A2C, 0x2F7F8F};
+    /** Names of the three actions, in the order of the bars. */
+    static final String[] COOLDOWN_NAMES = {"DASH", "BOMB", "SWAP"};
+
     /** Swirl tint of each portal pair. */
     static final int[] PORTAL_GLOW = {0xD9822B, 0x1D6FD6};
 

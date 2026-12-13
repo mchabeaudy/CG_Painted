@@ -10,6 +10,7 @@ import com.codingame.game.model.Bomb;
 import com.codingame.game.model.GameState;
 import com.codingame.game.model.Point;
 import com.codingame.game.model.Portal;
+import com.codingame.game.model.Robot;
 import com.codingame.game.model.Rules;
 import com.codingame.game.model.TurnResult;
 import com.codingame.game.model.event.BombLaunch;
@@ -132,9 +133,8 @@ public class Viewer {
         floor = new Floor(boardContext, board);
         floor.create();
         initPortals();
-        // painters never bomb: no cooldown bar
         state.getRobots().forEach(r -> robotViews.put(r.getId(),
-                new RobotView(boardContext, effects, r, bombsEnabled && !r.isPainter())));
+                new RobotView(boardContext, effects, r, bombsEnabled)));
         initPools();
         initDebugOverlay();
         initHud(boardX, boardY + grid.height() + MARGIN);
@@ -160,9 +160,9 @@ public class Viewer {
 
     private void initHud(int x, int y) {
         hud = new Hud(graphics, layout, board.paintableCount());
-        hud.initPlayers(players);
+        hud.initPlayers(players, state.getRobots(), bombsEnabled);
         hud.initBar(x, y, grid.width(), style, board.getWidth(), board.getHeight(), ZOrder.HUD);
-        hud.update(0, scores(), 0);
+        hud.update(0, scores(), state.getRobots(), 0);
     }
 
     /** Coordinates along the top and left borders, only displayed in debug mode. */
@@ -203,6 +203,8 @@ public class Viewer {
     /** Animates one turn from its events. */
     public void update(TurnResult result) {
         openFrame();
+        Timeline.plan(result);
+        System.err.println("EVT t=" + result.getTurn() + " dash=" + result.getDashes().size() + " tackle=" + result.getTackledRobotIds().size() + " swap=" + result.getSwaps().size() + " launch=" + result.getLaunches().size() + " expl=" + result.getExplosions().size() + " portal=" + result.getPortalJumps().size()); // TMPDEBUG
         PaintSchedule schedule = new PaintSchedule();
 
         robotViews.values().forEach(RobotView::startUpdate);
@@ -211,7 +213,7 @@ public class Viewer {
         result.getPortalJumps().forEach(jump -> robotViews.get(jump.getRobotId()).jump(jump));
         animateDashes(result.getDashes());
         animateSwaps(result.getSwaps());
-        animatePaints(result.getPaints(), schedule);
+        animatePaints(result, schedule);
         animateBombs(result, schedule);
         for (SquareChange change : result.getChanges()) {
             Point p = change.getPoint();
@@ -221,7 +223,7 @@ public class Viewer {
         effects.applyShakes();
         Set<Integer> stunned = Set.copyOf(result.getStunnedRobotIds());
         robotViews.forEach((id, view) -> view.refresh(stunned.contains(id)));
-        hud.update(result.getTurn(), scores(), BOMB_START);
+        hud.update(result.getTurn(), scores(), state.getRobots(), PAINT_TIME);
         robotViews.values().forEach(RobotView::endUpdate);
         frameOpen = false;
     }
@@ -258,41 +260,77 @@ public class Viewer {
 
     // ------------------------------------------------------------------ paint
 
-    /** Painters: the robot squashes and splashes its square. */
-    private void animatePaints(List<PaintEvent> paints, PaintSchedule schedule) {
-        for (PaintEvent paint : paints) {
+    /**
+     * Painters: the robot squashes, a brush stroke wipes across the square in the direction it
+     * walks and the square splashes. A painter knocked out this turn (tackled or hit by a bomb)
+     * does not paint and says so.
+     */
+    private void animatePaints(TurnResult result, PaintSchedule schedule) {
+        for (PaintEvent paint : result.getPaints()) {
             Point p = paint.getPoint();
             schedule.paintAt(p, PAINT_TIME);
-            robotViews.get(paint.getRobotId()).paintPulse(PAINT_TIME);
+            RobotView view = robotViews.get(paint.getRobotId());
+            view.paintPulse(PAINT_TIME);
             if (paint.isPainted()) {
-                effects.robotSplash(p, paint.getPlayer(), PAINT_TIME);
+                effects.brushStroke(p, view.facing(), paint.getPlayer(), PAINT_TIME);
+                effects.robotSplash(p, paint.getPlayer(), PAINT_TIME + 0.03);
+            }
+        }
+        Set<Integer> knockedOut = new HashSet<>(result.getTackledRobotIds());
+        result.getExplosions().forEach(e -> knockedOut.addAll(e.getStunnedRobotIds()));
+        for (int id : knockedOut) {
+            Robot robot = state.getRobot(id);
+            if (robot.isPainter() && robotViews.containsKey(id)) {
+                effects.noPaint(grid.center(robot.getPosition()), PAINT_TIME, Math.min(1, PAINT_TIME + 0.3));
             }
         }
     }
 
-    // ------------------------------------------------------------------ attacker kit (placeholder visuals)
+    // ------------------------------------------------------------------ attacker kit
 
-    /** The dasher slides to its last square; a tackled robot is hit. */
+    /**
+     * A dash: puff at the start, fast slide with a motion trail; the robot it stops against is
+     * tackled (impact burst, knock back, 1 turn stun).
+     */
     private void animateDashes(List<DashEvent> dashes) {
         for (DashEvent dash : dashes) {
             RobotView view = robotViews.get(dash.getRobotId());
+            int owner = state.getRobot(dash.getRobotId()).getOwner();
             view.face(dash.getDirection(), 0);
             if (dash.getLength() > 0) {
-                view.slideTo(dash.getTo(), KIT_END);
+                view.dashTo(dash.getTo(), DASH_START, DASH_END);
+                effects.streak(grid.center(dash.getFrom()), grid.center(dash.getTo()), Palette.PLAYER_LIGHT[owner],
+                        DASH_START, DASH_END);
+                effects.ring(grid.center(dash.getFrom()), Palette.PLAYER_LIGHT[owner], DASH_START,
+                        DASH_START + 0.18, 0.2, 1.2);
             } else {
-                view.lunge(dash.getDirection(), MOVE_END);
+                view.lunge(dash.getDirection(), DASH_START);
             }
             if (dash.isTackle()) {
-                robotViews.get(dash.getTackledRobotId()).hit(state.getRobot(dash.getRobotId()).getOwner(), KIT_END);
+                Point victim = new Point(dash.getTo().getX() + dash.getDirection().getDx(),
+                        dash.getTo().getY() + dash.getDirection().getDy());
+                robotViews.get(dash.getTackledRobotId()).hit(owner, DASH_END, dash.getDirection());
+                effects.tackle(victim, owner, DASH_END);
             }
         }
     }
 
-    /** The attacker and its painter slide to each other's square. */
+    /** Both robots dissolve into a glowing link between their squares and reappear on each other's square. */
     private void animateSwaps(List<SwapEvent> swaps) {
         for (SwapEvent swap : swaps) {
-            robotViews.get(swap.getAttackerRobotId()).slideTo(swap.getPainterFrom(), KIT_END);
-            robotViews.get(swap.getPainterRobotId()).slideTo(swap.getAttackerFrom(), KIT_END);
+            int owner = state.getRobot(swap.getAttackerRobotId()).getOwner();
+            int color = Palette.PLAYER_LIGHT[owner];
+            Grid.Pixel a = grid.center(swap.getAttackerFrom());
+            Grid.Pixel b = grid.center(swap.getPainterFrom());
+            double mid = SWAP_START + (SWAP_END - SWAP_START) * 0.45;
+            robotViews.get(swap.getAttackerRobotId()).swapTo(swap.getPainterFrom(), SWAP_START, SWAP_END);
+            robotViews.get(swap.getPainterRobotId()).swapTo(swap.getAttackerFrom(), SWAP_START, SWAP_END);
+            effects.link(a, b, color, SWAP_START, SWAP_END);
+            for (Grid.Pixel end : List.of(a, b)) {
+                effects.ring(end, color, SWAP_START, mid, 1.5, 0.2);
+                effects.ring(end, color, mid, SWAP_END, 0.2, 1.6);
+                effects.flash(end, 0xFFFFFF, mid, 1.6, 0.16, 0.8);
+            }
         }
     }
 
@@ -354,7 +392,7 @@ public class Viewer {
             schedule.paintAt(p, paintTime);
         }
         for (int id : explosion.getStunnedRobotIds()) {
-            robotViews.get(id).hit(explosion.getPlayer(), time);
+            robotViews.get(id).hit(explosion.getPlayer(), time, null);
         }
     }
 

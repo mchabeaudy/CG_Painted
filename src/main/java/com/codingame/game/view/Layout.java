@@ -36,7 +36,7 @@ public final class Layout {
     private static final int BAND_Y = 262;
     private static final int BAND_HEIGHT = 84;
     private static final int PANEL_Y = 394;
-    private static final int CARD_HEIGHT = 196;
+    private static final int CARD_HEIGHT = 248;
     private static final int CARD_GAP = 14;
     private static final int PANEL_PADDING = 12;
 

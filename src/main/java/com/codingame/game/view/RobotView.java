@@ -12,16 +12,23 @@ import com.codingame.gameengine.module.entities.Curve;
 import com.codingame.gameengine.module.entities.Entity;
 import com.codingame.gameengine.module.entities.GraphicEntityModule;
 import com.codingame.gameengine.module.entities.Group;
+import com.codingame.gameengine.module.entities.Polygon;
 import com.codingame.gameengine.module.entities.Rectangle;
 import com.codingame.gameengine.module.entities.RoundedRectangle;
 import com.codingame.gameengine.module.entities.Sprite;
 import com.codingame.gameengine.module.entities.Text.FontWeight;
 import com.codingame.gameengine.module.entities.Text;
 import com.codingame.gameengine.module.entities.TextBasedEntity.TextAlign;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Robot sprite on a disc of its player's colour, its shadow, stun stars and label, bomb
- * cooldown bar, id badge and message, grouped so they move together.
+ * Robot sprite on a base of its player's colour, its shadow, stun stars and label, role badge,
+ * cooldown bars (attackers), id badge and message, grouped so they move together.
+ *
+ * <p>The role is readable at a glance: painters stand on a round disc and carry a round brush
+ * badge, attackers stand on a spiked ring and carry a hexagonal fist badge (with their cooldown
+ * bars under their feet).
  */
 final class RobotView {
 
@@ -34,6 +41,7 @@ final class RobotView {
     private final Effects effects;
     private final boolean bombsEnabled;
     private final Robot robot;
+    private final Group badge;
     private final Group group;
     private final Sprite sprite;
     private final Sprite stars;
@@ -41,7 +49,9 @@ final class RobotView {
     private final Text message;
     private final Group stunLabel;
     private final Text stunText;
-    private final Rectangle cooldownFill;
+    /** Dash, bomb and swap bars of an attacker (empty for painters). */
+    private final List<Rectangle> cooldownFills = new ArrayList<>();
+    private final int[] shownCooldownWidths = {-1, -1, -1};
     private final int cooldownWidth;
     private final Text bug;
     private Direction facing;
@@ -50,12 +60,13 @@ final class RobotView {
     private boolean tinted;
     private String shownMessage = "";
     private String shownStun = "";
-    private int shownCooldownWidth = -1;
+    private boolean badgeDimmed;
     private boolean messageBelow;
     private boolean removed;
     /** Frames since the crash (BUG text): 0 during the crash frame, -1 when there was no crash. */
     private int bugAge = -1;
 
+    /** @param bombsEnabled bombs and swaps exist in this league (the attacker has the three bars) */
     RobotView(BoardContext ctx, Effects effects, Robot robot, boolean bombsEnabled) {
         this.ctx = ctx;
         this.graphics = ctx.graphics();
@@ -77,31 +88,32 @@ final class RobotView {
                 .setAnchor(0.5).setY(-tile * 2 / 5).setAlpha(0);
         stunText = createStunText();
         stunLabel = createStunLabel(stunText);
-        cooldownWidth = tile * 7 / 10;
-        cooldownFill = createCooldownFill();
+        cooldownWidth = tile * 82 / 100;
         message = createMessage();
-        Group badge = createIdBadge();
+        Group idBadge = createIdBadge();
+        badge = createRoleBadge();
         // children are drawn by zIndex, then creation order: layer them explicitly
         Entity<?> shadow = createShadow().setZIndex(0);
-        Entity<?> disc = createDisc().setZIndex(1);
+        Entity<?> base = createBase().setZIndex(1);
         sprite.setZIndex(2);
         hitGlow.setZIndex(3);
         stars.setZIndex(4);
         badge.setZIndex(5);
+        idBadge.setZIndex(5);
         stunLabel.setZIndex(6);
-        Entity<?> track = createCooldownTrack().setZIndex(7);
-        cooldownFill.setZIndex(8);
         message.setZIndex(9);
-        group = graphics.createGroup(shadow, disc, hitGlow, sprite, stars, badge, stunLabel,
-                track, cooldownFill, message)
+        group = graphics.createGroup(shadow, base, hitGlow, sprite, stars, badge, idBadge, stunLabel, message)
                 .setX(grid.centerX(robot.getPosition().getX()))
                 .setY(grid.centerY(robot.getPosition().getY()))
                 .setZIndex(ZOrder.ROBOT);
+        if (!robot.isPainter()) {
+            createCooldownBars(bombsEnabled).forEach(group::add);
+        }
         ctx.add(group);
         bug = createBug();
         ctx.add(bug);
 
-        ctx.toggles().displayOnToggleState(badge, Viewer.DEBUG_TOGGLE, true);
+        ctx.toggles().displayOnToggleState(idBadge, Viewer.DEBUG_TOGGLE, true);
         ctx.toggles().displayOnToggleState(message, Viewer.MESSAGES_TOGGLE, true);
         refreshTooltip(false);
     }
@@ -115,11 +127,14 @@ final class RobotView {
                 .setAnchor(0.5).setY(tile * 3 / 10).setAlpha(0.8);
     }
 
-    /** A disc in the colour of the player, so that the two allies of a team are told apart. */
-    private Group createDisc() {
+    /**
+     * The base of the robot, in the colour of the player so that the two allies of a team are told
+     * apart: a round disc for a painter, a spiked ring around a disc for an attacker.
+     */
+    private Group createBase() {
         int owner = robot.getOwner();
         int ringWidth = Math.max(4, tile / 12);
-        return graphics.createGroup(
+        Group base = graphics.createGroup(
                 graphics.createCircle()
                         .setRadius(tile * 47 / 100)
                         .setFillColor(Palette.PLAYER[owner]).setAlpha(0.4)
@@ -128,6 +143,45 @@ final class RobotView {
                         .setRadius(tile * 47 / 100)
                         .setFillAlpha(0)
                         .setLineColor(Palette.PLAYER[owner]).setLineWidth(ringWidth));
+        if (!robot.isPainter()) {
+            base.add(graphics.createSprite().setImage("spikes.png")
+                    .setBaseWidth(tile * 126 / 100).setBaseHeight(tile * 126 / 100)
+                    .setAnchor(0.5).setTint(Palette.PLAYER[owner]));
+        }
+        return base;
+    }
+
+    /**
+     * The role badge in the top left corner: a round badge with a brush for painters, a hexagonal
+     * one (rimmed in warning yellow) with a fist for attackers.
+     */
+    private Group createRoleBadge() {
+        int owner = robot.getOwner();
+        int radius = Math.max(11, tile * 22 / 100);
+        Group badge;
+        if (robot.isPainter()) {
+            badge = graphics.createGroup(
+                    graphics.createCircle().setRadius(radius)
+                            .setFillColor(Palette.PLAYER_DARK[owner])
+                            .setLineColor(0xFFFFFF).setLineWidth(2),
+                    graphics.createSprite().setImage("brush.png")
+                            .setBaseWidth(radius * 3 / 2).setBaseHeight(radius * 3 / 2)
+                            .setAnchor(0.5).setTint(Palette.PLAYER_LIGHT[owner]));
+        } else {
+            Polygon hexagon = graphics.createPolygon()
+                    .setFillColor(Palette.PLAYER_DARK[owner])
+                    .setLineColor(Palette.ATTACK_YELLOW).setLineWidth(3);
+            for (int k = 0; k < 6; k++) {
+                double angle = Math.PI / 6 + k * Math.PI / 3;
+                hexagon.addPoint((int) Math.round(radius * 1.12 * Math.cos(angle)),
+                        (int) Math.round(radius * 1.12 * Math.sin(angle)));
+            }
+            badge = graphics.createGroup(hexagon,
+                    graphics.createSprite().setImage("fist.png")
+                            .setBaseWidth(radius * 3 / 2).setBaseHeight(radius * 3 / 2)
+                            .setAnchor(0.5).setTint(Palette.PLAYER_LIGHT[owner]));
+        }
+        return badge.setX(-tile / 2 + radius / 2).setY(-tile / 2 + radius / 2);
     }
 
     /** The robot id in the top right corner (debug mode only). */
@@ -185,21 +239,32 @@ final class RobotView {
     }
 
     private int cooldownBarY() {
-        return tile * 46 / 100 - cooldownBarHeight() / 2;
+        return tile * 47 / 100 - cooldownBarHeight() / 2;
     }
 
-    private Rectangle createCooldownTrack() {
-        return graphics.createRectangle()
-                .setX(-cooldownWidth / 2 - 1).setY(cooldownBarY() - 1)
-                .setWidth(cooldownWidth + 2).setHeight(cooldownBarHeight() + 2)
-                .setFillColor(0x05070B).setAlpha(bombsEnabled ? 0.85 : 0).setLineWidth(0);
-    }
-
-    private Rectangle createCooldownFill() {
-        return graphics.createRectangle()
-                .setX(-cooldownWidth / 2).setY(cooldownBarY())
-                .setWidth(cooldownWidth).setHeight(cooldownBarHeight())
-                .setFillColor(Palette.READY).setAlpha(bombsEnabled ? 1 : 0).setLineWidth(0);
+    /**
+     * Three mini bars under the attacker (dash, bomb, swap; league 1 only has the dash), each in its
+     * own colour: full and bright when the action is ready, filling up while it recharges.
+     */
+    private List<Entity<?>> createCooldownBars(boolean all) {
+        List<Entity<?>> entities = new ArrayList<>();
+        int count = all ? 3 : 1;
+        int gap = Math.max(2, tile / 30);
+        int width = (cooldownWidth - gap * (count - 1)) / count;
+        for (int k = 0; k < count; k++) {
+            int x = -cooldownWidth / 2 + k * (width + gap);
+            entities.add(graphics.createRectangle()
+                    .setX(x - 1).setY(cooldownBarY() - 1)
+                    .setWidth(width + 2).setHeight(cooldownBarHeight() + 2)
+                    .setFillColor(0x05070B).setAlpha(0.9).setLineWidth(0).setZIndex(7));
+            Rectangle fill = graphics.createRectangle()
+                    .setX(x).setY(cooldownBarY())
+                    .setWidth(width).setHeight(cooldownBarHeight())
+                    .setFillColor(Palette.COOLDOWN[k]).setLineWidth(0).setZIndex(8);
+            cooldownFills.add(fill);
+            entities.add(fill);
+        }
+        return entities;
     }
 
     /** The message of the player, above the robot. */
@@ -246,15 +311,41 @@ final class RobotView {
         }
     }
 
-    void slideTo(Point p) {
-        slideTo(p, MOVE_END);
+    Direction facing() {
+        return facing;
     }
 
-    /** Slides to the square, arriving at {@code time} (walk, dash, swap). */
-    void slideTo(Point p, double time) {
+    /** Walks to the square, arriving at the end of the move phase. */
+    void slideTo(Point p) {
         group.setX(grid.centerX(p.getX()), Curve.EASE_IN_AND_OUT)
                 .setY(grid.centerY(p.getY()), Curve.EASE_IN_AND_OUT);
-        graphics.commitEntityState(time, group);
+        graphics.commitEntityState(MOVE_END, group);
+    }
+
+    /** A dash: a fast slide (accelerating hard, then braking) from {@code start} to {@code end}, the robot leans forward. */
+    void dashTo(Point p, double start, double end) {
+        graphics.commitEntityState(start, group);
+        group.setX(grid.centerX(p.getX()), Curve.EASE_OUT)
+                .setY(grid.centerY(p.getY()), Curve.EASE_OUT);
+        graphics.commitEntityState(end, group);
+    }
+
+    /**
+     * A swap: the robot shrinks and spins into the link, reappears on the other square
+     * ({@code to}) and pops back to its size.
+     */
+    void swapTo(Point to, double start, double end) {
+        double mid = start + (end - start) * 0.45;
+        graphics.commitEntityState(start, sprite);
+        sprite.setScale(0.05, Curve.EASE_IN).setRotation(2 * Math.PI, Curve.EASE_IN);
+        graphics.commitEntityState(mid - INSTANT, sprite);
+        graphics.commitEntityState(mid, group);
+        group.setX(grid.centerX(to.getX()), Curve.IMMEDIATE).setY(grid.centerY(to.getY()), Curve.IMMEDIATE);
+        graphics.commitEntityState(mid + INSTANT, group);
+        sprite.setRotation(0, Curve.IMMEDIATE);
+        graphics.commitEntityState(mid, sprite);
+        sprite.setScale(1, Curve.ELASTIC);
+        graphics.commitEntityState(end, sprite);
     }
 
     /** The robot tries to move but bounces against the obstacle. */
@@ -374,8 +465,11 @@ final class RobotView {
         }
     }
 
-    /** Hit by an explosion: flash in the bomb owner's colour, wobble, stun stars and label. */
-    void hit(int shooter, double time) {
+    /**
+     * Hit by an explosion or tackled: flash in the attacker's colour, wobble (pushed one step back
+     * in {@code push} when tackled), stun stars and label.
+     */
+    void hit(int shooter, double time, Direction push) {
         graphics.commitEntityState(time, hitGlow);
         hitGlow.setTint(Palette.PLAYER_LIGHT[shooter], Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE)
                 .setScale(0.6, Curve.IMMEDIATE);
@@ -384,10 +478,16 @@ final class RobotView {
         graphics.commitEntityState(Math.min(1, time + 0.25), hitGlow);
         graphics.commitEntityState(time, sprite);
         sprite.setRotation(0.4, Curve.EASE_OUT);
+        if (push != null) {
+            sprite.setX(push.getDx() * tile * 3 / 10, Curve.EASE_OUT).setY(push.getDy() * tile * 3 / 10, Curve.EASE_OUT);
+        }
         graphics.commitEntityState(Math.min(1, time + 0.04), sprite);
         sprite.setRotation(-0.3, Curve.EASE_IN_AND_OUT).setTint(Palette.STUN_TINT, Curve.LINEAR);
         graphics.commitEntityState(Math.min(1, time + 0.1), sprite);
         sprite.setRotation(0, Curve.EASE_IN_AND_OUT);
+        if (push != null) {
+            sprite.setX(0, Curve.EASE_IN_AND_OUT).setY(0, Curve.EASE_IN_AND_OUT);
+        }
         graphics.commitEntityState(Math.min(1, time + 0.16), sprite);
         tinted = true;
         if (!starsShown) {
@@ -412,8 +512,9 @@ final class RobotView {
         return "STUNNED ×" + robot.getStun();
     }
 
-    /** End of turn state: stun, cooldown, message and tooltip. */
-    /** @param stunnedAtStart the robot was stunned when the turn began, so its command was ignored */
+    /** End of turn state: stun, cooldown, message and tooltip.
+     *
+     * @param stunnedAtStart the robot was stunned when the turn began, so its command was ignored */
     void refresh(boolean stunnedAtStart) {
         if (removed) {
             return;
@@ -439,7 +540,15 @@ final class RobotView {
             sprite.setTint(0xFFFFFF);
             tinted = false;
         }
-        refreshCooldown();
+        if (!cooldownFills.isEmpty()) {
+            refreshCooldown();
+        }
+        // a stunned or knocked out painter does not paint: its brush is dimmed
+        boolean dim = robot.isStunned();
+        if (dim != badgeDimmed) {
+            badgeDimmed = dim;
+            badge.setAlpha(dim ? 0.4 : 1);
+        }
         String text = stunnedAtStart ? null : robot.getAction().getMessage();
         text = text == null ? "" : text;
         if (!text.equals(shownMessage)) {
@@ -455,19 +564,23 @@ final class RobotView {
         refreshTooltip(stunnedAtStart);
     }
 
-    /** The bar empties when a bomb is launched and fills up until the next one is available. */
+    /** Each bar empties when its action is used and fills up until it is available again. */
     private void refreshCooldown() {
-        if (!bombsEnabled) {
-            return;
-        }
-        int cooldown = robot.getBombCooldown();
-        int width = cooldownWidth * (Rules.BOMB_COOLDOWN - cooldown) / Rules.BOMB_COOLDOWN;
-        if (width != shownCooldownWidth) {
-            shownCooldownWidth = width;
-            // one commit: the bar moves smoothly during the whole turn (saves replay size)
-            cooldownFill.setWidth(width, Curve.EASE_OUT)
-                    .setFillColor(cooldown == 0 ? Palette.READY : Palette.CHARGING, Curve.LINEAR);
-            graphics.commitEntityState(BOMB_START + 0.12, cooldownFill);
+        int[] cooldowns = {robot.getDashCooldown(), robot.getBombCooldown(), robot.getSwapCooldown()};
+        int[] durations = {Rules.DASH_COOLDOWN, Rules.BOMB_COOLDOWN, Rules.SWAP_COOLDOWN};
+        double[] times = {DASH_END, BOMB_START + 0.12, SWAP_END};
+        int count = cooldownFills.size();
+        int gap = Math.max(2, tile / 30);
+        int full = (cooldownWidth - gap * (count - 1)) / count;
+        for (int k = 0; k < count; k++) {
+            int width = full * (durations[k] - cooldowns[k]) / durations[k];
+            if (width != shownCooldownWidths[k]) {
+                shownCooldownWidths[k] = width;
+                // one commit: the bar moves smoothly (saves replay size)
+                cooldownFills.get(k).setWidth(width, Curve.EASE_OUT)
+                        .setFillColor(cooldowns[k] == 0 ? Palette.COOLDOWN[k] : Palette.COOLDOWN_DIM[k], Curve.LINEAR);
+                graphics.commitEntityState(Math.min(1, times[k]), cooldownFills.get(k));
+            }
         }
     }
 

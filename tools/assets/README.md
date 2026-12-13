@@ -1,6 +1,6 @@
 # Viewer assets
 
-`make_assets.py` draws the viewer's PNG sprites (paint, ground, wall, shadow, splash, ring, glow, pixel, burst, plus, stun, swirl, bomb, gloss) with Pillow.
+`make_assets.py` draws the viewer's PNG sprites (paint, ground, wall, shadow, splash, ring, glow, pixel, burst, brush, fist, spikes, streak, stroke, stun, swirl, bomb, gloss) with Pillow.
 
 ```
 pip install pillow

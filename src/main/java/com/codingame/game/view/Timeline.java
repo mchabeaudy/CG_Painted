@@ -1,31 +1,59 @@
 package com.codingame.game.view;
 
+import com.codingame.game.model.Rules;
+import com.codingame.game.model.TurnResult;
+
 /**
- * Moments of a turn animation, as fractions of the frame. See {@link Viewer} for the overview.
+ * Moments of a turn animation, as fractions of the frame, in the order of the rules: moves,
+ * portals, dashes, swaps, bombs, painters. See {@link Viewer} for the overview.
+ *
+ * <p>A phase that has no event in the turn takes no time, and the others stretch to fill the frame
+ * (at most {@link #MAX_STRETCH} times their nominal length), so a quiet turn is not slower than a
+ * turn where everything happens. {@link #plan} sets the moments before the turn is animated; the
+ * viewer is single threaded and animates one turn at a time.
  */
 final class Timeline {
 
     /** Delay between two commits that makes a change look instantaneous. */
     static final double INSTANT = 0.001;
 
-    static final double MOVE_END = 0.4;
+    /** Nominal lengths of the phases. */
+    private static final double MOVE_LENGTH = 0.22;
+    private static final double PORTAL_LENGTH = 0.14;
+    private static final double DASH_LENGTH = 0.16;
+    private static final double SWAP_LENGTH = 0.16;
+    private static final double BOMB_ROLL_LENGTH = 0.34;
+    private static final double BOMB_LAUNCH_LENGTH = 0.14;
+    private static final double PAINT_LENGTH = 0.14;
+    /** All the phases end before this moment, the rest of the frame lets the effects settle. */
+    private static final double BUDGET = 0.9;
+    private static final double MAX_STRETCH = 1.6;
 
-    static final double PORTAL_IN = 0.25;
-    static final double PORTAL_OUT = 0.42;
-    static final double PORTAL_END = 0.56;
+    /** Walks end. */
+    static double MOVE_END = 0.35;
 
-    /** Dashes and swaps end (placeholder timing: after the moves, before the bombs). */
-    static final double KIT_END = 0.44;
+    /** A portal jump: shrink into the entrance, appear at the exit, end of the pop. */
+    static double PORTAL_IN = MOVE_END;
+    static double PORTAL_OUT = 0.43;
+    static double PORTAL_END = 0.5;
 
-    /** Painters: the square pops in the robot's colour. */
-    static final double PAINT_TIME = 0.42;
+    /** Dashes: the dasher slides from {@code DASH_START} to {@code DASH_END}, a tackle hits at the end. */
+    static double DASH_START = 0.35;
+    static double DASH_END = 0.5;
+
+    /** Swaps: the two robots vanish into the link at the start and reappear at the end. */
+    static double SWAP_START = 0.5;
+    static double SWAP_END = 0.64;
 
     /** Bomb phase: launches, then {@code BOMB_SPEED} sub-steps of {@link #BOMB_STEP} each. */
-    static final double BOMB_START = 0.45;
-    static final double BOMB_STEP = 0.2;
+    static double BOMB_START = 0.64;
+    static double BOMB_STEP = 0.17;
+
+    /** Painters: the square pops in the robot's colour. */
+    static double PAINT_TIME = 0.8;
 
     /** End of the turn: stun stars of robots that are no longer stunned fade out. */
-    static final double WAKE = 0.86;
+    static final double WAKE = 0.92;
 
     /** A crashed robot has glitched until then, then breaks into pixels. */
     static final double DISINTEGRATE_TIME = 0.15;
@@ -37,6 +65,38 @@ final class Timeline {
     static final double POP = 0.12;
 
     private Timeline() {
+    }
+
+    /** Lays the phases of the turn out one after the other, skipping those without events. */
+    static void plan(TurnResult result) {
+        boolean rolls = false;
+        for (int subStep = 1; subStep <= Rules.BOMB_SPEED; subStep++) {
+            rolls |= !result.getBombMoves(subStep).isEmpty();
+        }
+        rolls |= !result.getExplosions().isEmpty();
+        double move = result.getMoves().isEmpty() ? 0 : MOVE_LENGTH;
+        double portal = result.getPortalJumps().isEmpty() ? 0 : PORTAL_LENGTH;
+        double dash = result.getDashes().isEmpty() ? 0 : DASH_LENGTH;
+        double swap = result.getSwaps().isEmpty() ? 0 : SWAP_LENGTH;
+        double bomb = rolls ? BOMB_ROLL_LENGTH : result.getLaunches().isEmpty() ? 0 : BOMB_LAUNCH_LENGTH;
+        double paint = PAINT_LENGTH;
+        double stretch = Math.min(MAX_STRETCH, BUDGET / (move + portal + dash + swap + bomb + paint));
+        double t = move * stretch;
+        MOVE_END = t;
+        PORTAL_IN = t;
+        PORTAL_OUT = t + portal * stretch * 0.55;
+        t += portal * stretch;
+        PORTAL_END = t;
+        DASH_START = t;
+        t += dash * stretch;
+        DASH_END = t;
+        SWAP_START = t;
+        t += swap * stretch;
+        SWAP_END = t;
+        BOMB_START = t;
+        BOMB_STEP = (rolls ? BOMB_ROLL_LENGTH : BOMB_LAUNCH_LENGTH) * stretch / 2;
+        t += bomb * stretch;
+        PAINT_TIME = t;
     }
 
     /** End of a sub-step of the bomb phase (sub-step 0 = start of the phase). */

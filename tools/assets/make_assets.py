@@ -230,17 +230,107 @@ def burst():
     img = Image.merge('RGBA', (Image.new('L', size, 255),) * 3 + (m,))
     save(img, 'burst.png', (128, 128))
 
-def plus():
-    """chunky plus sign: wake up"""
-    S = 64 * SS
+def _white(m, size):
+    return Image.merge('RGBA', (Image.new('L', size, 255),) * 3 + (m,))
+
+def brush():
+    """role badge of painters: a paint brush (diagonal, bristles at the bottom left) and a drop"""
+    S = 96 * SS
     size = (S, S)
     m = Image.new('L', size, 0)
     d = ImageDraw.Draw(m)
-    d.rounded_rectangle([24 * SS, 6 * SS, 40 * SS, 58 * SS], 6 * SS, fill=255)
-    d.rounded_rectangle([6 * SS, 24 * SS, 58 * SS, 40 * SS], 6 * SS, fill=255)
+    # handle (top right), ferrule, bristle tuft (bottom left)
+    d.line([(60 * SS, 36 * SS), (86 * SS, 10 * SS)], fill=255, width=11 * SS)
+    d.ellipse([79 * SS, 3 * SS, 93 * SS, 17 * SS], fill=255)
+    d.polygon([(50 * SS, 28 * SS), (68 * SS, 46 * SS), (60 * SS, 56 * SS), (40 * SS, 36 * SS)], fill=255)
+    d.polygon([(40 * SS, 38 * SS), (58 * SS, 56 * SS), (30 * SS, 80 * SS), (10 * SS, 88 * SS), (8 * SS, 72 * SS)], fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(0.7 * SS))
+    # a gap between the ferrule and the bristles
+    gap = Image.new('L', size, 0)
+    ImageDraw.Draw(gap).line([(36 * SS, 36 * SS), (58 * SS, 58 * SS)], fill=255, width=3 * SS)
+    m = ImageChops.subtract(m, gap.filter(ImageFilter.GaussianBlur(0.5 * SS)))
+    save(_white(m, size), 'brush.png', (96, 96))
+
+def fist():
+    """role badge of attackers: a clenched fist"""
+    S = 96 * SS
+    size = (S, S)
+    m = Image.new('L', size, 0)
+    d = ImageDraw.Draw(m)
+    d.rounded_rectangle([20 * SS, 38 * SS, 78 * SS, 84 * SS], 12 * SS, fill=255)       # palm
+    for i in range(4):                                                                 # knuckles
+        x0 = 20 + i * 14.5
+        d.rounded_rectangle([x0 * SS, 14 * SS, (x0 + 13.5) * SS, 52 * SS], 6.5 * SS, fill=255)
+    d.rounded_rectangle([4 * SS, 42 * SS, 30 * SS, 62 * SS], 9 * SS, fill=255)         # thumb
+    m = m.filter(ImageFilter.GaussianBlur(0.7 * SS))
+    # finger separations
+    cut = Image.new('L', size, 0)
+    cd = ImageDraw.Draw(cut)
+    for i in range(1, 4):
+        x = (20 + i * 14.5) * SS
+        cd.line([(x, 28 * SS), (x, 50 * SS)], fill=255, width=2 * SS)
+    cd.line([(30 * SS, 52 * SS), (78 * SS, 52 * SS)], fill=255, width=2 * SS)
+    m = ImageChops.subtract(m, cut.filter(ImageFilter.GaussianBlur(0.4 * SS)))
+    save(_white(m, size), 'fist.png', (96, 96))
+
+def spikes():
+    """base of attackers: a ring with eight spikes (painters stand on a round disc)"""
+    S = 192 * SS
+    size = (S, S)
+    c = S / 2
+    m = Image.new('L', size, 0)
+    d = ImageDraw.Draw(m)
+    pts = []
+    for i in range(16):
+        a = -math.pi / 2 + i * math.pi / 8
+        r = (96 if i % 2 == 0 else 80) * SS
+        pts.append((c + r * math.cos(a), c + r * math.sin(a)))
+    d.polygon(pts, fill=255)
+    inner = 68 * SS
+    d.ellipse([c - inner, c - inner, c + inner, c + inner], fill=0)
     m = m.filter(ImageFilter.GaussianBlur(0.8 * SS))
-    img = Image.merge('RGBA', (Image.new('L', size, 255),) * 3 + (m,))
-    save(img, 'plus.png', (64, 64))
+    save(_white(m, size), 'spikes.png', (192, 192))
+
+def streak():
+    """dash motion trail: tapered bar, bright head on the right"""
+    W, H = 256 * SS, 64 * SS
+    m = Image.new('L', (W, H), 0)
+    px = m.load()
+    for x in range(0, W, 2):
+        t = x / W
+        half = (H / 2) * (0.12 + 0.88 * t)
+        a = int(255 * (t ** 1.6))
+        for y in range(int(H / 2 - half), int(H / 2 + half)):
+            fade = 1 - abs(y - H / 2) / half
+            v = int(a * min(1, fade * 1.6))
+            px[x, y] = v
+            if x + 1 < W:
+                px[x + 1, y] = v
+    m = m.filter(ImageFilter.GaussianBlur(2 * SS))
+    save(_white(m, (W, H)), 'streak.png', (256, 64))
+
+def stroke():
+    """paint brush stroke smeared across a square (wipes in from the left)"""
+    W, H = 128 * SS, 96 * SS
+    rnd = random.Random(11)
+    m = Image.new('L', (W, H), 0)
+    d = ImageDraw.Draw(m)
+    n = 9
+    for k in range(n):
+        y = (10 + k * (76 / (n - 1))) * SS
+        x0 = rnd.uniform(0, 14) * SS
+        x1 = W - rnd.uniform(0, 22) * SS
+        d.line([(x0, y), (x1, y + rnd.uniform(-3, 3) * SS)], fill=255, width=int(11 * SS))
+    d.rounded_rectangle([6 * SS, 14 * SS, W - 18 * SS, H - 14 * SS], 10 * SS, fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(1.2 * SS))
+    # bristle streaks inside
+    tex = Image.new('L', (W, H), 0)
+    td = ImageDraw.Draw(tex)
+    for k in range(14):
+        y = rnd.uniform(14, 82) * SS
+        td.line([(rnd.uniform(10, 40) * SS, y), (rnd.uniform(70, 118) * SS, y)], fill=70, width=SS)
+    m = ImageChops.subtract(m, tex)
+    save(_white(m, (W, H)), 'stroke.png', (128, 96))
 
 def star(d, cx, cy, r, fill, outline):
     pts = []
@@ -347,4 +437,4 @@ def bar_gloss():
     img = Image.merge('RGBA', (lum, lum, lum, m))
     img.save(OUT + '/gloss.png', optimize=True)
 
-paint_tile(); ground_tile(); wall_tile(); wall_shadow(); splash(); ring(); glow(); pixel(); burst(); plus(); stun(); swirl(); bomb(); bar_gloss()
+paint_tile(); ground_tile(); wall_tile(); wall_shadow(); splash(); ring(); glow(); pixel(); burst(); brush(); fist(); spikes(); streak(); stroke(); stun(); swirl(); bomb(); bar_gloss()
