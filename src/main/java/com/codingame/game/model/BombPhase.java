@@ -4,35 +4,31 @@ import com.codingame.game.action.Action;
 import com.codingame.game.action.ActionType;
 import com.codingame.game.model.event.BombLaunch;
 import com.codingame.game.model.event.BombMove;
-import com.codingame.game.model.event.BombRelay;
 import com.codingame.game.model.event.Explosion;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Step 5 of the turn: rolling bombs (league 2+). In this order:
+ * Bomb step of the turn (league 2+). In this order:
  *
  * <ol>
- * <li><b>Trap.</b> A bomb whose square holds a robot of the other team (it walked or jumped onto
- * the bomb) explodes there. A bomb sharing its square with a robot of its owner's team (its
- * launcher or relayer) does not.</li>
+ * <li><b>Trap.</b> A bomb whose square holds a robot of the other team (it walked, jumped, dashed
+ * or swapped onto the bomb) explodes there. A bomb sharing its square with a robot of its owner's
+ * team (its launcher, or a teammate) does not.</li>
  * <li><b>Rolling.</b> The bombs already on the board roll {@link Rules#BOMB_SPEED} squares, one
- * square per sub-step (see {@link #roll(int)}). A bomb entering the square of a robot of its
- * owner's team that obeys a BOMB command is <b>relayed</b>: it stops there for the rest of the
- * turn and takes the relayer's player, direction and fuse.</li>
- * <li><b>Launch.</b> Every BOMB command not used by a relay, from a robot whose cooldown is 0
- * and that was not hit by an explosion during this phase, creates a bomb on the robot's square.</li>
+ * square per sub-step (see {@link #roll(int)}).</li>
+ * <li><b>Launch.</b> Every BOMB command from a robot whose bomb cooldown is 0 and that was not
+ * knocked out this turn (tackled by a dash, or hit by an explosion during this phase) creates a
+ * bomb on the robot's square.</li>
  * </ol>
  *
- * A launched or relayed bomb only starts rolling on the next turn, so players see it in their
- * input before it moves. A BOMB command is never both a launch and a relay.
+ * A launched bomb only starts rolling on the next turn, so players see it in their input before it
+ * moves.
  *
  * <p>Paint is not applied here: each explosion is returned as a {@link Blast} whose cone is
  * claimed with the other paint of the turn.
@@ -63,8 +59,7 @@ final class BombPhase {
     }
 
     /** Everything that happened to the bombs this turn. */
-    record Outcome(List<BombLaunch> launches, List<BombMove> moves, List<BombRelay> relays, List<Blast> blasts,
-            Set<Integer> hitRobotIds) {
+    record Outcome(List<BombLaunch> launches, List<BombMove> moves, List<Blast> blasts, Set<Integer> hitRobotIds) {
 
         Set<Integer> launcherIds() {
             return launches.stream().map(BombLaunch::getRobotId).collect(Collectors.toSet());
@@ -75,47 +70,31 @@ final class BombPhase {
     private static final int BEFORE_ROLLING = 0;
 
     private final Board board;
-    private final List<Robot> robots;
     /** The bombs of the game state, changed in place. */
     private final List<Bomb> bombs;
     private final Orders orders;
     private final BombFactory factory;
-    private final RuleOptions options;
+    /** Robots tackled earlier this turn: they launch nothing. */
+    private final Set<Integer> tackledIds;
     /** Robots on each square (robots do not move during this phase), by increasing id. */
     private final Map<Point, List<Robot>> robotsAt = new HashMap<>();
 
-    /** Bombs relayed this turn: they stay on the relayer's square until the next turn. */
-    private final Set<Bomb> stopped = new LinkedHashSet<>();
-    /** Robots whose BOMB command was used by a relay. */
-    private final Set<Robot> relayers = new HashSet<>();
     private final List<BombLaunch> launches = new ArrayList<>();
     private final List<BombMove> moves = new ArrayList<>();
-    private final List<BombRelay> relays = new ArrayList<>();
     private final List<Blast> blasts = new ArrayList<>();
     /** Ids of the robots hit by an explosion so far this turn. */
-    private final Set<Integer> hitRobotIds = new HashSet<>();
+    private final Set<Integer> hitRobotIds = new LinkedHashSet<>();
 
-    BombPhase(Board board, List<Robot> robots, List<Bomb> bombs, Orders orders, BombFactory factory) {
-        this(board, robots, bombs, orders, factory, RuleOptions.DEFAULT);
-    }
-
+    /** @param tackledIds robots tackled by a dash earlier this turn (knocked out: they launch nothing) */
     BombPhase(Board board, List<Robot> robots, List<Bomb> bombs, Orders orders, BombFactory factory,
-            RuleOptions options) {
-        this.options = options;
+            Set<Integer> tackledIds) {
         this.board = board;
-        this.robots = robots;
         this.bombs = bombs;
         this.orders = orders;
         this.factory = factory;
+        this.tackledIds = tackledIds;
         robots.forEach(r -> robotsAt.computeIfAbsent(r.getPosition(), p -> new ArrayList<>()).add(r));
     }
-
-    /** Robots already hit this turn (roles variant: tackled by a DASH): they launch and relay nothing. */
-    void markHit(Set<Integer> ids) {
-        externalHit.addAll(ids);
-    }
-
-    private final Set<Integer> externalHit = new HashSet<>();
 
     Outcome play() {
         explodeTrappedBombs();
@@ -123,7 +102,7 @@ final class BombPhase {
             roll(subStep);
         }
         launchBombs();
-        return new Outcome(launches, moves, relays, blasts, hitRobotIds);
+        return new Outcome(launches, moves, blasts, hitRobotIds);
     }
 
     // ------------------------------------------------------------------ 1. trap
@@ -141,23 +120,22 @@ final class BombPhase {
     // ------------------------------------------------------------------ 2. rolling
 
     /**
-     * Every bomb that is not stopped rolls one square, resolved in this order:
+     * Every bomb rolls one square, resolved in this order:
      *
      * <ol>
      * <li>a bomb whose next square is a wall or outside the board explodes on its current square;</li>
      * <li>two bombs crossing each other (each entering the other's square) both explode, each on its
      * current square;</li>
-     * <li>a bomb entering the square of a bomb that stays there (exploding in place, or stopped by a
-     * relay), or entering the same square as another bomb, explodes on that square; a stopped bomb
-     * entered this way explodes too;</li>
+     * <li>a bomb entering the square of a bomb exploding in place, or the same square as another
+     * bomb, explodes on that square;</li>
      * <li>the other bombs roll one square (a lit fuse burns one square);</li>
-     * <li>a bomb that entered a robot's square is relayed (see {@link #canRelay}) or explodes there;</li>
+     * <li>a bomb that entered a robot's square explodes there (whoever the robot belongs to);</li>
      * <li>a bomb whose fuse is spent explodes on its new square.</li>
      * </ol>
      */
     private void roll(int subStep) {
-        List<Bomb> rolling = bombs.stream().filter(b -> !stopped.contains(b)).collect(Collectors.toList());
-        Map<Bomb, BombRoll.Impact> impacts = BombRoll.collisions(board, rolling, stopped);
+        List<Bomb> rolling = new ArrayList<>(bombs);
+        Map<Bomb, BombRoll.Impact> impacts = BombRoll.collisions(board, rolling);
         rolling.removeAll(impacts.keySet());
 
         for (Bomb bomb : rolling) {
@@ -172,18 +150,7 @@ final class BombPhase {
             explode(bomb, impact.at(), subStep, impact.cause());
         });
         for (Bomb bomb : rolling) {
-            Robot robot = robotAt(bomb.getPosition());
-            if (robot != null && canRelay(robot, bomb)) {
-                relay(bomb, robot, subStep);
-                if (options.amplifier) {
-                    bomb.pass(options.maxCharge());
-                }
-            } else if (robot != null && options.amplifier && robot.getTeam() == bomb.getTeam()) {
-                bomb.pass(options.maxCharge()); // amplifier: rolls on through the teammate
-                if (bomb.isFuseSpent()) {
-                    explode(bomb, bomb.getPosition(), subStep, Explosion.Cause.FUSE);
-                }
-            } else if (robot != null) {
+            if (!robotsAt(bomb.getPosition()).isEmpty()) {
                 explode(bomb, bomb.getPosition(), subStep, Explosion.Cause.ROBOT);
             } else if (bomb.isFuseSpent()) {
                 explode(bomb, bomb.getPosition(), subStep, Explosion.Cause.FUSE);
@@ -191,39 +158,16 @@ final class BombPhase {
         }
     }
 
-    /**
-     * A robot relays a bomb entering its square when it belongs to the bomb owner's team (ally or
-     * another robot of the owner), obeys a BOMB command, has not relayed another bomb this turn and
-     * was not hit by an explosion earlier this turn (like a launch, a relay needs a robot that is
-     * not knocked out). Its cooldown does not matter. A bomb that cannot be relayed explodes on it.
-     */
-    private boolean canRelay(Robot robot, Bomb bomb) {
-        return (!options.amplifier || options.manualRelay)
-                && robot.getTeam() == bomb.getTeam() && orders.obeys(robot, ActionType.BOMB)
-                && !relayers.contains(robot) && !hitRobotIds.contains(robot.getId()) && !externalHit.contains(robot.getId());
-    }
-
-    /** The bomb stops on the relayer's square and takes its player, direction and fuse. */
-    private void relay(Bomb bomb, Robot relayer, int subStep) {
-        Action command = relayer.getAction();
-        relays.add(new BombRelay(bomb.getId(), subStep, relayer.getId(), bomb.getPosition(), bomb.getOwner(),
-                relayer.getOwner(), command.getDirection(), command.getFuse()));
-        bomb.relay(relayer.getOwner(), command.getDirection(), command.getFuse());
-        relayer.setFacing(command.getDirection());
-        stopped.add(bomb);
-        relayers.add(relayer);
-    }
-
     // ------------------------------------------------------------------ 3. launch
 
     /**
-     * BOMB commands not used by a relay launch a bomb when the robot's cooldown is over. A robot
-     * hit by an explosion earlier in this phase is knocked out and launches nothing.
+     * BOMB commands launch a bomb when the robot's bomb cooldown is over. A robot tackled this turn,
+     * or hit by an explosion earlier in this phase, is knocked out and launches nothing.
      */
     private void launchBombs() {
         for (Robot robot : orders.robotsOrdering(ActionType.BOMB)) {
-            if (relayers.contains(robot) || robot.getCooldown() > 0 || hitRobotIds.contains(robot.getId())
-                    || externalHit.contains(robot.getId())) {
+            if (robot.getBombCooldown() > 0 || hitRobotIds.contains(robot.getId())
+                    || tackledIds.contains(robot.getId())) {
                 continue;
             }
             Action command = robot.getAction();
@@ -240,11 +184,10 @@ final class BombPhase {
     /** Removes the bomb; every robot on the impact square is hit. */
     private void explode(Bomb bomb, Point impact, int subStep, Explosion.Cause cause) {
         bombs.remove(bomb);
-        stopped.remove(bomb);
         List<Integer> hit = robotsAt(impact).stream().map(Robot::getId).collect(Collectors.toList());
         hitRobotIds.addAll(hit);
         blasts.add(new Blast(bomb, subStep, impact, bomb.getDirection(), cause,
-                cone(board, impact, bomb.getDirection(), bomb.getCharge(), options.shape), hit));
+                cone(board, impact, bomb.getDirection()), hit));
     }
 
     /**
@@ -261,44 +204,7 @@ final class BombPhase {
         return cone.stream().filter(board::isWalkable).collect(Collectors.toList());
     }
 
-    /**
-     * Amplifier variant: cone of a charged bomb. Charge 1: the T plus the squares beside the impact
-     * and the square two steps back (PLUS), or the 3x3 square around the impact (SQUARE). Charge 2
-     * (stacking) adds the squares beside p-2d and p-3d (PLUS) or the T behind the square (SQUARE).
-     */
-    static List<Point> cone(Board board, Point impact, Direction direction, int charge,
-            RuleOptions.ChargedShape shape) {
-        if (charge == 0) {
-            return cone(board, impact, direction);
-        }
-        Direction back = direction.opposite();
-        Direction[] sides = direction.perpendiculars();
-        Set<Point> set = new LinkedHashSet<>();
-        Point b1 = impact.add(back), b2 = b1.add(back);
-        if (shape == RuleOptions.ChargedShape.PLUS) {
-            set.addAll(List.of(impact, b1, b1.add(sides[0]), b1.add(sides[1]), impact.add(sides[0]),
-                    impact.add(sides[1]), b2));
-            if (charge >= 2) {
-                set.addAll(List.of(b2.add(sides[0]), b2.add(sides[1]), b2.add(back)));
-            }
-        } else {
-            for (Point c : List.of(impact.add(direction), impact, b1)) {
-                set.addAll(List.of(c, c.add(sides[0]), c.add(sides[1])));
-            }
-            if (charge >= 2) {
-                set.addAll(List.of(b2, b2.add(sides[0]), b2.add(sides[1]), b2.add(back)));
-            }
-        }
-        return set.stream().filter(board::isWalkable).collect(Collectors.toList());
-    }
-
     private List<Robot> robotsAt(Point p) {
         return robotsAt.getOrDefault(p, List.of());
-    }
-
-    /** The robot with the lowest id on the square, null when there is none. */
-    private Robot robotAt(Point p) {
-        List<Robot> there = robotsAt(p);
-        return there.isEmpty() ? null : there.get(0);
     }
 }

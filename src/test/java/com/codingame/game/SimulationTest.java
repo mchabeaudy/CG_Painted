@@ -44,12 +44,12 @@ class SimulationTest {
         // reads the protocol of docs/DESIGN.md and gives the command of its arguments to every robot
         Files.writeString(workDir.resolve("Fixed.java"),
                 "import java.util.*; class Player { public static void main(String[] a) {"
-                        + " Scanner in = new Scanner(System.in); in.nextInt(); in.nextInt(); int h = in.nextInt();"
-                        + " int k = in.nextInt(); int portals = in.nextInt();"
+                        + " Scanner in = new Scanner(System.in); in.nextInt(); in.nextInt(); in.nextInt();"
+                        + " int h = in.nextInt(); int k = in.nextInt(); int portals = in.nextInt();"
                         + " for (int i = 0; i < portals * 4; i++) in.nextInt();"
                         + " while (true) { in.nextInt(); in.nextInt(); in.nextInt();"
                         + " for (int i = 0; i < h; i++) in.next();"
-                        + " int robots = in.nextInt(); for (int i = 0; i < robots * 6; i++) in.nextInt();"
+                        + " int robots = in.nextInt(); for (int i = 0; i < robots * 8; i++) in.nextInt();"
                         + " int bombs = in.nextInt(); for (int i = 0; i < bombs * 6; i++) in.next();"
                         + " for (int i = 0; i < k; i++) System.out.println(String.join(\" \", a)); } } }");
         compile(compiler, workDir.resolve("Fixed.java"), "fixed");
@@ -197,9 +197,19 @@ class SimulationTest {
     }
 
     @Test
-    void bombAndPaintAreValidFromLeague2() {
-        assertCleanGame(teams(2, 5L, "fixed BOMB UP", "boss2"));
-        assertCleanGame(teams(3, 5L, "fixed PAINT", "boss3"));
+    void attackerCommandsAreValidFromLeague2() {
+        assertCleanGame(play(2, 5L, "fixed WAIT", "boss2", "fixed BOMB UP", "boss2"));
+        assertCleanGame(play(3, 5L, "fixed MOVE LEFT", "boss3", "fixed SWAP", "boss3"));
+        assertCleanGame(play(1, 5L, "fixed WAIT", "boss1", "fixed DASH UP", "boss1"));
+    }
+
+    @Test
+    void paintersCannotUseTheAttackerCommands() {
+        GameResult result = play(1, 5L, "fixed DASH UP", "boss1", "fixed DASH UP", "boss1");
+        assertNull(result.failCause);
+        assertTrue(summaryContains(result, "a PAINTER cannot use DASH"), result.summaries.toString());
+        assertTrue(result.views.size() > Rules.MAX_TURNS, "the attacker of the team plays on");
+        assertEquals(result.scores.get(0), result.scores.get(2));
     }
 
     @Test

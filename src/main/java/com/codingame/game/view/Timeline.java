@@ -14,14 +14,17 @@ final class Timeline {
     static final double PORTAL_OUT = 0.42;
     static final double PORTAL_END = 0.56;
 
-    /** PAINT commands: the square pops in the robot's colour. */
+    /** Dashes and swaps end (placeholder timing: after the moves, before the bombs). */
+    static final double KIT_END = 0.44;
+
+    /** Painters: the square pops in the robot's colour. */
     static final double PAINT_TIME = 0.42;
 
     /** Bomb phase: launches, then {@code BOMB_SPEED} sub-steps of {@link #BOMB_STEP} each. */
     static final double BOMB_START = 0.45;
     static final double BOMB_STEP = 0.2;
 
-    /** Wake-up of stunned robots next to an active ally, at the end of the turn. */
+    /** End of the turn: stun stars of robots that are no longer stunned fade out. */
     static final double WAKE = 0.86;
 
     /** A crashed robot has glitched until then, then breaks into pixels. */
@@ -29,8 +32,6 @@ final class Timeline {
 
     /** Delay between two squares of the T cone, per square away from the impact. */
     static final double CONE_STAGGER = 0.035;
-    /** The far squares of a duo paint pop after the squares under the robots. */
-    static final double DUO_STAGGER = 0.05;
 
     /** Duration of a square popping to its new colour. */
     static final double POP = 0.12;

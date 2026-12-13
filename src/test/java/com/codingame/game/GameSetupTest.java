@@ -39,10 +39,12 @@ class GameSetupTest {
         GameState state = state(2, 7);
         List<String> lines = GameSetup.initialInput(state, 3, 1);
         assertEquals("3", lines.get(0));
-        assertEquals(state.getBoard().getWidth() + " " + state.getBoard().getHeight(), lines.get(1));
-        assertEquals("1", lines.get(2));
-        assertEquals(state.getPortals().size(), Integer.parseInt(lines.get(3)));
-        assertEquals(4 + state.getPortals().size(), lines.size());
+        assertEquals("1", lines.get(1), "player 3 is an attacker");
+        assertEquals(state.getBoard().getWidth() + " " + state.getBoard().getHeight(), lines.get(2));
+        assertEquals("1", lines.get(3));
+        assertEquals(state.getPortals().size(), Integer.parseInt(lines.get(4)));
+        assertEquals(5 + state.getPortals().size(), lines.size());
+        assertEquals("0", GameSetup.initialInput(state, 1, 1).get(1), "player 1 is a painter");
     }
 
     @Test
@@ -59,6 +61,7 @@ class GameSetupTest {
             assertEquals("8", lines.get(2 + height));
             for (int i = 0; i < 8; i++) {
                 String[] robot = lines.get(3 + height + i).split(" ");
+                assertEquals(8, robot.length, "id owner x y stun bombCooldown dashCooldown swapCooldown");
                 assertEquals(String.valueOf(Rules.relativeOwner(player, i / 2)), robot[1]);
             }
             assertEquals("1", lines.get(11 + height));

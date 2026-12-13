@@ -247,9 +247,14 @@ final class RobotView {
     }
 
     void slideTo(Point p) {
+        slideTo(p, MOVE_END);
+    }
+
+    /** Slides to the square, arriving at {@code time} (walk, dash, swap). */
+    void slideTo(Point p, double time) {
         group.setX(grid.centerX(p.getX()), Curve.EASE_IN_AND_OUT)
                 .setY(grid.centerY(p.getY()), Curve.EASE_IN_AND_OUT);
-        graphics.commitEntityState(MOVE_END, group);
+        graphics.commitEntityState(time, group);
     }
 
     /** The robot tries to move but bounces against the obstacle. */
@@ -285,7 +290,7 @@ final class RobotView {
         graphics.commitEntityState(time + 0.14, sprite);
     }
 
-    /** PAINT: the robot squashes and stretches while it paints. */
+    /** A painter robot squashes and stretches while it paints. */
     void paintPulse(double time) {
         graphics.commitEntityState(time, sprite);
         sprite.setScale(1.16, Curve.EASE_OUT);
@@ -455,7 +460,7 @@ final class RobotView {
         if (!bombsEnabled) {
             return;
         }
-        int cooldown = robot.getCooldown();
+        int cooldown = robot.getBombCooldown();
         int width = cooldownWidth * (Rules.BOMB_COOLDOWN - cooldown) / Rules.BOMB_COOLDOWN;
         if (width != shownCooldownWidth) {
             shownCooldownWidth = width;
@@ -470,19 +475,21 @@ final class RobotView {
         return ROBOT_SPRITES[robot.getOwner()] + "-" + direction.getSpriteSuffix() + ".png";
     }
 
-    /** Compact (the tooltip text of every robot is replayed every turn): 3 short lines. */
+    /** Compact (the tooltip text of every robot is replayed every turn): 3 short lines, cooldowns for attackers. */
     private void refreshTooltip(boolean stunnedAtStart) {
         StringBuilder text = new StringBuilder("Robot ").append(robot.getId())
                 .append(" (player ").append(robot.getOwner()).append(") at ").append(robot.getPosition());
         if (robot.isStunned()) {
             text.append("\nstunned: ").append(robot.getStun()).append(robot.getStun() > 1 ? " turns" : " turn");
         }
-        text.append('\n');
-        if (bombsEnabled) {
-            text.append("bomb: ").append(robot.getCooldown() == 0 ? "ready" : "cooldown " + robot.getCooldown())
-                    .append(", ");
+        text.append('\n').append(robot.getRole());
+        if (!robot.isPainter()) {
+            text.append(" dash ").append(robot.getDashCooldown());
+            if (bombsEnabled) {
+                text.append(" bomb ").append(robot.getBombCooldown()).append(" swap ").append(robot.getSwapCooldown());
+            }
         }
-        text.append("action: ").append(stunnedAtStart ? "(stunned)" : robot.getAction().instruction());
+        text.append(", action: ").append(stunnedAtStart ? "(stunned)" : robot.getAction().instruction());
         ctx.tooltips().setTooltipText(sprite, text.toString());
     }
 }

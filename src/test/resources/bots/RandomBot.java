@@ -1,7 +1,7 @@
 import java.util.Random;
 import java.util.Scanner;
 
-/** Random moves, and PAINT one turn out of three. */
+/** Random moves; an attacker dashes in a random direction one turn out of five. */
 class Player {
 
     public static void main(String[] args) {
@@ -9,6 +9,7 @@ class Player {
         Random random = new Random(3);
         String[] dirs = {"LEFT", "RIGHT", "UP", "DOWN"};
         in.nextInt();
+        int myRole = in.nextInt();
         in.nextInt();
         int height = in.nextInt();
         int k = in.nextInt();
@@ -24,7 +25,7 @@ class Player {
                 in.next();
             }
             int robots = in.nextInt();
-            for (int i = 0; i < robots * 6; i++) {
+            for (int i = 0; i < robots * 8; i++) {
                 in.nextInt();
             }
             int bombs = in.nextInt();
@@ -32,7 +33,8 @@ class Player {
                 in.next();
             }
             for (int i = 0; i < k; i++) {
-                System.out.println(random.nextInt(3) == 0 ? "PAINT" : "MOVE " + dirs[random.nextInt(4)]);
+                String dir = dirs[random.nextInt(4)];
+                System.out.println(myRole == 1 && random.nextInt(5) == 0 ? "DASH " + dir : "MOVE " + dir);
             }
         }
     }

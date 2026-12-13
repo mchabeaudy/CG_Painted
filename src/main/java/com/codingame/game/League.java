@@ -26,12 +26,12 @@ public final class League {
 
     public static League of(int level) {
         switch (level) {
-            case 1: // small arenas, no portals, MOVE / PAINT / WAIT
+            case 1: // small arenas, no portals: MOVE / WAIT, attackers DASH
                 return new League(1, new MapSpec(11, 13, 7, 9, 1, false, List.of(MapStyle.ARENA)));
-            case 2: // every map style, portals, BOMB
-                return new League(2, new MapSpec(11, 13, 7, 9, 1, true, ALL_STYLES));
-            case 3: // 2 robots per player, bigger maps
-                return new League(3, new MapSpec(15, 19, 11, 13, 2, true, ALL_STYLES));
+            case 2: // every map style, portals, bigger maps: attackers BOMB and SWAP
+                return new League(2, new MapSpec(13, 15, 8, 10, 1, true, ALL_STYLES));
+            case 3: // 2 robots per player, biggest maps
+                return new League(3, new MapSpec(17, 21, 12, 14, 2, true, ALL_STYLES));
             default:
                 throw new IllegalArgumentException("League " + level + " has not been implemented");
         }
@@ -50,7 +50,7 @@ public final class League {
         return mapSpec.robotsPerPlayer;
     }
 
-    /** Rolling bombs (and therefore stuns, relays and wake-ups) come with the BOMB command. */
+    /** Rolling bombs come with the BOMB command. */
     public boolean hasBombs() {
         return ActionType.BOMB.isAvailableIn(level);
     }

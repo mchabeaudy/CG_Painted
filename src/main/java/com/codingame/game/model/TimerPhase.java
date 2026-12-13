@@ -1,65 +1,48 @@
 package com.codingame.game.model;
 
-import com.codingame.game.model.event.WakeUp;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
-/** Steps 7 and 8 of the turn: cooldowns, stuns and wake-ups. */
+/** Last step of the turn: cooldowns and stuns. */
 final class TimerPhase {
+
+    /** Robots that used a cooldown action or were knocked out this turn. */
+    record Usage(Set<Integer> launcherIds, Set<Integer> dasherIds, Set<Integer> swapperIds,
+            Set<Integer> bombHitIds, Set<Integer> tackledIds) {
+    }
 
     private TimerPhase() {
     }
 
     /**
-     * Step 7. A robot that launched a bomb gets {@link Rules#BOMB_COOLDOWN}, the others lose 1
-     * cooldown (relaying does not use the cooldown). A robot stunned at the start of the turn loses 1
-     * stun. A robot hit this turn gets {@link Rules#STUN_DURATION}.
+     * A robot that launched a bomb, dashed or swapped gets the cooldown of that action
+     * ({@link Rules#BOMB_COOLDOWN}, {@link Rules#DASH_COOLDOWN}, {@link Rules#SWAP_COOLDOWN}); its
+     * other cooldowns lose 1. A robot stunned at the start of the turn loses 1 stun. Then a robot
+     * hit by an explosion gets {@link Rules#STUN_DURATION}, and a robot tackled gets at least
+     * {@link Rules#TACKLE_STUN}.
      *
-     * <p>So after launching on turn t, the cooldown reads 5 on turn t+1 ... 1 on turn t+5 and 0 on
-     * turn t+6; a robot hit on turn t ignores its commands on turns t+1 and t+2.
+     * <p>So a cooldown c set on turn t reads c on turn t+1 and 0 on turn t+c+1 (ready again); a robot
+     * hit by a bomb on turn t ignores its commands on turns t+1 to t+3, a tackled robot on turn t+1.
      */
-    static void updateTimers(List<Robot> robots, Orders orders, BombPhase.Outcome bombs, int bombCooldown) {
-        Set<Integer> launcherIds = bombs.launcherIds();
-        Set<Integer> hitIds = bombs.hitRobotIds();
+    static void updateTimers(List<Robot> robots, Orders orders, Usage usage) {
         for (Robot robot : robots) {
-            if (launcherIds.contains(robot.getId())) {
-                robot.setCooldown(bombCooldown);
-            } else {
-                robot.setCooldown(Math.max(0, robot.getCooldown() - 1));
-            }
+            int id = robot.getId();
+            robot.setBombCooldown(next(robot.getBombCooldown(), usage.launcherIds().contains(id), Rules.BOMB_COOLDOWN));
+            robot.setDashCooldown(next(robot.getDashCooldown(), usage.dasherIds().contains(id), Rules.DASH_COOLDOWN));
+            robot.setSwapCooldown(next(robot.getSwapCooldown(), usage.swapperIds().contains(id), Rules.SWAP_COOLDOWN));
             if (orders.isStunned(robot)) {
                 robot.setStun(robot.getStun() - 1);
             }
-            if (hitIds.contains(robot.getId())) {
+            if (usage.bombHitIds().contains(id)) {
                 robot.setStun(Rules.STUN_DURATION);
+            }
+            if (usage.tackledIds().contains(id)) {
+                robot.setStun(Math.max(robot.getStun(), Rules.TACKLE_STUN));
             }
         }
     }
 
-    /**
-     * Step 8, wake-up: a robot still stunned that is orthogonally adjacent to a robot of its team
-     * that is not stunned loses 1 more stun. Every robot is checked with the values of step 7, all at
-     * once (a robot woken up does not wake up another one this turn).
-     */
-    static List<WakeUp> wakeUp(List<Robot> robots) {
-        Map<Robot, Robot> helpers = new LinkedHashMap<>();
-        for (Robot robot : robots) {
-            if (robot.isStunned()) {
-                robots.stream()
-                        .filter(other -> !other.isStunned() && other.getTeam() == robot.getTeam()
-                                && other.getPosition().manhattan(robot.getPosition()) == 1)
-                        .findFirst()
-                        .ifPresent(helper -> helpers.put(robot, helper));
-            }
-        }
-        List<WakeUp> wakeUps = new ArrayList<>();
-        helpers.forEach((robot, helper) -> {
-            robot.setStun(robot.getStun() - 1);
-            wakeUps.add(new WakeUp(robot.getId(), helper.getId(), robot.getStun()));
-        });
-        return wakeUps;
+    private static int next(int cooldown, boolean used, int fullCooldown) {
+        return used ? fullCooldown : Math.max(0, cooldown - 1);
     }
 }

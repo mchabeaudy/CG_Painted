@@ -8,8 +8,8 @@ import java.util.stream.Collectors;
 
 /**
  * Step 1 of the turn: the commands that are obeyed. A robot stunned at the start of the turn
- * ignores its command for the whole turn (even if its stun ends during the turn); being hit during
- * the turn does not cancel a command (the stun only starts next turn).
+ * ignores its command for the whole turn (even if its stun ends during the turn). A command its
+ * role may not give (the parser already refuses it) is ignored as well.
  */
 final class Orders {
 
@@ -41,11 +41,15 @@ final class Orders {
 
     /** Robots that obey a command of this type, by increasing id. */
     List<Robot> robotsOrdering(ActionType type) {
-        return obeying.stream().filter(r -> r.getAction().getType() == type).collect(Collectors.toList());
+        return obeying.stream().filter(r -> gives(r, type)).collect(Collectors.toList());
     }
 
     /** True when the robot obeys a command of this type. */
     boolean obeys(Robot robot, ActionType type) {
-        return robot.getAction().getType() == type && obeyingSet.contains(robot);
+        return gives(robot, type) && obeyingSet.contains(robot);
+    }
+
+    private static boolean gives(Robot robot, ActionType type) {
+        return robot.getAction().getType() == type && type.isAllowedFor(robot.getRole());
     }
 }

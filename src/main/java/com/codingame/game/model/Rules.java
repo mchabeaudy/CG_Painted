@@ -3,7 +3,10 @@ package com.codingame.game.model;
 /** Constants of the game rules shared by every league (docs/DESIGN.md section 3). */
 public final class Rules {
 
-    /** Always 4 players: team 0 = players 0 and 2, team 1 = players 1 and 3. */
+    /**
+     * Always 4 players: team 0 = players 0 and 2, team 1 = players 1 and 3. Players 0 and 1 are
+     * painters, 2 and 3 attackers ({@link Role}).
+     */
     public static final int PLAYER_COUNT = 4;
     public static final int TEAM_COUNT = 2;
     public static final int MAX_TURNS = 100;
@@ -11,6 +14,14 @@ public final class Rules {
     public static final int BOMB_COOLDOWN = 7;
     /** Stun given to the robots on the impact square of an explosion. */
     public static final int STUN_DURATION = 3;
+    /** Cooldown given to a robot that just dashed. */
+    public static final int DASH_COOLDOWN = 3;
+    /** Most squares a dash covers. */
+    public static final int DASH_RANGE = 4;
+    /** Stun given to an enemy robot tackled by a dash. */
+    public static final int TACKLE_STUN = 1;
+    /** Cooldown given to a robot that just swapped places with its painter. */
+    public static final int SWAP_COOLDOWN = 6;
     /** Squares rolled by a bomb each turn, one per sub-step. */
     public static final int BOMB_SPEED = 2;
     /** Smallest fuse a BOMB command may give. */
@@ -37,7 +48,8 @@ public final class Rules {
 
     /**
      * Owner of a robot or bomb as sent to the reader: 0 the reader, 1 the reader's ally, 2 the
-     * enemy whose spawns mirror the reader's (its counterpart), 3 the other enemy.
+     * enemy whose spawns mirror the reader's (its counterpart, same role), 3 the other enemy (the
+     * ally's role). So owners 0 and 2 have the reader's role, owners 1 and 3 the other one.
      */
     public static int relativeOwner(int reader, int owner) {
         switch (reader ^ owner) {

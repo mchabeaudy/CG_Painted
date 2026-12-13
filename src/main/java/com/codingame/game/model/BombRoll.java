@@ -4,7 +4,6 @@ import com.codingame.game.model.event.Explosion;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -20,25 +19,21 @@ final class BombRoll {
 
     private final Board board;
     private final List<Bomb> rolling;
-    /** Bombs stopped by a relay: they stay on their square for the rest of the turn. */
-    private final Set<Bomb> stopped;
     private final Map<Bomb, Impact> impacts = new LinkedHashMap<>();
 
-    private BombRoll(Board board, List<Bomb> rolling, Set<Bomb> stopped) {
+    private BombRoll(Board board, List<Bomb> rolling) {
         this.board = board;
         this.rolling = rolling;
-        this.stopped = stopped;
     }
 
     /**
      * Resolves the collisions of the bombs that roll this sub-step.
      *
-     * @param rolling the bombs that are not stopped
-     * @param stopped the bombs stopped by a relay (a bomb entering one of them explodes with it)
+     * @param rolling the bombs on the board
      * @return the impact of every bomb that explodes before moving, in resolution order
      */
-    static Map<Bomb, Impact> collisions(Board board, List<Bomb> rolling, Set<Bomb> stopped) {
-        BombRoll roll = new BombRoll(board, List.copyOf(rolling), stopped);
+    static Map<Bomb, Impact> collisions(Board board, List<Bomb> rolling) {
+        BombRoll roll = new BombRoll(board, List.copyOf(rolling));
         roll.findBombsExplodingInPlace(roll.rolling);
         roll.findBombsEnteringATakenSquare(roll.rolling.stream()
                 .filter(b -> !roll.impacts.containsKey(b)).collect(Collectors.toList()));
@@ -64,25 +59,20 @@ final class BombRoll {
     }
 
     /**
-     * Rule 3: entering the square of a bomb that stays there (exploding in place or stopped by a
-     * relay), or the same square as another bomb. A stopped bomb entered this way explodes too.
+     * Rule 3: entering the square of a bomb that explodes in place, or the same square as another
+     * bomb.
      *
      * @param bombs the bombs that are still rolling after rules 1 and 2
      */
     private void findBombsEnteringATakenSquare(List<Bomb> bombs) {
         Map<Point, Bomb> staying = new LinkedHashMap<>();
         impacts.forEach((bomb, impact) -> staying.put(impact.at(), bomb));
-        stopped.forEach(bomb -> staying.put(bomb.getPosition(), bomb));
         Map<Point, Long> entering = bombs.stream()
                 .collect(Collectors.groupingBy(Bomb::next, Collectors.counting()));
         for (Bomb bomb : bombs) {
             Point next = bomb.next();
             if (staying.containsKey(next) || entering.get(next) > 1) {
                 impacts.put(bomb, new Impact(next, Explosion.Cause.BOMB));
-                Bomb hit = staying.get(next);
-                if (hit != null && stopped.contains(hit)) {
-                    impacts.putIfAbsent(hit, new Impact(next, Explosion.Cause.BOMB));
-                }
             }
         }
     }

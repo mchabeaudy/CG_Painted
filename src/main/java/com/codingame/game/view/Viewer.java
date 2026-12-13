@@ -14,13 +14,13 @@ import com.codingame.game.model.Rules;
 import com.codingame.game.model.TurnResult;
 import com.codingame.game.model.event.BombLaunch;
 import com.codingame.game.model.event.BombMove;
-import com.codingame.game.model.event.BombRelay;
 import com.codingame.game.model.event.Crash;
+import com.codingame.game.model.event.DashEvent;
 import com.codingame.game.model.event.Explosion;
 import com.codingame.game.model.event.MoveEvent;
 import com.codingame.game.model.event.PaintEvent;
 import com.codingame.game.model.event.SquareChange;
-import com.codingame.game.model.event.WakeUp;
+import com.codingame.game.model.event.SwapEvent;
 import com.codingame.gameengine.module.entities.GraphicEntityModule;
 import com.codingame.gameengine.module.entities.Group;
 import com.codingame.gameengine.module.entities.Text;
@@ -43,15 +43,14 @@ import java.util.Set;
  *   0.00 - 0.20  robots of crashed players glitch, break into pixels and a BUG pops up
  *   0.00 - 0.40  robots walk (or bump)
  *   0.25 - 0.56  portal: shrink and spin into the entrance, pop out of the exit
- *   0.42        PAINT: the robot squashes, the square splashes and pops in the robot's colour; allies painting side by side
- *               are linked and the squares of the line of 4 pop one after the other
+ *   0.42        painters: the robot squashes, the square splashes and pops in the robot's colour
+ *   0.00 - 0.44  dashes and swaps slide the robots (placeholder), a tackled robot flashes
  *   0.45 - 0.85  bombs: sub-step 0 is an instant at 0.45 (trap: a bomb under an enemy robot explodes;
  *                bombs launched this turn drop on their launcher's square and stay there), then two
  *                rolling sub-steps of 0.2 (1 = 0.45-0.65, 2 = 0.65-0.85): bombs on the board roll one
- *                square per sub-step; a relayed bomb stops on the relayer (kick, new colour and arrow);
- *                exploding bombs paint their T cone from the impact outwards and robots hit get stun
+ *                square per sub-step; exploding bombs paint their T cone from the impact outwards and robots hit get stun
  *                stars
- *   0.86 - 1.00  wake-up of stunned robots next to an active ally
+ *   0.86 - 1.00  stun stars of robots no longer stunned fade out
  * </pre>
  * No entity is created after {@link #init}: effects use pre-created pools.
  */
@@ -133,7 +132,9 @@ public class Viewer {
         floor = new Floor(boardContext, board);
         floor.create();
         initPortals();
-        state.getRobots().forEach(r -> robotViews.put(r.getId(), new RobotView(boardContext, effects, r, bombsEnabled)));
+        // painters never bomb: no cooldown bar
+        state.getRobots().forEach(r -> robotViews.put(r.getId(),
+                new RobotView(boardContext, effects, r, bombsEnabled && !r.isPainter())));
         initPools();
         initDebugOverlay();
         initHud(boardX, boardY + grid.height() + MARGIN);
@@ -208,13 +209,14 @@ public class Viewer {
         showCrashes(result.getCrashes());
         animateMoves(result.getMoves());
         result.getPortalJumps().forEach(jump -> robotViews.get(jump.getRobotId()).jump(jump));
+        animateDashes(result.getDashes());
+        animateSwaps(result.getSwaps());
         animatePaints(result.getPaints(), schedule);
         animateBombs(result, schedule);
         for (SquareChange change : result.getChanges()) {
             Point p = change.getPoint();
             floor.paint(p, change.getAfter(), schedule.timeOf(p, PAINT_TIME), schedule.isElastic(p));
         }
-        animateWakeUps(result.getWakeUps());
         portalViews.forEach(PortalView::idle);
         effects.applyShakes();
         Set<Integer> stunned = Set.copyOf(result.getStunnedRobotIds());
@@ -256,35 +258,41 @@ public class Viewer {
 
     // ------------------------------------------------------------------ paint
 
-    /**
-     * PAINT: the robot squashes and splashes its square. Allies painting side by side are linked by a glowing
-     * beam and the two extra squares of the line of 4 pop right after the first two.
-     */
+    /** Painters: the robot squashes and splashes its square. */
     private void animatePaints(List<PaintEvent> paints, PaintSchedule schedule) {
-        Set<RobotPair> linked = new HashSet<>();
         for (PaintEvent paint : paints) {
             Point p = paint.getPoint();
-            RobotView view = robotViews.get(paint.getRobotId());
-            double time = PAINT_TIME;
-            if (paint.isDuo()) {
-                time += DUO_STAGGER;
-                schedule.paintElasticAt(p, time);
-                if (linked.add(RobotPair.of(paint.getRobotId(), paint.getPartnerRobotId()))) {
-                    Grid.Pixel a = grid.center(state.getRobot(paint.getRobotId()).getPosition());
-                    Grid.Pixel b = grid.center(state.getRobot(paint.getPartnerRobotId()).getPosition());
-                    effects.link(a, b, Palette.PLAYER_LIGHT[paint.getPlayer()], PAINT_TIME - 0.05, PAINT_TIME + 0.3);
-                    Grid.Pixel middle = new Grid.Pixel((a.x() + b.x()) / 2, (a.y() + b.y()) / 2);
-                    effects.flash(middle, Palette.PLAYER_LIGHT[paint.getPlayer()], PAINT_TIME, 1.6, 0.18);
-                    effects.popText(middle, "DUO!", Palette.TEAM_LIGHT[Rules.team(paint.getPlayer())], PAINT_TIME,
-                            PAINT_TIME + 0.4);
-                }
-            } else {
-                schedule.paintAt(p, time);
-                view.paintPulse(PAINT_TIME);
-            }
+            schedule.paintAt(p, PAINT_TIME);
+            robotViews.get(paint.getRobotId()).paintPulse(PAINT_TIME);
             if (paint.isPainted()) {
-                effects.robotSplash(p, paint.getPlayer(), time);
+                effects.robotSplash(p, paint.getPlayer(), PAINT_TIME);
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ attacker kit (placeholder visuals)
+
+    /** The dasher slides to its last square; a tackled robot is hit. */
+    private void animateDashes(List<DashEvent> dashes) {
+        for (DashEvent dash : dashes) {
+            RobotView view = robotViews.get(dash.getRobotId());
+            view.face(dash.getDirection(), 0);
+            if (dash.getLength() > 0) {
+                view.slideTo(dash.getTo(), KIT_END);
+            } else {
+                view.lunge(dash.getDirection(), MOVE_END);
+            }
+            if (dash.isTackle()) {
+                robotViews.get(dash.getTackledRobotId()).hit(state.getRobot(dash.getRobotId()).getOwner(), KIT_END);
+            }
+        }
+    }
+
+    /** The attacker and its painter slide to each other's square. */
+    private void animateSwaps(List<SwapEvent> swaps) {
+        for (SwapEvent swap : swaps) {
+            robotViews.get(swap.getAttackerRobotId()).slideTo(swap.getPainterFrom(), KIT_END);
+            robotViews.get(swap.getPainterRobotId()).slideTo(swap.getAttackerFrom(), KIT_END);
         }
     }
 
@@ -292,7 +300,7 @@ public class Viewer {
 
     /**
      * Bombs of the turn, in chronological order: new bombs drop on their launcher's square, then
-     * sub-step after sub-step (0 = trap, 1 and 2 = rolling) bombs roll, are relayed or explode.
+     * sub-step after sub-step (0 = trap, 1 and 2 = rolling) bombs roll or explode.
      * Sub-steps are played one after the other so that the commits of every entity stay in order.
      */
     private void animateBombs(TurnResult result, PaintSchedule schedule) {
@@ -302,11 +310,6 @@ public class Viewer {
                 BombView view = bombsById.get(move.getBombId());
                 if (view != null) {
                     view.roll(move);
-                }
-            }
-            for (BombRelay relay : result.getRelays()) {
-                if (relay.getSubStep() == subStep) {
-                    relay(relay);
                 }
             }
             for (Explosion explosion : result.getExplosions()) {
@@ -337,21 +340,6 @@ public class Viewer {
                 BOMB_START + 0.2, 0.3, 1.1);
     }
 
-    /** The bomb is kicked in a new direction by a robot of its team: it stops there with its colour. */
-    private void relay(BombRelay relay) {
-        double time = bombTime(relay.getSubStep());
-        robotViews.get(relay.getRobotId()).kick(relay.getDirection(), time);
-        BombView view = bombsById.get(relay.getBombId());
-        if (view != null) {
-            view.relay(relay);
-        }
-        Grid.Pixel at = grid.center(relay.getAt());
-        int owner = relay.getNewOwner();
-        effects.ring(at, Palette.PLAYER[owner], time, time + 0.2, 0.3, 1.8);
-        effects.flash(at, Palette.PLAYER_LIGHT[owner], time, 1.5, 0.16);
-        effects.popText(at, "RELAY!", Palette.PLAYER_LIGHT[owner], time, Math.min(1, time + 0.3));
-    }
-
     private void explode(Explosion explosion, PaintSchedule schedule) {
         double time = bombTime(explosion.getSubStep());
         BombView view = bombsById.remove(explosion.getBombId());
@@ -378,29 +366,6 @@ public class Viewer {
             }
         }
         return bombsById.keySet().stream().min(Integer::compare).map(bombsById::remove).orElse(null);
-    }
-
-    /** Two robots, whatever the order. */
-    private record RobotPair(int low, int high) {
-
-        static RobotPair of(int a, int b) {
-            return new RobotPair(Math.min(a, b), Math.max(a, b));
-        }
-    }
-
-    // ---------------------------------------------------------------- wake-up
-
-    /** An active ally next to a stunned robot helps it: green beam, flash and rising "+". */
-    private void animateWakeUps(List<WakeUp> wakeUps) {
-        for (WakeUp wake : wakeUps) {
-            Grid.Pixel helper = grid.center(state.getRobot(wake.getHelperRobotId()).getPosition());
-            Grid.Pixel target = grid.center(state.getRobot(wake.getRobotId()).getPosition());
-            effects.link(helper, target, Palette.HEAL_GREEN, WAKE, WAKE + 0.14);
-            effects.flash(target, Palette.HEAL_GREEN, WAKE, 1.4, 0.14, 0.6);
-            effects.ring(target, Palette.HEAL_GREEN, WAKE, WAKE + 0.14, 0.4, 1.6);
-            effects.plus(helper, target, Palette.HEAL_GREEN, WAKE, 1);
-            effects.popText(target, "WAKE UP!", Palette.HEAL_GREEN, WAKE, 1);
-        }
     }
 
     // ================================================================ helpers

@@ -3,7 +3,8 @@ package com.codingame.game.model;
 import com.codingame.game.action.Action;
 
 /**
- * A painting robot. Player p owns the ids p*k .. p*k+k-1 (k robots per player).
+ * A robot. Player p owns the ids p*k .. p*k+k-1 (k robots per player); its role is the role of its
+ * player.
  */
 public class Robot {
 
@@ -12,7 +13,9 @@ public class Robot {
     private Point position;
     private Direction facing;
     private int stun;
-    private int cooldown;
+    private int bombCooldown;
+    private int dashCooldown;
+    private int swapCooldown;
     private Action action = Action.WAIT_ACTION;
 
     public Robot(int id, int owner, Point position, Direction facing) {
@@ -23,12 +26,13 @@ public class Robot {
     }
 
     /**
-     * Input line of this robot for the given player: {@code id owner x y stun cooldown}, owner
-     * relative to the reader (see {@link Rules#relativeOwner(int, int)}).
+     * Input line of this robot for the given player:
+     * {@code id owner x y stun bombCooldown dashCooldown swapCooldown}, owner relative to the reader
+     * (see {@link Rules#relativeOwner(int, int)}).
      */
     public String toInputLine(int reader) {
         return id + " " + Rules.relativeOwner(reader, owner) + " " + position.getX() + " " + position.getY() + " " + stun
-                + " " + cooldown;
+                + " " + bombCooldown + " " + dashCooldown + " " + swapCooldown;
     }
 
     public int getId() {
@@ -44,6 +48,14 @@ public class Robot {
         return Rules.team(owner);
     }
 
+    public Role getRole() {
+        return Role.of(owner);
+    }
+
+    public boolean isPainter() {
+        return getRole() == Role.PAINTER;
+    }
+
     public Point getPosition() {
         return position;
     }
@@ -52,7 +64,7 @@ public class Robot {
         this.position = position;
     }
 
-    /** Last direction the robot moved or launched a bomb to. Only used by the viewer. */
+    /** Last direction the robot moved, dashed or launched a bomb to. Only used by the viewer. */
     public Direction getFacing() {
         return facing;
     }
@@ -74,36 +86,31 @@ public class Robot {
         return stun > 0;
     }
 
-    /** Number of turns before the robot can launch a bomb again. */
-    public int getCooldown() {
-        return cooldown;
+    /** Number of turns before the robot can launch a bomb again (0: ready). */
+    public int getBombCooldown() {
+        return bombCooldown;
     }
 
-    void setCooldown(int cooldown) {
-        this.cooldown = cooldown;
+    void setBombCooldown(int cooldown) {
+        this.bombCooldown = cooldown;
     }
 
-    /** Roles variant (lab): cooldowns of DASH, BARRIER and SWAP. */
-    private int dashCooldown;
-    private int barrierCooldown;
-    private int swapCooldown;
-
+    /** Number of turns before the robot can dash again (0: ready). */
     public int getDashCooldown() {
         return dashCooldown;
     }
 
-    public int getBarrierCooldown() {
-        return barrierCooldown;
+    void setDashCooldown(int cooldown) {
+        this.dashCooldown = cooldown;
     }
 
+    /** Number of turns before the robot can swap again (0: ready). */
     public int getSwapCooldown() {
         return swapCooldown;
     }
 
-    void setKitCooldowns(int dash, int barrier, int swap) {
-        this.dashCooldown = dash;
-        this.barrierCooldown = barrier;
-        this.swapCooldown = swap;
+    void setSwapCooldown(int cooldown) {
+        this.swapCooldown = cooldown;
     }
 
     /** Command given for the current turn. */

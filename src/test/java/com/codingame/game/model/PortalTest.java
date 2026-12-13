@@ -24,7 +24,8 @@ class PortalTest {
         assertEquals(0, jump.getRobotId());
         assertEquals(Point.of(1, 0), jump.getEntrance());
         assertEquals(Point.of(5, 0), jump.getExit());
-        assertEquals(Cell.NEUTRAL, state.getBoard().get(Point.of(5, 0)), "moving does not paint");
+        assertEquals(Cell.PLAYER0, state.getBoard().get(Point.of(5, 0)), "a painter paints its exit square");
+        assertEquals(Cell.NEUTRAL, state.getBoard().get(Point.of(1, 0)), "not the entrance");
     }
 
     @Test

@@ -24,7 +24,7 @@ class MovementTest {
     }
 
     @Test
-    void robotMovesToAFreeSquareWithoutPaintingIt() {
+    void robotMovesToAFreeSquareWithoutLeavingATrail() {
         GameState state = state("a...A");
         command(state, 0, "MOVE RIGHT");
         TurnResult result = state.playTurn(1);
@@ -33,7 +33,7 @@ class MovementTest {
         assertFalse(move.isBlocked());
         assertEquals(Point.of(0, 0), move.getFrom());
         assertEquals(Point.of(1, 0), move.getTo());
-        assertEquals(Cell.NEUTRAL, state.getBoard().get(Point.of(1, 0)), "moving does not paint");
+        assertEquals(Cell.NEUTRAL, state.getBoard().get(Point.of(0, 0)), "moving leaves no trail");
     }
 
     @Test

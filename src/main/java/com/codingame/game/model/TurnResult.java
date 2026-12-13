@@ -2,14 +2,14 @@ package com.codingame.game.model;
 
 import com.codingame.game.model.event.BombLaunch;
 import com.codingame.game.model.event.BombMove;
-import com.codingame.game.model.event.BombRelay;
 import com.codingame.game.model.event.Crash;
+import com.codingame.game.model.event.DashEvent;
 import com.codingame.game.model.event.Explosion;
 import com.codingame.game.model.event.MoveEvent;
 import com.codingame.game.model.event.PaintEvent;
 import com.codingame.game.model.event.PortalJump;
 import com.codingame.game.model.event.SquareChange;
-import com.codingame.game.model.event.WakeUp;
+import com.codingame.game.model.event.SwapEvent;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,29 +24,29 @@ public final class TurnResult {
     private final List<Integer> stunnedRobotIds;
     private final List<MoveEvent> moves;
     private final List<PortalJump> portalJumps;
-    private final List<PaintEvent> paints;
+    private final List<DashEvent> dashes;
+    private final List<SwapEvent> swaps;
     private final List<BombLaunch> launches;
     private final List<BombMove> bombMoves;
-    private final List<BombRelay> relays;
     private final List<Explosion> explosions;
-    private final List<WakeUp> wakeUps;
+    private final List<PaintEvent> paints;
     private final List<SquareChange> changes;
 
     TurnResult(int turn, List<Crash> crashes, List<Integer> stunnedRobotIds, List<MoveEvent> moves,
-            List<PortalJump> portalJumps, List<PaintEvent> paints, List<BombLaunch> launches,
-            List<BombMove> bombMoves, List<BombRelay> relays, List<Explosion> explosions, List<WakeUp> wakeUps,
+            List<PortalJump> portalJumps, List<DashEvent> dashes, List<SwapEvent> swaps, List<BombLaunch> launches,
+            List<BombMove> bombMoves, List<Explosion> explosions, List<PaintEvent> paints,
             List<SquareChange> changes) {
         this.turn = turn;
         this.crashes = List.copyOf(crashes);
         this.stunnedRobotIds = List.copyOf(stunnedRobotIds);
         this.moves = List.copyOf(moves);
         this.portalJumps = List.copyOf(portalJumps);
-        this.paints = List.copyOf(paints);
+        this.dashes = List.copyOf(dashes);
+        this.swaps = List.copyOf(swaps);
         this.launches = List.copyOf(launches);
         this.bombMoves = List.copyOf(bombMoves);
-        this.relays = List.copyOf(relays);
         this.explosions = List.copyOf(explosions);
-        this.wakeUps = List.copyOf(wakeUps);
+        this.paints = List.copyOf(paints);
         this.changes = List.copyOf(changes);
     }
 
@@ -74,13 +74,24 @@ public final class TurnResult {
         return portalJumps;
     }
 
-    /** Squares claimed by PAINT commands, duo paint bonus squares included. */
-    public List<PaintEvent> getPaints() {
-        return paints;
+    /** Dashes, in robot id order, after the moves and portal jumps. */
+    public List<DashEvent> getDashes() {
+        return dashes;
+    }
+
+    /** Robots tackled by a dash this turn (stunned for {@link Rules#TACKLE_STUN} turn). */
+    public List<Integer> getTackledRobotIds() {
+        return dashes.stream().filter(DashEvent::isTackle).map(DashEvent::getTackledRobotId).distinct()
+                .collect(Collectors.toList());
+    }
+
+    /** Swaps between an attacker and a painter robot of its team, after the dashes. */
+    public List<SwapEvent> getSwaps() {
+        return swaps;
     }
 
     /**
-     * New bombs (BOMB commands of robots that are not stunned, on cooldown 0 and did not relay).
+     * New bombs (BOMB commands of robots that are not stunned or knocked out, on bomb cooldown 0).
      * They stay on the launcher's square this turn and start rolling on the next one.
      */
     public List<BombLaunch> getLaunches() {
@@ -97,19 +108,14 @@ public final class TurnResult {
         return bombMoves.stream().filter(m -> m.getSubStep() == subStep).collect(Collectors.toList());
     }
 
-    /** Bombs stopped by a relayer this turn: they start rolling in their new direction next turn. */
-    public List<BombRelay> getRelays() {
-        return relays;
-    }
-
     /** Explosions in order of sub-step (0, 1, 2). */
     public List<Explosion> getExplosions() {
         return explosions;
     }
 
-    /** Stunned robots helped by an adjacent ally at the end of the turn. */
-    public List<WakeUp> getWakeUps() {
-        return wakeUps;
+    /** Squares claimed by the painter robots at the end of the turn. */
+    public List<PaintEvent> getPaints() {
+        return paints;
     }
 
     /** Every square whose colour differs between the start and the end of the turn. */

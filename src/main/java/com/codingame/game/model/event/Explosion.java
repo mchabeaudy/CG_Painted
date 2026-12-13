@@ -16,7 +16,7 @@ public final class Explosion {
         WALL,
         /** It entered a square with a robot, or a robot of the other team walked onto it. */
         ROBOT,
-        /** It met another bomb: same square, crossing, or a bomb resting on a relayer's square. */
+        /** It met another bomb: same square, crossing, or a bomb exploding in place. */
         BOMB,
         /** It rolled as many squares as its fuse. */
         FUSE

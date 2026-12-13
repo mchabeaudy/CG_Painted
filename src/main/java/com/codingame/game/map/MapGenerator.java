@@ -24,7 +24,7 @@ public final class MapGenerator {
     /** Longest dead-end corridor allowed. */
     public static final int MAX_DEAD_END = 3;
 
-    static final int MAX_ATTEMPTS = 80;
+    static final int MAX_ATTEMPTS = 200;
     private static final AtomicInteger FALLBACKS = new AtomicInteger();
 
     private MapGenerator() {

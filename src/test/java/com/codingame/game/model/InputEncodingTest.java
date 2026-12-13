@@ -37,15 +37,27 @@ class InputEncodingTest {
     }
 
     @Test
-    void robotLineGivesPositionStunAndCooldown() {
+    void robotLineGivesPositionStunAndCooldowns() {
         GameState state = state(
                 "a...",
-                "..A.");
-        Robot robot = state.getRobot(3);
+                "..D.");
+        Robot robot = state.getRobot(9);
         robot.setStun(2);
-        robot.setCooldown(4);
-        assertEquals("3 2 2 1 2 4", robot.toInputLine(0));
-        assertEquals("3 0 2 1 2 4", robot.toInputLine(1));
+        robot.setBombCooldown(4);
+        robot.setDashCooldown(1);
+        robot.setSwapCooldown(5);
+        assertEquals("9 3 2 1 2 4 1 5", robot.toInputLine(0), "id owner x y stun bomb dash swap");
+        assertEquals("9 0 2 1 2 4 1 5", robot.toInputLine(3));
+    }
+
+    @Test
+    void relativeOwnersZeroAndTwoHaveTheReadersRole() {
+        for (int reader = 0; reader < 4; reader++) {
+            for (int owner = 0; owner < 4; owner++) {
+                boolean sameRole = Role.of(reader) == Role.of(owner);
+                assertEquals(sameRole, Rules.relativeOwner(reader, owner) % 2 == 0, reader + " reads " + owner);
+            }
+        }
     }
 
     @Test

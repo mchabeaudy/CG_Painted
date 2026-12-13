@@ -8,7 +8,6 @@ import com.codingame.game.model.Point;
 import com.codingame.game.model.Rules;
 import com.codingame.game.model.event.BombLaunch;
 import com.codingame.game.model.event.BombMove;
-import com.codingame.game.model.event.BombRelay;
 import com.codingame.gameengine.module.entities.BlendableEntity.BlendMode;
 import com.codingame.gameengine.module.entities.Circle;
 import com.codingame.gameengine.module.entities.Curve;
@@ -22,7 +21,7 @@ import java.util.Map;
 
 /**
  * A bomb of the pool: a ball tinted with its owner's colour, with an arrow on its edge for its
- * direction and its fuse written on it. It rests where it was launched or relayed, then really
+ * direction and its fuse written on it. It rests where it was launched, then really
  * rolls (its rotation follows the distance travelled) from the next turn on.
  */
 final class BombView {
@@ -128,17 +127,6 @@ final class BombView {
             showFuse();
             graphics.commitEntityState(end, fuseText);
         }
-    }
-
-    /** The bomb stops on the relayer: it now has the relayer's colour, direction and fuse. */
-    void relay(BombRelay relay) {
-        double time = bombTime(relay.getSubStep());
-        graphics.commitEntityState(time, halo, glow, fuseText, arrowPivot, arrow);
-        fuse = relay.getFuse();
-        tint(Palette.PLAYER[relay.getNewOwner()]);
-        point(relay.getDirection());
-        showFuse();
-        graphics.commitEntityState(time + INSTANT, halo, glow, fuseText, arrowPivot, arrow);
     }
 
     void burst(double time) {

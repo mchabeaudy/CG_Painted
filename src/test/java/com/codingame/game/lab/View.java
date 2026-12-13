@@ -3,7 +3,7 @@ package com.codingame.game.lab;
 import java.util.Arrays;
 import java.util.List;
 
-/** Parsed protocol input, the arrays the bosses use (index = y * width + x). */
+/** Parsed protocol input (docs/DESIGN.md section 5), as arrays indexed by y * width + x. */
 final class View {
 
     static final int[] DX = {-1, 1, 0, 0};
@@ -11,32 +11,34 @@ final class View {
     static final String[] DIRS = {"LEFT", "RIGHT", "UP", "DOWN"};
     static final String DIR_CHARS = "LRUD";
 
-    int myId, width, height, cells, k;
+    /** Columns of a robot line. */
+    static final int ID = 0, OWNER = 1, X = 2, Y = 3, STUN = 4, BOMB_CD = 5, DASH_CD = 6, SWAP_CD = 7;
+
+    int myId, myRole, width, height, cells, k;
     int[] portalExit;
     // turn
     int turn, myScore, oppScore;
     boolean[] wall;
     char[] owner;
     int[] occupant;
-    /** id, owner (relative), x, y, stun, cooldown. */
+    /** id, owner (relative), x, y, stun, bomb cooldown, dash cooldown, swap cooldown. */
     int[][] robots;
-    /** id, owner (relative), x, y, dir index (LRUD), fuse, charge (lab amplifier variant, else 0). */
+    /** id, owner (relative), x, y, direction index (LRUD), fuse. */
     int[][] bombs;
-    /** Crates variant (lab protocol): hit points of the crate on each square, 0 when none. */
-    int[] crateHp;
 
     void init(List<String> lines) {
         myId = Integer.parseInt(lines.get(0).trim());
-        String[] wh = lines.get(1).trim().split("\\s+");
+        myRole = Integer.parseInt(lines.get(1).trim());
+        String[] wh = lines.get(2).trim().split("\\s+");
         width = Integer.parseInt(wh[0]);
         height = Integer.parseInt(wh[1]);
-        k = Integer.parseInt(lines.get(2).trim());
+        k = Integer.parseInt(lines.get(3).trim());
         cells = width * height;
-        int portals = Integer.parseInt(lines.get(3).trim());
+        int portals = Integer.parseInt(lines.get(4).trim());
         portalExit = new int[cells];
         Arrays.fill(portalExit, -1);
         for (int i = 0; i < portals; i++) {
-            int[] v = ints(lines.get(4 + i));
+            int[] v = ints(lines.get(5 + i));
             portalExit[v[1] * width + v[0]] = v[3] * width + v[2];
         }
     }
@@ -62,24 +64,21 @@ final class View {
         Arrays.fill(occupant, -1);
         for (int r = 0; r < rc; r++) {
             robots[r] = ints(lines.get(i++));
-            occupant[robots[r][3] * width + robots[r][2]] = r;
+            occupant[robots[r][Y] * width + robots[r][X]] = r;
         }
         int bc = Integer.parseInt(lines.get(i++).trim());
-        bombs = new int[bc][7];
+        bombs = new int[bc][6];
         for (int b = 0; b < bc; b++) {
             String[] p = lines.get(i++).trim().split("\\s+");
-            for (int j = 0; j < Math.min(7, p.length); j++) { // 7th field: charge (lab amplifier variant)
+            for (int j = 0; j < 6; j++) {
                 bombs[b][j] = j == 4 ? DIR_CHARS.indexOf(p[j].charAt(0)) : Integer.parseInt(p[j]);
             }
         }
-        crateHp = new int[cells];
-        if (i < lines.size()) { // crates variant: count, then "x y hp" lines
-            int cc = Integer.parseInt(lines.get(i++).trim());
-            for (int c = 0; c < cc; c++) {
-                int[] q = ints(lines.get(i++));
-                crateHp[q[1] * width + q[0]] = q[2];
-            }
-        }
+    }
+
+    /** Relative owners 0 (me) and 2 (my counterpart) have my role, 1 and 3 the other one. */
+    boolean isPainter(int[] robot) {
+        return (robot[OWNER] % 2 == 0) == (myRole == 0);
     }
 
     static int[] ints(String line) {

@@ -2,26 +2,18 @@ package com.codingame.game.model.event;
 
 import com.codingame.game.model.Point;
 
-/**
- * A square claimed by a PAINT command: the robot's own square, or a duo paint bonus square (the
- * far side of a pair of allied robots painting side by side).
- */
+/** A painter robot claimed the square it stands on at the end of the turn. */
 public final class PaintEvent {
-
-    /** Value of {@link #getPartnerRobotId()} for the robot's own square. */
-    public static final int NO_PARTNER = -1;
 
     private final int robotId;
     private final int player;
     private final Point point;
-    private final int partnerRobotId;
     private final boolean painted;
 
-    public PaintEvent(int robotId, int player, Point point, int partnerRobotId, boolean painted) {
+    public PaintEvent(int robotId, int player, Point point, boolean painted) {
         this.robotId = robotId;
         this.player = player;
         this.point = point;
-        this.partnerRobotId = partnerRobotId;
         this.painted = painted;
     }
 
@@ -38,16 +30,10 @@ public final class PaintEvent {
         return point;
     }
 
-    /** The allied robot of a duo paint, {@link #NO_PARTNER} for the robot's own square. */
-    public int getPartnerRobotId() {
-        return partnerRobotId;
-    }
-
-    public boolean isDuo() {
-        return partnerRobotId != NO_PARTNER;
-    }
-
-    /** True when the square took the player's colour (false: conflict or already that colour). */
+    /**
+     * True when the square took the player's colour (false: it already had it, or the other team
+     * claimed it too).
+     */
     public boolean isPainted() {
         return painted;
     }

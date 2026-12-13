@@ -11,8 +11,9 @@ import com.codingame.game.model.Rules;
  * WAIT [message]
  * MOVE UP|DOWN|LEFT|RIGHT [message]
  * MOVE x y [message]
- * PAINT [message]
- * BOMB UP|DOWN|LEFT|RIGHT [fuse] [message]      (league 2+)
+ * DASH UP|DOWN|LEFT|RIGHT [message]             (attackers)
+ * BOMB UP|DOWN|LEFT|RIGHT [fuse] [message]      (attackers, league 2+)
+ * SWAP [message]                                (attackers, league 2+)
  * </pre>
  */
 public final class Action {
@@ -38,10 +39,6 @@ public final class Action {
         return new Action(ActionType.WAIT, null, null, Rules.NO_FUSE, message);
     }
 
-    static Action paint(String message) {
-        return new Action(ActionType.PAINT, null, null, Rules.NO_FUSE, message);
-    }
-
     static Action move(Direction direction, String message) {
         return new Action(ActionType.MOVE, direction, null, Rules.NO_FUSE, message);
     }
@@ -58,14 +55,6 @@ public final class Action {
         return new Action(ActionType.DASH, direction, null, Rules.NO_FUSE, message);
     }
 
-    static Action barrier(Direction direction, String message) {
-        return new Action(ActionType.BARRIER, direction, null, Rules.NO_FUSE, message);
-    }
-
-    static Action hit(Direction direction, String message) {
-        return new Action(ActionType.HIT, direction, null, Rules.NO_FUSE, message);
-    }
-
     static Action swap(String message) {
         return new Action(ActionType.SWAP, null, null, Rules.NO_FUSE, message);
     }
@@ -74,7 +63,7 @@ public final class Action {
         return type;
     }
 
-    /** Direction of MOVE dir and BOMB dir, null otherwise. */
+    /** Direction of MOVE dir, DASH dir and BOMB dir, null otherwise. */
     public Direction getDirection() {
         return direction;
     }

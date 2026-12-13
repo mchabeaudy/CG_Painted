@@ -2,6 +2,7 @@ package com.codingame.game.action;
 
 import com.codingame.game.model.Direction;
 import com.codingame.game.model.Point;
+import com.codingame.game.model.Role;
 import com.codingame.game.model.Rules;
 import java.util.Arrays;
 import java.util.Optional;
@@ -32,43 +33,45 @@ public final class ActionParser {
      * Parses one output line.
      *
      * @param league level of the league: commands that are not available yet are invalid
+     * @param role role of the robot's player: painters may only MOVE and WAIT
      * @throws InvalidAction with a message explaining what is wrong
      */
-    public static Action parse(String input, int league) throws InvalidAction {
+    public static Action parse(String input, int league, Role role) throws InvalidAction {
         String trimmed = input == null ? "" : input.trim();
         if (trimmed.isEmpty()) {
-            throw new InvalidAction("Empty command. " + expected(league));
+            throw new InvalidAction("Empty command. " + expected(league, role));
         }
         String[] words = trimmed.split("\\s+");
         ActionType type = ActionType.fromString(words[0]).orElseThrow(() ->
-                new InvalidAction("Unknown command '" + quote(words[0]) + "'. " + expected(league)));
+                new InvalidAction("Unknown command '" + quote(words[0]) + "'. " + expected(league, role)));
         if (!type.isAvailableIn(league)) {
-            throw new InvalidAction(type + " is not available in this league. " + expected(league));
+            throw new InvalidAction(type + " is not available in this league. " + expected(league, role));
+        }
+        if (!type.isAllowedFor(role)) {
+            throw new InvalidAction("a " + role + " cannot use " + type + ". " + expected(league, role));
         }
         switch (type) {
             case MOVE:
                 return parseMove(words);
-            case PAINT:
-                return Action.paint(message(words, 1));
             case BOMB:
                 return parseBomb(words);
             case DASH:
-            case HIT:
-            case BARRIER: {
-                Direction direction = words.length < 2 ? null : Direction.fromString(words[1]).orElse(null);
-                if (direction == null) {
-                    throw new InvalidAction(type + " must be followed by a direction (UP, DOWN, LEFT, RIGHT)");
-                }
-                return type == ActionType.DASH ? Action.dash(direction, message(words, 2))
-                        : type == ActionType.HIT ? Action.hit(direction, message(words, 2))
-                        : Action.barrier(direction, message(words, 2));
-            }
+                return Action.dash(direction(words, type), message(words, 2));
             case SWAP:
                 return Action.swap(message(words, 1));
             case WAIT:
             default:
                 return Action.waitAction(message(words, 1));
         }
+    }
+
+    /** The direction that must follow the keyword. */
+    private static Direction direction(String[] words, ActionType type) throws InvalidAction {
+        if (words.length < 2) {
+            throw new InvalidAction(type + " must be followed by a direction (UP, DOWN, LEFT, RIGHT)");
+        }
+        return Direction.fromString(words[1]).orElseThrow(() -> new InvalidAction(
+                "Unknown direction '" + quote(words[1]) + "' for " + type + ". Expected UP, DOWN, LEFT or RIGHT"));
     }
 
     /** {@code MOVE direction} or {@code MOVE x y}. */
@@ -91,11 +94,7 @@ public final class ActionParser {
 
     /** {@code BOMB direction [fuse]}. */
     private static Action parseBomb(String[] words) throws InvalidAction {
-        if (words.length < 2) {
-            throw new InvalidAction("BOMB must be followed by a direction (UP, DOWN, LEFT, RIGHT)");
-        }
-        Direction direction = Direction.fromString(words[1]).orElseThrow(() -> new InvalidAction(
-                "Unknown direction '" + quote(words[1]) + "' for BOMB. Expected UP, DOWN, LEFT or RIGHT"));
+        Direction direction = direction(words, ActionType.BOMB);
         boolean hasFuse = words.length >= 3 && NUMBER_LIKE.matcher(words[2]).matches();
         if (!hasFuse) {
             return Action.bomb(direction, Rules.NO_FUSE, message(words, 2));
@@ -112,10 +111,10 @@ public final class ActionParser {
         return fuse;
     }
 
-    /** "Expected one of: ..." with the commands of the league. */
-    private static String expected(int league) {
+    /** "Expected one of: ..." with the commands of the league and the role. */
+    private static String expected(int league, Role role) {
         return "Expected one of: " + Arrays.stream(ActionType.values())
-                .filter(type -> type.isAvailableIn(league))
+                .filter(type -> type.isAvailableIn(league) && type.isAllowedFor(role))
                 .map(ActionType::getSyntax)
                 .collect(Collectors.joining(", "));
     }

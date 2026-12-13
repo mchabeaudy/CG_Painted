@@ -1,5 +1,10 @@
 # Game-design lab — results
 
+> The roles variant of experiment 4 (BOMB + DASH + SWAP, no BARRIER, no crates) is now the real game:
+> see docs/DESIGN.md. The variant options (`RuleOptions`, amplifier, crates, barrier) were removed from the
+> engine; the lab code was reduced to `Lab rr / mirror` with `RoleBot` on the real rules, so the commands
+> quoted in the files below (`-Droles=...`, `Lab validate`, the ParamBot bot names) no longer exist.
+
 Measurements made with the in-process lab (`src/test/java/com/codingame/game/lab/`, entry point `Lab.java`,
 modes `rr` / `mirror` / `validate`). Raw numbers are in the `exp*.txt` files next to this one. Win rates count
 draws as half; "mirror" runs give team 1 the symmetric image of team 0 (fairness probe).

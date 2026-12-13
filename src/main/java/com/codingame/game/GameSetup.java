@@ -8,6 +8,7 @@ import com.codingame.game.model.GameState;
 import com.codingame.game.model.Point;
 import com.codingame.game.model.Portal;
 import com.codingame.game.model.Robot;
+import com.codingame.game.model.Role;
 import com.codingame.game.model.Rules;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +47,7 @@ public final class GameSetup {
     public static List<String> initialInput(GameState state, int player, int robotsPerPlayer) {
         List<String> lines = new ArrayList<>();
         lines.add(Integer.toString(player));
+        lines.add(Integer.toString(Role.of(player).code()));
         lines.add(state.getBoard().getWidth() + " " + state.getBoard().getHeight());
         lines.add(Integer.toString(robotsPerPlayer));
         lines.add(Integer.toString(state.getPortals().size()));

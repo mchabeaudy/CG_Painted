@@ -8,7 +8,7 @@ import com.codingame.game.model.GameState;
 import com.codingame.game.model.Robot;
 import com.codingame.game.model.Rules;
 import com.codingame.game.model.TurnResult;
-import com.codingame.game.model.event.BombRelay;
+import com.codingame.game.model.event.DashEvent;
 import com.codingame.game.model.event.Explosion;
 import com.codingame.game.view.Viewer;
 import com.codingame.gameengine.core.AbstractPlayer.TimeoutException;
@@ -143,9 +143,13 @@ public class Referee extends AbstractReferee {
                         nickname(robot.getOwner()), id));
             }
         }
-        for (BombRelay relay : result.getRelays()) {
-            summary(String.format("%s's robot %d relayed a bomb %s", nickname(relay.getNewOwner()),
-                    relay.getRobotId(), relay.getDirection()));
+        for (DashEvent dash : result.getDashes()) {
+            if (dash.isTackle()) {
+                Robot victim = state.getRobot(dash.getTackledRobotId());
+                summary(String.format("%s's robot %d tackled %s's robot %d!",
+                        nickname(state.getRobot(dash.getRobotId()).getOwner()), dash.getRobotId(),
+                        nickname(victim.getOwner()), victim.getId()));
+            }
         }
     }
 

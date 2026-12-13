@@ -63,7 +63,7 @@ public final class BossArena {
         public final String[] errors = new String[2];
         public final int[] stuns = new int[2];
         public final int[] bombs = new int[2];
-        public final int[] relays = new int[2];
+        public final int[] tackles = new int[2];
         public String map;
         public int paintable;
 
@@ -180,7 +180,7 @@ public final class BossArena {
                             break;
                         }
                         try {
-                            mine.get(i).setAction(ActionParser.parse(line, level));
+                            mine.get(i).setAction(ActionParser.parse(line, level, mine.get(i).getRole()));
                         } catch (InvalidAction e) {
                             error = "player " + p + " turn " + turn + ": '" + line + "' " + e.getMessage();
                         }
@@ -229,7 +229,7 @@ public final class BossArena {
                     }
                 }
                 turnResult.getLaunches().forEach(l -> result.bombs[Rules.team(l.getPlayer())]++);
-                turnResult.getRelays().forEach(r -> result.relays[Rules.team(r.getNewOwner())]++);
+                turnResult.getTackledRobotIds().forEach(id -> result.tackles[1 - state.getRobot(id).getTeam()]++);
             }
         } catch (IOException | InterruptedException e) {
             throw new IllegalStateException(e);
@@ -289,7 +289,7 @@ public final class BossArena {
         public double margin;
         public int stuns;
         public int bombs;
-        public int relays;
+        public int tackles;
         /** Sum over games of (painted squares of both teams) / paintable squares. */
         public double coverage;
         public List<String> errorMessages = new ArrayList<>();
@@ -338,7 +338,7 @@ public final class BossArena {
             series.margin += (r.scores[side] - r.scores[1 - side]) / (double) Math.max(1, r.scores[0] + r.scores[1]);
             series.stuns += r.stuns[side];
             series.bombs += r.bombs[side];
-            series.relays += r.relays[side];
+            series.tackles += r.tackles[side];
             series.coverage += (r.scores[0] + r.scores[1]) / (double) r.paintable;
         }
         pool.shutdown();
@@ -379,10 +379,10 @@ public final class BossArena {
                 Series s = series(level, seeds, a, b, threads);
                 System.out.printf(Locale.ROOT,
                         "league %d: %s vs %s  W %d D %d L %d (%.0f%%)  margin %+.1f%%  errors %d  max turn %.1f ms"
-                                + "  bombs/game %.1f  enemy stuns/game %.1f  relays/game %.1f  coverage %.0f%%%n",
+                                + "  bombs/game %.1f  enemy stuns/game %.1f  tackles/game %.1f  coverage %.0f%%%n",
                         level, args[2], args[3], s.wins, s.draws, s.losses, 100 * s.winRate(),
                         100 * s.margin / s.games(), s.errors, s.maxTurnMs, s.bombs / (double) s.games(),
-                        s.stuns / (double) s.games(), s.relays / (double) s.games(), 100 * s.coverage / s.games());
+                        s.stuns / (double) s.games(), s.tackles / (double) s.games(), 100 * s.coverage / s.games());
                 s.errorMessages.forEach(m -> System.out.println("   " + m));
                 if (System.getenv("ARENA_LOSSES") != null) {
                     s.lostGames.forEach(m -> System.out.println("   lost: " + m));

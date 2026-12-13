@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.codingame.game.action.ActionParser;
+import com.codingame.game.action.ActionType;
 import com.codingame.game.action.InvalidAction;
 import com.codingame.game.map.GeneratedMap;
 import com.codingame.game.map.MapGenerator;
@@ -22,12 +23,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Fairness between the two teams: the rules do not depend on player order. Team 0 plays random
- * commands and team 1 plays their mirror images (player p+1 mirrors player p); the whole game must
+ * commands (each robot among those of its role) and team 1 plays their mirror images (player p+1 mirrors player p); the whole game must
  * then stay symmetric (board, robots, bombs), turn after turn, on hundreds of maps.
  */
 class TeamSymmetryTest {
 
-    private static final String[] KEYWORDS = {"WAIT", "PAINT", "MOVE", "MOVE", "MOVE", "MOVETO", "BOMB", "BOMB"};
+    private static final String[] KEYWORDS = {"WAIT", "MOVE", "MOVE", "MOVE", "MOVETO", "DASH", "BOMB", "BOMB",
+            "SWAP"};
 
     @ParameterizedTest
     @ValueSource(ints = {1, 2, 3})
@@ -40,10 +42,10 @@ class TeamSymmetryTest {
             for (int turn = 1; turn <= Rules.MAX_TURNS; turn++) {
                 for (Robot robot : state.getRobots()) {
                     if (robot.getTeam() == 0) {
-                        String command = randomCommand(random, league, state.getBoard());
-                        robot.setAction(ActionParser.parse(command, level));
+                        String command = randomCommand(random, robot, level, state.getBoard());
+                        robot.setAction(ActionParser.parse(command, level, robot.getRole()));
                         Robot image = state.getRobot(robot.getId() + league.getRobotsPerPlayer());
-                        image.setAction(ActionParser.parse(mirror(command, map), level));
+                        image.setAction(ActionParser.parse(mirror(command, map), level, image.getRole()));
                     }
                 }
                 state.playTurn(turn);
@@ -52,12 +54,17 @@ class TeamSymmetryTest {
         }
     }
 
-    private static String randomCommand(Random random, League league, Board board) {
-        String keyword = KEYWORDS[random.nextInt(league.hasBombs() ? KEYWORDS.length : KEYWORDS.length - 2)];
+    /** A random command among those the robot may give in the league. */
+    private static String randomCommand(Random random, Robot robot, int level, Board board) {
+        String keyword;
+        do {
+            keyword = KEYWORDS[random.nextInt(KEYWORDS.length)];
+        } while (!allowed(keyword, robot, level));
         Direction direction = Direction.values()[random.nextInt(4)];
         switch (keyword) {
             case "MOVE":
-                return "MOVE " + direction;
+            case "DASH":
+                return keyword + " " + direction;
             case "MOVETO":
                 return "MOVE " + random.nextInt(board.getWidth()) + " " + random.nextInt(board.getHeight());
             case "BOMB":
@@ -65,6 +72,11 @@ class TeamSymmetryTest {
             default:
                 return keyword;
         }
+    }
+
+    private static boolean allowed(String keyword, Robot robot, int level) {
+        ActionType type = ActionType.valueOf(keyword.equals("MOVETO") ? "MOVE" : keyword);
+        return type.isAvailableIn(level) && type.isAllowedFor(robot.getRole());
     }
 
     private static String mirror(String command, GeneratedMap map) {
@@ -97,7 +109,9 @@ class TeamSymmetryTest {
                     : robot.getId() - robotsPerPlayer(state));
             assertEquals(map.mirror(robot.getPosition()), image.getPosition(), where + ": robot " + robot.getId());
             assertEquals(robot.getStun(), image.getStun(), where + ": stun of robot " + robot.getId());
-            assertEquals(robot.getCooldown(), image.getCooldown(), where + ": cooldown of robot " + robot.getId());
+            assertEquals(robot.getBombCooldown(), image.getBombCooldown(), where + ": bomb cooldown " + robot.getId());
+            assertEquals(robot.getDashCooldown(), image.getDashCooldown(), where + ": dash cooldown " + robot.getId());
+            assertEquals(robot.getSwapCooldown(), image.getSwapCooldown(), where + ": swap cooldown " + robot.getId());
         }
         assertEquals(0, state.getBombs().size() % 2, where + ": bombs come in pairs");
         for (Bomb bomb : state.getBombs()) {

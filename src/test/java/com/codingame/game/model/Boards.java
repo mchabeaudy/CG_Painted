@@ -12,10 +12,10 @@ import java.util.List;
  * <pre>
  * '#' wall, '.' neutral, '0' to '3' painted by player 0 to 3, 'P' portal (linked two by two in
  * reading order), robots (standing on neutral squares):
- *   'a' 'b' 'c'  robots 0, 1, 2  of player 0 (team 0)
- *   'A' 'B' 'C'  robots 3, 4, 5  of player 1 (team 1)
- *   'd' 'e' 'f'  robots 6, 7, 8  of player 2 (team 0, ally of player 0)
- *   'D' 'E' 'F'  robots 9, 10, 11 of player 3 (team 1, ally of player 1)
+ *   'a' 'b' 'c'  robots 0, 1, 2  of player 0 (team 0, painter)
+ *   'A' 'B' 'C'  robots 3, 4, 5  of player 1 (team 1, painter)
+ *   'd' 'e' 'f'  robots 6, 7, 8  of player 2 (team 0, attacker, ally of player 0)
+ *   'D' 'E' 'F'  robots 9, 10, 11 of player 3 (team 1, attacker, ally of player 1)
  * </pre>
  */
 final class Boards {
@@ -86,7 +86,8 @@ final class Boards {
     /** Gives a command to a robot (the others keep theirs, WAIT by default). */
     static void command(GameState state, int robotId, String command) {
         try {
-            state.getRobot(robotId).setAction(ActionParser.parse(command, 3));
+            Robot robot = state.getRobot(robotId);
+            robot.setAction(ActionParser.parse(command, 3, robot.getRole()));
         } catch (InvalidAction e) {
             throw new IllegalArgumentException(e);
         }
