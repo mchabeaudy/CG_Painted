@@ -216,7 +216,7 @@ public class Viewer {
         animateBombs(result, schedule);
         for (SquareChange change : result.getChanges()) {
             Point p = change.getPoint();
-            floor.paint(p, change.getAfter(), schedule.timeOf(p, PAINT_TIME), schedule.isElastic(p));
+            floor.paint(p, change.getAfter(), schedule.timeOf(p, PAINT_TIME));
         }
         portalViews.forEach(PortalView::idle);
         effects.applyShakes();

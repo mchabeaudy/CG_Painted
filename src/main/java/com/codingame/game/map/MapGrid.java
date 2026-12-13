@@ -97,19 +97,6 @@ public final class MapGrid {
         return n;
     }
 
-    /** Number of walls (out of the board counts as wall) among the 8 surrounding squares. */
-    public int wallsAround(int x, int y) {
-        int n = 0;
-        for (int dy = -1; dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
-                if ((dx != 0 || dy != 0) && isWall(x + dx, y + dy)) {
-                    n++;
-                }
-            }
-        }
-        return n;
-    }
-
     /** Number of walls among the 4 neighbours, squares outside the board not counted. */
     public int boardWallNeighbours(int x, int y) {
         int n = 0;

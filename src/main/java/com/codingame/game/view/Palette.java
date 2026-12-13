@@ -15,7 +15,6 @@ final class Palette {
     static final int[] PLAYER_DARK = {0x0B2556, 0x5C2305, 0x0B3A5C, 0x5C3A05};
     /** By team. */
     static final int[] TEAM = {BLUE, ORANGE};
-    static final int[] TEAM_LIGHT = {0x8FB3FF, 0xFFB085};
 
     static final int BACKDROP = 0x0B0E14;
     static final int TRACK = 0x1A2030;

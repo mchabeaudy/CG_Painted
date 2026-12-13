@@ -18,8 +18,6 @@ final class Floor {
     private static final double PAINT_ALPHA = 0.94;
     /** Scale of the blob a square pops from when it takes a new colour. */
     private static final double BLOB_SCALE = 0.25;
-    /** Captured squares pop elastically, a bit longer. */
-    private static final double ELASTIC_POP = Timeline.POP * 1.4;
     private static final int MIN_SHADOW_OFFSET = 3;
 
     private final BoardContext board;
@@ -92,7 +90,7 @@ final class Floor {
     }
 
     /** The square takes its new colour at {@code time}: it pops from a small blob, or fades out. */
-    void paint(Point p, Cell cell, double time, boolean elastic) {
+    void paint(Point p, Cell cell, double time) {
         Sprite sprite = paint[p.getY()][p.getX()];
         int owner = cell.getOwner();
         board.commit(time, sprite);
@@ -105,7 +103,7 @@ final class Floor {
                 .setAlpha(PAINT_ALPHA, Curve.IMMEDIATE)
                 .setScale(BLOB_SCALE, Curve.IMMEDIATE);
         board.commit(time + Timeline.INSTANT, sprite);
-        sprite.setScale(1, elastic ? Curve.ELASTIC : Curve.EASE_OUT);
-        board.commit(Math.min(1, time + (elastic ? ELASTIC_POP : Timeline.POP)), sprite);
+        sprite.setScale(1, Curve.EASE_OUT);
+        board.commit(Math.min(1, time + Timeline.POP), sprite);
     }
 }

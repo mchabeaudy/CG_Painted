@@ -34,7 +34,6 @@ final class Effects {
     private static final int STREAK_ART_WIDTH = 256;
     private static final int STREAK_ART_HEIGHT = 64;
     private static final int STROKE_ART_WIDTH = 128;
-    private static final int STROKE_ART_HEIGHT = 96;
     private static final double SPLASH_ALPHA = 0.95;
     private static final double SPLASH_START_SCALE = 0.3;
     /** Rotation of a splash, in steps of this angle chosen from the square, so it looks random. */
