@@ -18,6 +18,10 @@ public final class Rules {
     public static final int DASH_COOLDOWN = 2;
     /** Most squares a dash covers. */
     public static final int DASH_RANGE = 4;
+    /** Most squares a painter's dash covers (a painter dash never tackles). */
+    public static final int PAINTER_DASH_RANGE = 2;
+    /** Cooldown given to a painter that just dashed. */
+    public static final int PAINTER_DASH_COOLDOWN = 5;
     /** Stun given to an enemy robot tackled by a dash. */
     public static final int TACKLE_STUN = 1;
     /** Cooldown given to a robot that just swapped places with its painter. */
@@ -30,6 +34,16 @@ public final class Rules {
     public static final int NO_FUSE = -1;
 
     private Rules() {
+    }
+
+    /** Most squares a robot of this role covers with one dash. */
+    public static int dashRange(Role role) {
+        return role == Role.PAINTER ? PAINTER_DASH_RANGE : DASH_RANGE;
+    }
+
+    /** Cooldown given to a robot of this role that just dashed. */
+    public static int dashCooldown(Role role) {
+        return role == Role.PAINTER ? PAINTER_DASH_COOLDOWN : DASH_COOLDOWN;
     }
 
     /** Team of a player: 0 for players 0 and 2, 1 for players 1 and 3. */

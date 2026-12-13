@@ -44,7 +44,7 @@ public final class ActionParser {
         String[] words = trimmed.split("\\s+");
         ActionType type = ActionType.fromString(words[0]).orElseThrow(() ->
                 new InvalidAction("Unknown command '" + quote(words[0]) + "'. " + expected(league, role)));
-        if (!type.isAvailableIn(league)) {
+        if (type.isAllowedFor(role) && !type.isAvailableFor(league, role)) {
             throw new InvalidAction(type + " is not available in this league. " + expected(league, role));
         }
         if (!type.isAllowedFor(role)) {
@@ -114,7 +114,7 @@ public final class ActionParser {
     /** "Expected one of: ..." with the commands of the league and the role. */
     private static String expected(int league, Role role) {
         return "Expected one of: " + Arrays.stream(ActionType.values())
-                .filter(type -> type.isAvailableIn(league) && type.isAllowedFor(role))
+                .filter(type -> type.isAvailableFor(league, role))
                 .map(ActionType::getSyntax)
                 .collect(Collectors.joining(", "));
     }

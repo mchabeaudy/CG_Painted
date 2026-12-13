@@ -9,17 +9,19 @@ import java.util.Optional;
  * painters may use it (attackers may use every command).
  */
 public enum ActionType {
-    WAIT(1, true, "WAIT"),
-    MOVE(1, true, "MOVE <direction>, MOVE <x> <y>"),
-    DASH(1, false, "DASH <direction>"),
-    BOMB(2, false, "BOMB <direction> [fuse]"),
-    SWAP(2, false, "SWAP");
+    WAIT(1, true, 1, "WAIT"),
+    MOVE(1, true, 1, "MOVE <direction>, MOVE <x> <y>"),
+    DASH(1, true, 2, "DASH <direction>"),
+    BOMB(2, false, 2, "BOMB <direction> [fuse]"),
+    SWAP(2, false, 2, "SWAP");
 
     private final int firstLeague;
     private final boolean forPainters;
+    private final int painterFirstLeague;
     private final String syntax;
 
-    ActionType(int firstLeague, boolean forPainters, String syntax) {
+    ActionType(int firstLeague, boolean forPainters, int painterFirstLeague, String syntax) {
+        this.painterFirstLeague = painterFirstLeague;
         this.firstLeague = firstLeague;
         this.forPainters = forPainters;
         this.syntax = syntax;
@@ -27,6 +29,11 @@ public enum ActionType {
 
     public boolean isAvailableIn(int league) {
         return league >= firstLeague;
+    }
+
+    /** Available in the league to a robot of this role (DASH comes one league later for painters). */
+    public boolean isAvailableFor(int league, Role role) {
+        return isAllowedFor(role) && league >= (role == Role.PAINTER ? painterFirstLeague : firstLeague);
     }
 
     public boolean isAllowedFor(Role role) {

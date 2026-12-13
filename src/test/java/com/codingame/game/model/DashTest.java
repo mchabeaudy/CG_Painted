@@ -181,10 +181,45 @@ class DashTest {
     }
 
     @Test
-    void painterGivenADashCommandDoesNotMove() {
-        GameState state = state("a...");
-        state.getRobot(0).setAction(ActionTestSupport.attackerAction("DASH RIGHT"));
+    void painterDashCoversTwoSquaresPaintsTheTrailAndNeverTackles() {
+        GameState state = state("a.....");
+        command(state, 0, "DASH RIGHT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(Point.of(Rules.PAINTER_DASH_RANGE, 0), state.getRobot(0).getPosition());
+        assertEquals(".00...", row(state), "the squares it slid through and the arrival square are painted");
+        assertEquals(Rules.PAINTER_DASH_COOLDOWN, state.getRobot(0).getDashCooldown());
+        assertEquals(Point.of(2, 0), onlyDash(result).getTo());
+
+        GameState tackle = state("a.A...");
+        command(tackle, 0, "DASH RIGHT");
+        result = tackle.playTurn(1);
+        assertEquals(Point.of(1, 0), tackle.getRobot(0).getPosition(), "stops before the robot");
+        assertTrue(result.getTackledRobotIds().isEmpty(), "a painter dash does not tackle");
+        assertEquals(0, tackle.getRobot(3).getStun());
+    }
+
+    @Test
+    void painterDashStopsBeforeWallsAndKnockedOutPainterPaintsNothing() {
+        GameState wall = state("a.#...");
+        command(wall, 0, "DASH RIGHT");
+        wall.playTurn(1);
+        assertEquals(Point.of(1, 0), wall.getRobot(0).getPosition());
+        assertEquals(".0#...", row(wall));
+
+        GameState tackled = state("a..D");
+        command(tackled, 0, "DASH RIGHT");
+        command(tackled, 9, "DASH LEFT");
+        TurnResult result = tackled.playTurn(1);
+        assertEquals(List.of(0), result.getTackledRobotIds(), "the attacker's tackle wins, the painter still slid");
+        assertEquals("....", row(tackled), "a knocked out painter paints no trail either");
+    }
+
+    @Test
+    void stunnedPainterCannotDash() {
+        GameState state = state("a....");
+        state.getRobot(0).setStun(1);
+        command(state, 0, "DASH RIGHT");
         assertTrue(state.playTurn(1).getDashes().isEmpty());
-        assertArrayEquals(new String[] {"0..."}, rows(state));
+        assertEquals(Point.of(0, 0), state.getRobot(0).getPosition());
     }
 }

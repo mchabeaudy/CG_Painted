@@ -33,21 +33,21 @@ design lab (docs/lab, experiment 4): with one painter and one attacker per team 
 | League | Robots / player | Map | New in this league |
 |---|---|---|---|
 | 1 | 1 (4 robots) | Arena only, W 11–13, H 7–9, no portals | painters (auto-paint, `MOVE`, `WAIT`), attackers with `DASH` |
-| 2 | 1 (4 robots) | all map styles, W 13–15, H 8–10, portals | attackers: `BOMB` (rolling bombs, stun, fuse), `SWAP` |
+| 2 | 1 (4 robots) | all map styles, W 13–15, H 8–10, portals | attackers: `BOMB` (rolling bombs, stun, fuse), `SWAP`; painters: `DASH` (2 squares) |
 | 3 | 2 (8 robots) | all map styles, W 17–21, H 12–14, portals | 2 robots per player |
 
 Widths are odd so the map has a central column. Exact values live in `League.java`. The commands
-of a league and of a role come from `ActionType` (`isAvailableIn(league)`, `isAllowedFor(role)`);
+of a league and of a role come from `ActionType` (`isAvailableFor(league, role)`, `isAllowedFor(role)`);
 `League.hasBombs()` is derived from it. League 1 already has the whole role split: the painter
 paints, the attacker can only hunt the enemy painter with `DASH` (a tackled painter loses its paint
 and its next turn). League 2 gives the attacker its paint weapon (bombs) and the painter rescue
-(swap); league 3 doubles the robots.
+(swap) and a short `DASH` of its own (2 squares, no tackle, paints its trail); league 3 doubles the robots.
 
 ## 3. Turn resolution
 
 Constants (`Rules`): `MAX_TURNS = 100`, `BOMB_COOLDOWN = 8`, `STUN_DURATION = 3`, `BOMB_SPEED = 2`
 (squares per turn), `MIN_FUSE = 1`, `NO_FUSE = -1`, `DASH_COOLDOWN = 2`, `DASH_RANGE = 4`,
-`TACKLE_STUN = 1`, `SWAP_COOLDOWN = 6`. Bomb cooldown 8 and dash cooldown 2 (were 7 and 3) come from
+`TACKLE_STUN = 1`, `SWAP_COOLDOWN = 6`, `PAINTER_DASH_RANGE = 2`, `PAINTER_DASH_COOLDOWN = 5`. Bomb cooldown 8 and dash cooldown 2 (were 7 and 3) come from
 docs/lab/exp6: they make painter hunting competitive with pure territory bombing.
 
 Before the turn is resolved the referee sends its input to every player still in the game, reads
@@ -69,12 +69,14 @@ out, the game ends there. Then, in this order (`GameState.playTurn`, one phase c
    the linked portal, unless a robot stands there or another robot is transported to the same
    portal (then it stays on the entrance). Arriving through a portal never triggers another jump.
 4. **Dashes** (`DashPhase`). Every `DASH dir` with dash cooldown 0 slides its robot up to
-   `DASH_RANGE` squares in a straight line, one square per sub-step, all dashers at the same time.
+   `DASH_RANGE` squares (a **painter**, league 2+: `PAINTER_DASH_RANGE`) in a straight line, one square per sub-step, all dashers at the same time.
    In each sub-step, with the positions at its start: a dasher whose next square is a wall or
    outside the board stops; a dasher whose next square holds a robot stops, and if that robot is
    an enemy it is **tackled**; several dashers entering the same square all stop; the others move
-   one square. A dash ignores portals and bombs. Every obeyed dash uses the cooldown, even if the
-   robot could not move.
+   one square. A dash ignores portals and bombs. Every obeyed dash uses the cooldown (`DASH_COOLDOWN`, painter: `PAINTER_DASH_COOLDOWN`), even if the
+   robot could not move. A painter's dash **never tackles**: a robot (enemy or not) is just an obstacle. It is
+   simultaneous with the attackers' dashes, so a painter can be tackled by a dash of the same turn: it still
+   slides, but being knocked out it paints nothing (see step 7).
 5. **Swaps** (`SwapPhase`). Every `SWAP` with swap cooldown 0, from a robot not tackled this turn,
    exchanges the robot's square with a painter robot of its team: in increasing robot id order,
    each attacker robot takes the closest painter robot of its team (Manhattan distance, ties:
@@ -105,7 +107,8 @@ out, the game ends there. Then, in this order (`GameState.playTurn`, one phase c
    - **Explosion** of a bomb travelling in direction d with impact square p: a T-shaped cone
      pointing back toward the thrower — p, p−d, and the two squares beside p−d (walls and squares
      outside the board skipped) — is claimed with the bomb owner's colour. Every robot on p is hit.
-7. **Painters** (`PaintPhase`). Every painter robot claims the square it stands on (after moves,
+7. **Painters** (`PaintPhase`). Every painter robot claims the square it stands on, and every square it
+   slid through during its dash (after moves,
    portals, dashes and swaps), unless it was stunned at the start of the turn or is knocked out.
 8. **Painting** (`PaintBatch`). Every claim of steps 6 and 7 is applied at once: a square claimed
    by **both teams** keeps its previous colour; a square claimed by two players of the **same
@@ -138,6 +141,7 @@ spaces are tolerated, any text after the parameters is a message displayed above
 | `MOVE x y` | all | 1 | one step along a shortest path to (x,y). Walls are obstacles, robots are ignored, portals are used. If (x,y) is a wall, outside the board, unreachable or the robot's square: no move |
 | `DASH UP\|DOWN\|LEFT\|RIGHT` | attackers | 1 | slide up to 4 squares, tackle the enemy robot it stops against (cooldown 2) |
 | `BOMB UP\|DOWN\|LEFT\|RIGHT [n]` | attackers | 2 | launch a rolling bomb (whole turn, no move; cooldown 8). Optional fuse n ≥ 1: the bomb explodes after rolling n squares |
+| `DASH UP\|DOWN\|LEFT\|RIGHT` | painters | 2 | slide up to 2 squares, paint every square crossed and the arrival square, never tackle (cooldown 5) |
 | `SWAP` | attackers | 2 | exchange squares with the closest painter robot of the team (cooldown 6) |
 
 Painters paint automatically: there is no paint command. Ties between shortest paths of `MOVE x y`
@@ -153,7 +157,7 @@ digit); it must then be an integer ≥ 1 (`BOMB UP 0`, `BOMB UP -2`, `BOMB UP 1.
 Otherwise the third word starts the message (`BOMB UP go` has no fuse).
 
 Invalid commands (unknown keyword, missing/invalid parameter, command not available in the league,
-attacker command from a painter: "a PAINTER cannot use DASH") crash the player with a clear
+attacker command from a painter: "a PAINTER cannot use BOMB"; `DASH` from a painter in league 1: "not available in this league") crash the player with a clear
 message. A command on cooldown, or from a stunned robot, is valid and does nothing.
 
 ## 5. Protocol
@@ -187,7 +191,7 @@ bombCount lines: bombId owner x y direction fuse      direction U/D/L/R, fuse -1
 ```
 
 Robot ids: player p owns `p*k .. p*k+k-1` (k = robots per player). Cooldowns are 0 when the action
-is ready; a painter's are always 0. Bomb ids increase in launch order. A bomb launched on the
+is ready; a painter's bomb and swap cooldowns are always 0 (its dash cooldown too in league 1). Bomb ids increase in launch order. A bomb launched on the
 previous turn is listed on its launcher's square, before it moves.
 
 **Output for one turn:** `robotsPerPlayer` lines.

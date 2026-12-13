@@ -1,5 +1,6 @@
 package com.codingame.game.model;
 
+import com.codingame.game.model.event.DashEvent;
 import com.codingame.game.model.event.PaintEvent;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,10 +31,21 @@ final class PaintPhase {
     }
 
     /** @param knockedOutIds robots tackled or hit by an explosion this turn */
-    static List<Claim> claims(List<Robot> robots, Orders orders, Set<Integer> knockedOutIds) {
+    static List<Claim> claims(List<Robot> robots, Orders orders, Set<Integer> knockedOutIds,
+            List<DashEvent> dashes) {
         List<Claim> claims = new ArrayList<>();
         for (Robot robot : robots) {
             if (robot.isPainter() && !orders.isStunned(robot) && !knockedOutIds.contains(robot.getId())) {
+                for (DashEvent dash : dashes) {
+                    // the squares a painter slid through (the start square is already its own)
+                    if (dash.getRobotId() == robot.getId()) {
+                        Point p = dash.getFrom();
+                        for (int i = 1; i < dash.getLength(); i++) {
+                            p = p.add(dash.getDirection());
+                            claims.add(new Claim(robot, p));
+                        }
+                    }
+                }
                 claims.add(new Claim(robot, robot.getPosition()));
             }
         }

@@ -161,7 +161,7 @@ public class GameState {
         BombPhase.Outcome bombResult = new BombPhase(board, robots, bombs, orders, this::addBomb, tackled).play();
         Set<Integer> knockedOut = new HashSet<>(tackled);
         knockedOut.addAll(bombResult.hitRobotIds());
-        List<PaintPhase.Claim> claims = PaintPhase.claims(robots, orders, knockedOut); // 7. painters
+        List<PaintPhase.Claim> claims = PaintPhase.claims(robots, orders, knockedOut, dashes.events()); // 7. painters
         Set<Point> changed = applyPaint(claims, bombResult.blasts());                    // 8. painting
         TimerPhase.updateTimers(robots, orders, new TimerPhase.Usage(bombResult.launcherIds(),  // 9. timers
                 dashes.dasherIds(), swaps.swapperIds(), bombResult.hitRobotIds(), tackled));

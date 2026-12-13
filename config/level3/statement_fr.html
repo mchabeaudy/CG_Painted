@@ -28,6 +28,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <li><action>WAIT</action> &mdash; ne rien faire</li>
 <li><action>MOVE</action> <var>dir</var> &mdash; un pas <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> ou <action>RIGHT</action></li>
 <li><action>MOVE</action> <var>x</var> <var>y</var> &mdash; un pas vers la case (<var>x</var>, <var>y</var>) par le plus court chemin</li>
+<li><action>DASH</action> <var>dir</var> &mdash; glisser jusqu’à <const>2</const> cases en les peignant (pas de plaquage)</li>
 </ul>
 <div style="text-align: center; margin: 6px 0 2px 0;"><table style="border-collapse: collapse; display: inline-table; margin: 4px 8px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">P</td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td></tr></table><span style="font-size: 20px; vertical-align: middle;">&rarr;</span><table style="border-collapse: collapse; display: inline-table; margin: 4px 8px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">P</td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td></tr></table><div style="font-size: 12px; font-style: italic; margin-top: 2px;">MOVE RIGHT&nbsp;: la nouvelle case est peinte</div></div>
 </div>
@@ -76,11 +77,12 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <li>Si les deux équipes prennent la même case au même tour, elle <b>garde sa couleur</b>.</li>
 <li><b>Score</b> = nombre de cases peintes par votre équipe (les deux joueurs). Score égal = match nul.</li>
 </ul>
-<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH et plaquage (attaquant)</h3>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH et plaquage</h3>
 <ul>
 <li><action>DASH</action> <var>dir</var> fait glisser le robot en ligne droite, jusqu’à <const>4</const> cases, une case à la fois. Il s’arrête avant un mur, le bord de la carte ou <b>n’importe quel robot</b>.</li>
 <li>Si le robot contre lequel il s’arrête est un <b>ennemi</b>, celui-ci est <b>plaqué</b>&nbsp;: <i>mis K.O.</i> ce tour-ci (voir plus bas) et <b>étourdi pendant <const>1</const> tour</b>.</li>
 <li>Un peintre plaqué ne peint pas le tour du plaquage <b>et</b> perd son tour suivant&nbsp;: un plaquage lui coûte deux cases de peinture. Recharge&nbsp;: <const>2</const> tours (un dash tous les <const>3</const> tours).</li>
+<li>Le <action>DASH</action> d’un <b>peintre</b> fonctionne pareil mais glisse jusqu’à <const>2</const> cases, ne plaque jamais (un ennemi est un simple obstacle) et <b>peint toutes les cases traversées</b>, arrivée comprise. Recharge&nbsp;: <const>5</const> tours (un dash tous les <const>6</const> tours). Un peintre plaqué ou touché pendant le tour ne peint rien.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">BOMB et étourdissement (attaquant)</h3>
 <ul>
@@ -136,7 +138,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <li><b>Dashes</b>&nbsp;: tous les dasheurs glissent en même temps, une case par sous-étape&nbsp;; plaquages.</li>
 <li><b>Swaps.</b> S’il y a plusieurs attaquants, l’id de robot le plus bas choisit d’abord (peintre le plus proche, égalité&nbsp;: id le plus bas).</li>
 <li><b>Bombes</b>&nbsp;: pièges (un ennemi sur une bombe), deux sous-étapes de roulement (collisions, déplacements, explosions), puis nouveaux lancers.</li>
-<li><b>Les peintres</b> prennent leur case (sauf s’ils sont étourdis ou K.O.), puis toute la peinture est appliquée en une fois.</li>
+<li><b>Les peintres</b> prennent leur case et les cases traversées par leur dash (sauf s’ils sont étourdis ou K.O.), puis toute la peinture est appliquée en une fois.</li>
 <li><b>Compteurs</b>&nbsp;: recharges et étourdissements baissent de 1&nbsp;; les recharges des actions utilisées sont fixées, les nouveaux étourdissements appliqués.</li>
 </ol>
 </div>
@@ -181,7 +183,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <p><b>2 lignes</b>, une commande par robot à vous, par id de robot croissant&nbsp;:</p>
 <ul>
 <li><action>WAIT</action> ou <action>MOVE</action> <var>dir</var> ou <action>MOVE</action> <var>x</var> <var>y</var> (tout le monde)</li>
-<li><action>DASH</action> <var>dir</var> (attaquant)</li>
+<li><action>DASH</action> <var>dir</var> (attaquant, peintre aussi)</li>
 <li><action>BOMB</action> <var>dir</var> [<var>fuse</var>] et <action>SWAP</action> (attaquant)</li>
 </ul>
 <ul>
@@ -192,7 +194,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 </ul>
 <p>Erreurs&nbsp;:</p>
 <ul>
-<li>Commande invalide&nbsp;: <b>plantage</b>. Mot-clé inconnu, direction/coordonnées/mèche manquante ou invalide, commande de l’autre rôle (par ex. un peintre qui envoie <action>DASH</action>).</li>
+<li>Commande invalide&nbsp;: <b>plantage</b>. Mot-clé inconnu, direction/coordonnées/mèche manquante ou invalide, commande de l’autre rôle (par ex. un peintre qui envoie <action>BOMB</action>).</li>
 <li>Une commande en recharge, ou envoyée par un robot étourdi, est valide et ne fait rien.</li>
 <li><b>Plantage</b> (commande invalide ou temps dépassé)&nbsp;: vos robots disparaissent (ils ne sont plus des obstacles), votre peinture reste et compte pour votre équipe, vos bombes en train de rouler continuent. La partie continue. Si les deux joueurs d’une équipe plantent, la partie s’arrête et cette équipe obtient &minus;1.</li>
 </ul>

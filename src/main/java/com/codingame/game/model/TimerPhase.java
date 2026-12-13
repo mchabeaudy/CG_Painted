@@ -28,7 +28,7 @@ final class TimerPhase {
         for (Robot robot : robots) {
             int id = robot.getId();
             robot.setBombCooldown(next(robot.getBombCooldown(), usage.launcherIds().contains(id), Rules.BOMB_COOLDOWN));
-            robot.setDashCooldown(next(robot.getDashCooldown(), usage.dasherIds().contains(id), Rules.DASH_COOLDOWN));
+            robot.setDashCooldown(next(robot.getDashCooldown(), usage.dasherIds().contains(id), Rules.dashCooldown(robot.getRole())));
             robot.setSwapCooldown(next(robot.getSwapCooldown(), usage.swapperIds().contains(id), Rules.SWAP_COOLDOWN));
             if (orders.isStunned(robot)) {
                 robot.setStun(robot.getStun() - 1);

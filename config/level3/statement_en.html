@@ -28,6 +28,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li><action>WAIT</action> &mdash; do nothing</li>
 <li><action>MOVE</action> <var>dir</var> &mdash; one step <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> or <action>RIGHT</action></li>
 <li><action>MOVE</action> <var>x</var> <var>y</var> &mdash; one step towards square (<var>x</var>, <var>y</var>) by the shortest path</li>
+<li><action>DASH</action> <var>dir</var> &mdash; slide up to <const>2</const> squares, painting each one (no tackle)</li>
 </ul>
 <div style="text-align: center; margin: 6px 0 2px 0;"><table style="border-collapse: collapse; display: inline-table; margin: 4px 8px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">P</td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td></tr></table><span style="font-size: 20px; vertical-align: middle;">&rarr;</span><table style="border-collapse: collapse; display: inline-table; margin: 4px 8px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">P</td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td></tr></table><div style="font-size: 12px; font-style: italic; margin-top: 2px;">MOVE RIGHT: the new square is painted</div></div>
 </div>
@@ -76,11 +77,12 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li>If both teams claim the same square on the same turn, it <b>keeps its colour</b>.</li>
 <li><b>Score</b> = number of squares painted by your team (both players). Equal score = draw.</li>
 </ul>
-<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH and tackle (attacker)</h3>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH and tackle</h3>
 <ul>
 <li><action>DASH</action> <var>dir</var> slides the robot in a straight line, up to <const>4</const> squares, one square at a time. It stops before a wall, the map edge or <b>any robot</b>.</li>
 <li>If the robot it stops against is an <b>enemy</b>, it is <b>tackled</b>: <i>knocked out</i> this turn (see below) and <b>stunned for <const>1</const> turn</b>.</li>
 <li>A tackled painter does not paint on the turn of the tackle <b>and</b> loses its next turn: a tackle costs it two squares of paint. Cooldown: <const>2</const> turns (one dash every <const>3</const> turns).</li>
+<li>A <b>painter</b>'s <action>DASH</action> works the same way but slides up to <const>2</const> squares, never tackles (an enemy is just an obstacle) and <b>paints every square it crosses</b>, the arrival square included. Cooldown: <const>5</const> turns (one dash every <const>6</const> turns). A painter that is tackled or hit during the turn paints nothing.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">BOMB and stun (attacker)</h3>
 <ul>
@@ -136,7 +138,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li><b>Dashes</b>: all dashers slide at the same time, one square per sub-step; tackles.</li>
 <li><b>Swaps.</b> With several attackers the lowest robot id picks first (closest painter, ties: lowest id).</li>
 <li><b>Bombs</b>: traps (an enemy on a bomb), two rolling sub-steps (collisions, moves, explosions), then new launches.</li>
-<li><b>Painters</b> claim their square (unless stunned or knocked out), then all paint is applied at once.</li>
+<li><b>Painters</b> claim their square, and the squares they dashed across (unless stunned or knocked out), then all paint is applied at once.</li>
 <li><b>Timers</b>: cooldowns and stuns go down by 1; cooldowns of used actions are set, new stuns applied.</li>
 </ol>
 </div>
@@ -181,7 +183,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <p><b>2 lines</b>, one command per robot of yours, in increasing robot id order:</p>
 <ul>
 <li><action>WAIT</action> or <action>MOVE</action> <var>dir</var> or <action>MOVE</action> <var>x</var> <var>y</var> (everyone)</li>
-<li><action>DASH</action> <var>dir</var> (attacker)</li>
+<li><action>DASH</action> <var>dir</var> (attacker, painter too)</li>
 <li><action>BOMB</action> <var>dir</var> [<var>fuse</var>] and <action>SWAP</action> (attacker)</li>
 </ul>
 <ul>
@@ -192,7 +194,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 </ul>
 <p>Errors:</p>
 <ul>
-<li>Invalid command: <b>crash</b>. Unknown keyword, missing or invalid direction/coordinates/fuse, a command from the other role (e.g. a painter sending <action>DASH</action>).</li>
+<li>Invalid command: <b>crash</b>. Unknown keyword, missing or invalid direction/coordinates/fuse, a command from the other role (e.g. a painter sending <action>BOMB</action>).</li>
 <li>A command on cooldown, or sent by a stunned robot, is valid and simply does nothing.</li>
 <li><b>Crash</b> (invalid command or timeout): your robots disappear (they stop being obstacles), your paint stays and counts for your team, your rolling bombs keep rolling. The game continues. If both players of a team crash, the game ends and that team scores &minus;1.</li>
 </ul>

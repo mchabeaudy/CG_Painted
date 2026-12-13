@@ -35,6 +35,7 @@ import java.util.Set;
 final class RoleBot implements LabBot {
 
     static final int MAX_LANE = 14;
+    static final double PDASH_MARGIN = 1.0;
 
     final String painterType;
     final String style;
@@ -338,7 +339,8 @@ final class RoleBot implements LabBot {
             reserved[cur] = true;
             return "WAIT";
         }
-        return painterType.equals("weak") ? weakPainter(cur) : strongPainter(cur);
+        return painterType.equals("weak") ? weakPainter(cur) : strongPainter(cur, robots[r][DASH_CD] == 0 && level >= 2
+                && !mods.contains("nopdash"));
     }
 
     String weakPainter(int cur) {
@@ -368,7 +370,7 @@ final class RoleBot implements LabBot {
         return "MOVE " + DIRS[best];
     }
 
-    String strongPainter(int cur) {
+    String strongPainter(int cur, boolean canDash) {
         ensureRisk();
         for (int[] o : robots) {
             val[cellOf(o)] = 0; // cannot be painted while a robot stands there
@@ -395,6 +397,47 @@ final class RoleBot implements LabBot {
             if (value > bestValue) {
                 bestValue = value;
                 bestD = d;
+            }
+        }
+        if (canDash) {
+            int dashD = -1, dashEnd = -1;
+            double dashValue = bestValue + PDASH_MARGIN;
+            for (int d = 0; d < 4; d++) {
+                int p = cur, len = 0;
+                double gain = 0;
+                List<Integer> path = new ArrayList<>();
+                while (len < Rules.PAINTER_DASH_RANGE) {
+                    int nx = p % width + DX[d], ny = p / width + DY[d];
+                    if (!inside(nx, ny) || wall[ny * width + nx] || occupant[ny * width + nx] >= 0
+                            || reserved[ny * width + nx]) {
+                        break;
+                    }
+                    p = ny * width + nx;
+                    path.add(p);
+                    gain += val[p];
+                    len++;
+                }
+                if (len < 2) {
+                    continue;
+                }
+                path.forEach(c -> seen[c] = true);
+                double value = gain - risk[p] + 0.9 * search(p, 4, 0.9) + 0.35 * random.nextDouble();
+                path.forEach(c -> seen[c] = false);
+                seen[cur] = true;
+                if (value > dashValue) {
+                    dashValue = value;
+                    dashD = d;
+                    dashEnd = len;
+                }
+            }
+            if (dashD >= 0) {
+                int p = cur;
+                for (int i = 0; i < dashEnd; i++) {
+                    p += DY[dashD] * width + DX[dashD];
+                    val[p] = 0;
+                    reserved[p] = true;
+                }
+                return "DASH " + DIRS[dashD];
             }
         }
         if (bestD < 0) {

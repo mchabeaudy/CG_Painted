@@ -69,14 +69,23 @@ class ActionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"BOMB UP", "DASH LEFT", "SWAP"})
-    void paintersOnlyMoveAndWait(String input) throws InvalidAction {
+    @ValueSource(strings = {"BOMB UP", "SWAP"})
+    void paintersCannotBombOrSwap(String input) throws InvalidAction {
         InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse(input, LAST_LEAGUE, P));
         assertTrue(error.getMessage().startsWith("a PAINTER cannot use " + input.split(" ")[0]), error.getMessage());
-        assertTrue(error.getMessage().endsWith("Expected one of: WAIT, MOVE <direction>, MOVE <x> <y>"),
+        assertTrue(error.getMessage().endsWith("Expected one of: WAIT, MOVE <direction>, MOVE <x> <y>, DASH <direction>"),
                 error.getMessage());
         assertEquals(ActionType.MOVE, ActionParser.parse("MOVE 3 4", LAST_LEAGUE, P).getType());
         assertEquals(ActionType.WAIT, ActionParser.parse("WAIT", LAST_LEAGUE, P).getType());
+    }
+
+    @Test
+    void paintersDashFromLeague2() throws InvalidAction {
+        assertEquals(ActionType.DASH, ActionParser.parse("DASH LEFT", 2, P).getType());
+        InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse("DASH LEFT", 1, P));
+        assertTrue(error.getMessage().contains("DASH is not available in this league"), error.getMessage());
+        assertTrue(error.getMessage().endsWith("Expected one of: WAIT, MOVE <direction>, MOVE <x> <y>"),
+                error.getMessage());
     }
 
     @ParameterizedTest

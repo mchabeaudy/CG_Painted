@@ -76,7 +76,7 @@ class TeamSymmetryTest {
 
     private static boolean allowed(String keyword, Robot robot, int level) {
         ActionType type = ActionType.valueOf(keyword.equals("MOVETO") ? "MOVE" : keyword);
-        return type.isAvailableIn(level) && type.isAllowedFor(robot.getRole());
+        return type.isAvailableFor(level, robot.getRole());
     }
 
     private static String mirror(String command, GeneratedMap map) {
