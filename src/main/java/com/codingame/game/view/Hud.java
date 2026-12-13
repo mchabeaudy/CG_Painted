@@ -3,6 +3,7 @@ package com.codingame.game.view;
 import com.codingame.game.Player;
 import com.codingame.game.map.MapStyle;
 import com.codingame.game.model.Robot;
+import com.codingame.game.model.Direction;
 import com.codingame.game.model.Role;
 import com.codingame.game.model.Rules;
 import com.codingame.gameengine.module.entities.BitmapText;
@@ -26,7 +27,6 @@ import java.util.Map;
 final class Hud {
 
     static final int HEIGHT = 58;
-    private static final String[] ROBOT_SPRITES = {"robot-01", "robot-08"};
     private static final String[] COLOR_NAMES = {"DEEP BLUE", "ORANGE", "SKY BLUE", "AMBER"};
     private static final int TEAMS = Rules.TEAM_COUNT;
     private static final int PLAYERS = Rules.PLAYER_COUNT;
@@ -135,9 +135,9 @@ final class Hud {
                     .setX(robotX).setY(robotY));
         }
         entities.add(graphics.createSprite()
-                .setImage(ROBOT_SPRITES[team] + (left ? "-r.png" : "-l.png"))
+                .setImage(RobotView.robotSprite(painter, left ? Direction.RIGHT : Direction.LEFT))
                 .setBaseWidth(disc - 6).setBaseHeight(disc - 6)
-                .setAnchor(0.5)
+                .setAnchor(0.5).setTint(Palette.ROBOT[i])
                 .setX(robotX).setY(robotY));
 
         int textX = card.centerX();

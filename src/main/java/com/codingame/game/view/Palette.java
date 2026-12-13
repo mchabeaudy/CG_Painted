@@ -10,6 +10,8 @@ final class Palette {
      * Allies have close shades: a deep and a lighter one.
      */
     static final int[] PLAYER = {BLUE, ORANGE, 0x42B8FF, 0xFFAE24};
+    /** Tint of the robot sprites (white and grey art): the player colour, brightened so that robots stand out of their base. */
+    static final int[] ROBOT = {0x5C8CFF, 0xFF8444, 0x6CC8FF, 0xFFC04A};
     /** Lighter versions, for texts and glows. */
     static final int[] PLAYER_LIGHT = {0x8FB3FF, 0xFFB085, 0xA6DEFF, 0xFFD58A};
     static final int[] PLAYER_DARK = {0x0B2556, 0x5C2305, 0x0B3A5C, 0x5C3A05};

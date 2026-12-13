@@ -29,6 +29,7 @@ import com.codingame.gameengine.module.entities.Text.FontWeight;
 import com.codingame.gameengine.module.toggle.ToggleModule;
 import com.codingame.gameengine.module.tooltip.TooltipModule;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -133,7 +134,9 @@ public class Viewer {
         floor = new Floor(boardContext, board);
         floor.create();
         initPortals();
-        state.getRobots().forEach(r -> robotViews.put(r.getId(),
+        // painters are created last, so they are drawn over the attackers (their STUN labels stay readable
+        // when an attacker tackles them)
+        state.getRobots().stream().sorted(Comparator.comparing(Robot::isPainter)).forEach(r -> robotViews.put(r.getId(),
                 new RobotView(boardContext, effects, r, bombsEnabled)));
         initPools();
         initDebugOverlay();

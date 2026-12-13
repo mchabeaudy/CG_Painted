@@ -64,6 +64,8 @@ final class Effects {
     private final Pool<Sprite> strokes = new Pool<>();
     private final Pool<Line> lines = new Pool<>();
     private final Pool<Text> texts = new Pool<>();
+    /** Squares where a text popped up this frame, so that close texts are staggered instead of overlapping. */
+    private final List<Grid.Pixel> popped = new ArrayList<>();
     private final List<Shake> shakes = new ArrayList<>();
 
     /** A shake of the board starting at {@code start}, of {@code amplitude} pixels. */
@@ -136,6 +138,7 @@ final class Effects {
             pool.index = 0;
         }
         shakes.clear();
+        popped.clear();
     }
 
     // ================================================================ splashes
@@ -296,15 +299,24 @@ final class Effects {
             return;
         }
         int tile = board.tile();
+        // a text popping close to an earlier one starts higher (and rises higher) so that they stay readable
+        int rank = 0;
+        for (Grid.Pixel other : popped) {
+            if (Math.abs(other.x() - at.x()) < tile * 2 && Math.abs(other.y() - at.y()) < tile * 3 / 2) {
+                rank++;
+            }
+        }
+        popped.add(at);
+        int lift = rank * tile * 11 / 20;
         board.commit(time, text);
         text.setText(content)
-                .setX(at.x(), Curve.IMMEDIATE).setY(at.y() - tile * 3 / 4, Curve.IMMEDIATE)
+                .setX(at.x(), Curve.IMMEDIATE).setY(at.y() - tile * 3 / 4 - lift, Curve.IMMEDIATE)
                 .setFillColor(color, Curve.IMMEDIATE)
                 .setScale(0.3, Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE);
         board.commit(time + Timeline.INSTANT, text);
-        text.setScale(1, Curve.ELASTIC).setY(at.y() - tile, Curve.EASE_OUT);
+        text.setScale(1, Curve.ELASTIC).setY(at.y() - tile - lift, Curve.EASE_OUT);
         board.commit(Math.min(1, time + (end - time) * 0.35), text);
-        text.setY(at.y() - tile * 3 / 2, Curve.LINEAR).setAlpha(0, Curve.EASE_IN);
+        text.setY(at.y() - tile * 3 / 2 - lift, Curve.LINEAR).setAlpha(0, Curve.EASE_IN);
         board.commit(Math.min(1, end), text);
     }
 

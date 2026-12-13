@@ -5,6 +5,7 @@ import static com.codingame.game.view.Timeline.*;
 import com.codingame.game.model.Direction;
 import com.codingame.game.model.Point;
 import com.codingame.game.model.Robot;
+import com.codingame.game.model.Role;
 import com.codingame.game.model.Rules;
 import com.codingame.game.model.event.PortalJump;
 import com.codingame.gameengine.module.entities.BlendableEntity.BlendMode;
@@ -12,7 +13,6 @@ import com.codingame.gameengine.module.entities.Curve;
 import com.codingame.gameengine.module.entities.Entity;
 import com.codingame.gameengine.module.entities.GraphicEntityModule;
 import com.codingame.gameengine.module.entities.Group;
-import com.codingame.gameengine.module.entities.Polygon;
 import com.codingame.gameengine.module.entities.Rectangle;
 import com.codingame.gameengine.module.entities.RoundedRectangle;
 import com.codingame.gameengine.module.entities.Sprite;
@@ -32,7 +32,6 @@ import java.util.List;
  */
 final class RobotView {
 
-    private static final String[] ROBOT_SPRITES = {"robot-01", "robot-08", "robot-01", "robot-08"};
 
     private final BoardContext ctx;
     private final GraphicEntityModule graphics;
@@ -41,7 +40,6 @@ final class RobotView {
     private final Effects effects;
     private final boolean bombsEnabled;
     private final Robot robot;
-    private final Group badge;
     private final Group group;
     private final Sprite sprite;
     private final Sprite stars;
@@ -60,7 +58,6 @@ final class RobotView {
     private boolean tinted;
     private String shownMessage = "";
     private String shownStun = "";
-    private boolean badgeDimmed;
     private boolean messageBelow;
     private boolean removed;
     /** Frames since the crash (BUG text): 0 during the crash frame, -1 when there was no crash. */
@@ -78,8 +75,8 @@ final class RobotView {
         this.facing = robot.getFacing();
         sprite = graphics.createSprite()
                 .setImage(spriteImage(facing))
-                .setBaseWidth(tile * 9 / 10).setBaseHeight(tile * 9 / 10)
-                .setAnchor(0.5);
+                .setBaseWidth(tile * 112 / 100).setBaseHeight(tile * 112 / 100)
+                .setAnchor(0.5).setTint(Palette.ROBOT[robot.getOwner()]);
         hitGlow = graphics.createSprite().setImage("glow.png")
                 .setBaseWidth(tile * 2).setBaseHeight(tile * 2)
                 .setAnchor(0.5).setAlpha(0).setBlendMode(BlendMode.ADD);
@@ -91,18 +88,16 @@ final class RobotView {
         cooldownWidth = tile * 82 / 100;
         message = createMessage();
         Group idBadge = createIdBadge();
-        badge = createRoleBadge();
         // children are drawn by zIndex, then creation order: layer them explicitly
         Entity<?> shadow = createShadow().setZIndex(0);
         Entity<?> base = createBase().setZIndex(1);
         sprite.setZIndex(2);
         hitGlow.setZIndex(3);
         stars.setZIndex(4);
-        badge.setZIndex(5);
         idBadge.setZIndex(5);
         stunLabel.setZIndex(6);
         message.setZIndex(9);
-        group = graphics.createGroup(shadow, base, hitGlow, sprite, stars, badge, idBadge, stunLabel, message)
+        group = graphics.createGroup(shadow, base, hitGlow, sprite, stars, idBadge, stunLabel, message)
                 .setX(grid.centerX(robot.getPosition().getX()))
                 .setY(grid.centerY(robot.getPosition().getY()))
                 .setZIndex(ZOrder.ROBOT);
@@ -137,7 +132,7 @@ final class RobotView {
         Group base = graphics.createGroup(
                 graphics.createCircle()
                         .setRadius(tile * 47 / 100)
-                        .setFillColor(Palette.PLAYER[owner]).setAlpha(0.4)
+                        .setFillColor(Palette.PLAYER_DARK[owner]).setAlpha(0.85)
                         .setLineColor(0xFFFFFF).setLineWidth(ringWidth + 4),
                 graphics.createCircle()
                         .setRadius(tile * 47 / 100)
@@ -149,39 +144,6 @@ final class RobotView {
                     .setAnchor(0.5).setTint(Palette.PLAYER[owner]));
         }
         return base;
-    }
-
-    /**
-     * The role badge in the top left corner: a round badge with a brush for painters, a hexagonal
-     * one (rimmed in warning yellow) with a fist for attackers.
-     */
-    private Group createRoleBadge() {
-        int owner = robot.getOwner();
-        int radius = Math.max(11, tile * 22 / 100);
-        Group badge;
-        if (robot.isPainter()) {
-            badge = graphics.createGroup(
-                    graphics.createCircle().setRadius(radius)
-                            .setFillColor(Palette.PLAYER_DARK[owner])
-                            .setLineColor(0xFFFFFF).setLineWidth(2),
-                    graphics.createSprite().setImage("brush.png")
-                            .setBaseWidth(radius * 3 / 2).setBaseHeight(radius * 3 / 2)
-                            .setAnchor(0.5).setTint(Palette.PLAYER_LIGHT[owner]));
-        } else {
-            Polygon hexagon = graphics.createPolygon()
-                    .setFillColor(Palette.PLAYER_DARK[owner])
-                    .setLineColor(Palette.ATTACK_YELLOW).setLineWidth(3);
-            for (int k = 0; k < 6; k++) {
-                double angle = Math.PI / 6 + k * Math.PI / 3;
-                hexagon.addPoint((int) Math.round(radius * 1.12 * Math.cos(angle)),
-                        (int) Math.round(radius * 1.12 * Math.sin(angle)));
-            }
-            badge = graphics.createGroup(hexagon,
-                    graphics.createSprite().setImage("fist.png")
-                            .setBaseWidth(radius * 3 / 2).setBaseHeight(radius * 3 / 2)
-                            .setAnchor(0.5).setTint(Palette.PLAYER_LIGHT[owner]));
-        }
-        return badge.setX(-tile / 2 + radius / 2).setY(-tile / 2 + radius / 2);
     }
 
     /** The robot id in the top right corner (debug mode only). */
@@ -206,18 +168,23 @@ final class RobotView {
     }
 
     private int stunLabelWidth() {
-        return tile * 8 / 5;
+        return tile * 11 / 10;
+    }
+
+    /** Centre of the label, on the lower edge of the robot (the label is a bit narrower than a square). */
+    private int stunLabelY() {
+        return tile * 3 / 10;
     }
 
     private Text createStunText() {
-        return graphics.createText("STUNNED")
+        return graphics.createText("STUN")
                 .setFontFamily(Palette.FONT)
                 .setFontWeight(FontWeight.BOLD)
                 .setFontSize(stunLabelHeight() * 60 / 100)
                 .setFillColor(Palette.STAR_YELLOW)
                 .setStrokeColor(0x000000).setStrokeThickness(3)
                 .setAnchor(0.5)
-                .setY(tile * 13 / 50)
+                .setY(stunLabelY())
                 .setMaxWidth(stunLabelWidth() - 8);
     }
 
@@ -227,7 +194,7 @@ final class RobotView {
         int width = stunLabelWidth();
         RoundedRectangle pill = graphics.createRoundedRectangle()
                 .setWidth(width).setHeight(height).setRadius(height / 2)
-                .setX(-width / 2).setY(tile * 13 / 50 - height / 2)
+                .setX(-width / 2).setY(stunLabelY() - height / 2)
                 .setFillColor(0x12141C).setAlpha(1).setZIndex(0)
                 .setLineColor(Palette.STAR_YELLOW).setLineWidth(2);
         text.setZIndex(1);
@@ -509,7 +476,7 @@ final class RobotView {
     }
 
     private String stunLabelText() {
-        return "STUNNED ×" + robot.getStun();
+        return "STUN ×" + robot.getStun();
     }
 
     /** End of turn state: stun, cooldown, message and tooltip.
@@ -534,20 +501,14 @@ final class RobotView {
             graphics.commitEntityState(WAKE, stars, sprite, stunLabel);
             stars.setAlpha(0, Curve.EASE_IN).setScale(0.3, Curve.EASE_IN);
             stunLabel.setAlpha(0, Curve.EASE_IN).setScale(0.5, Curve.EASE_IN);
-            sprite.setTint(0xFFFFFF, Curve.LINEAR);
+            sprite.setTint(Palette.ROBOT[robot.getOwner()], Curve.LINEAR);
             tinted = false;
         } else if (tinted) {
-            sprite.setTint(0xFFFFFF);
+            sprite.setTint(Palette.ROBOT[robot.getOwner()]);
             tinted = false;
         }
         if (!cooldownFills.isEmpty()) {
             refreshCooldown();
-        }
-        // a stunned or knocked out painter does not paint: its brush is dimmed
-        boolean dim = robot.isStunned();
-        if (dim != badgeDimmed) {
-            badgeDimmed = dim;
-            badge.setAlpha(dim ? 0.4 : 1);
         }
         String text = stunnedAtStart ? null : robot.getAction().getMessage();
         text = text == null ? "" : text;
@@ -584,8 +545,13 @@ final class RobotView {
         }
     }
 
+    /** Sprite of a role (white and grey art, tinted with the colour of the player) facing {@code direction}. */
+    static String robotSprite(boolean painter, Direction direction) {
+        return (painter ? "robot-painter-" : "robot-attacker-") + direction.getSpriteSuffix() + ".png";
+    }
+
     private String spriteImage(Direction direction) {
-        return ROBOT_SPRITES[robot.getOwner()] + "-" + direction.getSpriteSuffix() + ".png";
+        return robotSprite(robot.getRole() == Role.PAINTER, direction);
     }
 
     /** Compact (the tooltip text of every robot is replayed every turn): 3 short lines, cooldowns for attackers. */

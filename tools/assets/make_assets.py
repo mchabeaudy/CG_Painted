@@ -437,4 +437,104 @@ def bar_gloss():
     img = Image.merge('RGBA', (lum, lum, lum, m))
     img.save(OUT + '/gloss.png', optimize=True)
 
-paint_tile(); ground_tile(); wall_tile(); wall_shadow(); splash(); ring(); glow(); pixel(); burst(); brush(); fist(); spikes(); streak(); stroke(); stun(); swirl(); bomb(); bar_gloss()
+
+# ------------------------------------------------------------ robots (white / grey, tinted with the player colour)
+DARK = (22, 26, 36, 255)
+
+def _grey(v):
+    return (v, v, v, 255)
+
+def _robot_canvas():
+    S = 160 * SS
+    return Image.new('RGBA', (S, S), (0, 0, 0, 0)), S
+
+def _shape(d, kind, box, fill, w=3, outline=DARK, r=0):
+    box = [int(v * SS) for v in box]
+    if kind == 'rect':
+        d.rounded_rectangle(box, int(r * SS), fill=fill, outline=outline, width=int(w * SS))
+    elif kind == 'ell':
+        d.ellipse(box, fill=fill, outline=outline, width=int(w * SS))
+
+def _poly(d, pts, fill, w=3, outline=DARK):
+    pts = [(int(x * SS), int(y * SS)) for x, y in pts]
+    d.polygon(pts, fill=fill)
+    d.line(pts + [pts[0]], fill=outline, width=int(w * SS), joint='curve')
+
+def painter_art():
+    """Painter facing up: friendly round body, paint roller in front, paint can on the back."""
+    img, S = _robot_canvas()
+    d = ImageDraw.Draw(img)
+    # paint can on the back (top view of a cylinder: rim, lid, handle)
+    _shape(d, 'ell', [52, 112, 108, 156], _grey(190))
+    _shape(d, 'ell', [60, 118, 100, 150], _grey(255), w=2)
+    _shape(d, 'ell', [73, 128, 87, 142], _grey(150), w=2)
+    # wheels
+    for x in (14, 126):
+        _shape(d, 'rect', [x, 70, x + 20, 128], _grey(80), w=3, r=8)
+    # body
+    _shape(d, 'ell', [22, 46, 138, 136], _grey(255), w=4)
+    _shape(d, 'ell', [38, 60, 122, 124], _grey(235), w=3)
+    # dome with a visor
+    _shape(d, 'ell', [52, 68, 108, 116], _grey(255), w=3)
+    _shape(d, 'rect', [57, 78, 103, 98], DARK, w=2, r=9)
+    for x in (66, 84):
+        _shape(d, 'ell', [x, 84, x + 10, 93], _grey(255), w=0, outline=None)
+    # roller arms
+    for x in (32, 120):
+        _shape(d, 'rect', [x, 34, x + 8, 72], _grey(70), w=2, r=3)
+    # the roller: a cylinder in front, wet edge on its leading side
+    _shape(d, 'rect', [14, 4, 146, 46], _grey(255), w=4, r=16)
+    _shape(d, 'rect', [22, 9, 138, 21], _grey(185), w=0, outline=None, r=6)
+    for x in range(38, 134, 16):
+        d.line([(x * SS, 25 * SS), (x * SS, 42 * SS)], fill=_grey(200), width=3 * SS)
+    _shape(d, 'rect', [4, 12, 22, 38], _grey(60), w=3, r=6)
+    _shape(d, 'rect', [138, 12, 156, 38], _grey(60), w=3, r=6)
+    return img
+
+def attacker_art():
+    """Attacker facing up: armoured octagonal body, shoulder pads, helmet with a visor, bomb launcher in front."""
+    img, S = _robot_canvas()
+    d = ImageDraw.Draw(img)
+    # tracks
+    for x in (22, 122):
+        _shape(d, 'rect', [x, 52, x + 16, 140], _grey(105), w=3, r=4)
+        for y in range(60, 136, 12):
+            d.line([((x + 3) * SS, y * SS), ((x + 13) * SS, y * SS)], fill=_grey(150), width=2 * SS)
+    # backpack with the spare bombs
+    _shape(d, 'rect', [54, 116, 106, 150], _grey(185), w=3, r=6)
+    for x in (66, 94):
+        _shape(d, 'ell', [x - 8, 124, x + 8, 140], _grey(80), w=2)
+    # armoured body
+    _poly(d, [(54, 50), (106, 50), (128, 72), (128, 116), (106, 136), (54, 136), (32, 116), (32, 72)], _grey(250), w=4)
+    _poly(d, [(58, 62), (102, 62), (116, 76), (116, 112), (102, 124), (58, 124), (44, 112), (44, 76)], _grey(236), w=2)
+    # shoulder pads with a dark stripe
+    for x in (14, 110):
+        _shape(d, 'rect', [x, 44, x + 36, 86], _grey(255), w=4, r=9)
+        _shape(d, 'rect', [x + 12, 50, x + 24, 80], _grey(110), w=0, outline=None, r=3)
+    # launcher in front: bracket, long tube, dark muzzle
+    _shape(d, 'rect', [62, 40, 98, 62], _grey(170), w=3, r=4)
+    _shape(d, 'rect', [66, 6, 94, 48], _grey(150), w=4, r=5)
+    _shape(d, 'rect', [62, 4, 98, 18], _grey(85), w=3, r=4)
+    _shape(d, 'ell', [70, 7, 90, 17], DARK, w=0, outline=None)
+    # helmet with a ridge and a visor
+    _shape(d, 'ell', [56, 72, 104, 118], _grey(240), w=4)
+    _shape(d, 'rect', [58, 80, 102, 94], DARK, w=2, r=6)
+    _shape(d, 'rect', [64, 84, 96, 90], _grey(170), w=0, outline=None, r=3)
+    _poly(d, [(70, 100), (90, 100), (84, 112), (76, 112)], _grey(200), w=2)
+    return img
+
+def robots():
+    for name, art in (('painter', painter_art()), ('attacker', attacker_art())):
+        # pale light from the top left, applied after the rotation so every facing is lit the same way
+        for suffix, angle in (('t', 0), ('r', -90), ('b', 180), ('l', 90)):
+            img = art.rotate(angle) if angle else art.copy()
+            w, h = img.size
+            light = dgrad((w, h), 255, 228).filter(ImageFilter.GaussianBlur(SS))
+            r, g, b, a = img.split()
+            r, g, b = [ImageChops.multiply(c, light) for c in (r, g, b)]
+            img = Image.merge('RGBA', (r, g, b, a))
+            img = img.resize((144, 144), Image.LANCZOS)
+            img = img.quantize(colors=48, method=Image.FASTOCTREE, dither=Image.NONE)
+            img.save(OUT + '/robot-%s-%s.png' % (name, suffix), optimize=True)
+
+paint_tile(); ground_tile(); wall_tile(); wall_shadow(); splash(); ring(); glow(); pixel(); burst(); brush(); fist(); spikes(); streak(); stroke(); stun(); swirl(); bomb(); bar_gloss(); robots()
