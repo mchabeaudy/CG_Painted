@@ -204,7 +204,6 @@ public class Viewer {
     public void update(TurnResult result) {
         openFrame();
         Timeline.plan(result);
-        System.err.println("EVT t=" + result.getTurn() + " dash=" + result.getDashes().size() + " tackle=" + result.getTackledRobotIds().size() + " swap=" + result.getSwaps().size() + " launch=" + result.getLaunches().size() + " expl=" + result.getExplosions().size() + " portal=" + result.getPortalJumps().size()); // TMPDEBUG
         PaintSchedule schedule = new PaintSchedule();
 
         robotViews.values().forEach(RobotView::startUpdate);
