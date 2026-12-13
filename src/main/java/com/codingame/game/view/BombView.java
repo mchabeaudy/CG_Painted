@@ -110,10 +110,8 @@ final class BombView {
         graphics.commitEntityState(time + DROP_DURATION, group);
     }
 
-    /** Rolls one square: the ball turns by the angle matching the distance travelled. */
-    void roll(BombMove move) {
-        double start = bombTime(move.getSubStep() - 1);
-        double end = bombTime(move.getSubStep());
+    /** Rolls one square between {@code start} and {@code end}: the ball turns by the angle matching the distance travelled. */
+    void roll(BombMove move, double start, double end) {
         int sign = move.getTo().getX() + move.getTo().getY() > move.getFrom().getX() + move.getFrom().getY()
                 ? 1 : -1;
         graphics.commitEntityState(start, group, sprite);

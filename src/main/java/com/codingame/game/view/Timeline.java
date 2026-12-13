@@ -11,6 +11,13 @@ import com.codingame.game.model.TurnResult;
  * (at most {@link #MAX_STRETCH} times their nominal length), so a quiet turn is not slower than a
  * turn where everything happens. {@link #plan} sets the moments before the turn is animated; the
  * viewer is single threaded and animates one turn at a time.
+ *
+ * <p>Continuous motion does not follow the phases, otherwise robots and bombs would stop and start
+ * again every turn. A robot that only walks (no portal, dash, swap, tackle or explosion on it) walks
+ * until {@link #WALK_END}, the end of the frame, at constant speed when it keeps its direction
+ * (see {@link RobotView#slideTo}). A bomb already rolling travels {@link Rules#BOMB_SPEED} squares
+ * per frame at constant speed, without waiting for its sub-step ({@link #rollStart}, {@link #rollEnd}),
+ * except that it has arrived when it explodes. The phases only date the events (paint, hits...).
  */
 final class Timeline {
 
@@ -27,9 +34,15 @@ final class Timeline {
     private static final double PAINT_LENGTH = 0.14;
     /** All the phases end before this moment, the rest of the frame lets the effects settle. */
     private static final double BUDGET = 0.9;
-    private static final double MAX_STRETCH = 1.6;
+    private static final double MAX_STRETCH = 2.5;
 
-    /** Walks end. */
+    /** A walking robot with nothing else to do arrives at this moment: the end of the frame. */
+    static final double WALK_END = 1.0;
+
+    /** Rolling speed of a bomb that does not explode: one square every this fraction of the frame. */
+    private static final double ROLL_PACE = 1.0 / Rules.BOMB_SPEED;
+
+    /** Walks of the robots that also do something else this turn end. */
     static double MOVE_END = 0.35;
 
     /** A portal jump: shrink into the entrance, appear at the exit, end of the pop. */
@@ -102,5 +115,26 @@ final class Timeline {
     /** End of a sub-step of the bomb phase (sub-step 0 = start of the phase). */
     static double bombTime(int subStep) {
         return BOMB_START + BOMB_STEP * subStep;
+    }
+
+    /**
+     * Start of a roll of a bomb already in flight.
+     *
+     * @param move 1 to n, the position of the roll among the {@code moves} rolls of the bomb this turn
+     * @param explosionSubStep sub-step where it explodes, or -1 if it does not
+     */
+    static double rollStart(int move, int moves, int explosionSubStep) {
+        return rollEnd(move - 1, moves, explosionSubStep);
+    }
+
+    /**
+     * End of a roll of a bomb already in flight: constant speed across the frame, unless the bomb
+     * explodes: the last roll then ends at the impact time (the rolls share the time before it).
+     */
+    static double rollEnd(int move, int moves, int explosionSubStep) {
+        if (explosionSubStep < 0) {
+            return move * ROLL_PACE;
+        }
+        return bombTime(explosionSubStep) * move / moves;
     }
 }

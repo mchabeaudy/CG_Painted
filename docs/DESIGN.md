@@ -249,7 +249,11 @@ action. Roles are readable at a glance: each role has its own robot sprite, tint
 colour (painter: round body with a paint roller, on a round disc; attacker: armoured body with a bomb
 launcher, on a spiked ring), and each player card in the side panel shows the role and
 its actions (cooldowns). Dashes (slide, tackle hit effect, stun), swaps (the two robots trade
-squares) and painter paint are animated in turn order. Options: DEBUG (coordinates, ids), ROBOT
+squares) and painter paint are animated in turn order. Continuous motion stays fluid across turns:
+a robot that only walks keeps walking until the end of the frame (constant speed when it keeps its
+direction, short acceleration otherwise), and a bomb already rolling travels at constant speed
+without pausing between its two sub-steps (it has arrived when it explodes); the phases are
+only the moments of the events. Options: DEBUG (coordinates, ids), ROBOT
 MESSAGES. Tooltips on robots (role, cooldowns), bombs, portals.
 
 The model exposes for the viewer (`TurnResult`, events in `model/event`): crashes (player, removed
