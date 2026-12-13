@@ -1,10 +1,10 @@
 <div class="statement-body">
 <!-- LEAGUE ALERT -->
-<div style="color: #7cc576; background-color: rgba(124, 197, 118, .1); padding: 20px; margin-right: 15px; margin-left: 15px; margin-bottom: 10px; text-align: left;">
+<div style="color: #7cc576; background-color: rgba(124, 197, 118, .1); padding: 14px 20px; margin: 0 15px 10px 15px; text-align: left;">
 <p style="text-align: center; font-weight: 700; margin-bottom: 6px;">This is a <b>league based</b> game.</p>
+New rules unlock each time you beat a league boss.
 <span class="statement-league-alert-content">
-The first leagues are a tutorial: new rules are unlocked each time you beat a league boss.
-In this first league each player controls <b>a single robot</b> on a small arena: move, paint, and paint side by side with your ally (<b>duo paint</b>). Rolling bombs, portals, more map styles and more robots are waiting in the next leagues.
+<b>League 1.</b> One robot per player on a small arena. The painter paints and moves; the attacker moves and can <b>DASH</b>. Bombs, <b>SWAP</b>, portals and more map styles come in league 2, a second robot per player in league 3.
 </span>
 </div>
 
@@ -12,176 +12,181 @@ In this first league each player controls <b>a single robot</b> on a small arena
 <div class="statement-section statement-goal">
 <h1><span class="icon icon-goal">&nbsp;</span> <span>Goal</span></h1>
 <div class="statement-goal-content">
-You and your ally form a <b>team</b> of two painters against another team. Paint more squares than the opposing team after <const>100</const> turns!
+Two teams of two fight to cover the map with paint. In each team one player is a <b>painter</b> and the other an <b>attacker</b>. After <const>100</const> turns, the team with the <b>most painted squares</b> wins.
+</div>
+</div>
+
+<!-- ROLES -->
+<div class="statement-section statement-rules">
+<h1><span class="icon icon-rules">&nbsp;</span> <span>Two roles</span></h1>
+<div class="statement-rules-content">
+<p>You are player <var>myId</var>. Players <const>0</const> and <const>1</const> are <b>painters</b>, players <const>2</const> and <const>3</const> are <b>attackers</b>, so every team has one of each and <b>your ally always has the other role</b>. Your role is given in the input (<var>myRole</var>), along with the map and every robot (position, stun, cooldowns); only the commands of your role are accepted.</p>
+<div style="display: flex; flex-wrap: wrap; margin: 6px -6px;">
+<div style="flex: 1 1 300px; min-width: 0; margin: 6px; padding: 10px 14px 6px 14px; border: 2px solid #2bb3a3; border-radius: 8px; background: rgba(43, 179, 163, .10);">
+<div style="font-size: 20px; font-weight: 700; color: #2bb3a3; letter-spacing: 1px;">PAINTER <span style="font-size: 12px; font-weight: 400; letter-spacing: 0;">(<var>myRole</var> = 0)</span></div>
+<div style="font-size: 12px; margin-bottom: 6px;">players <const>0</const> and <const>1</const>. </div>
+<p style="margin: 4px 0;"><b>Paints automatically</b> the square it stands on, every turn. Just walk: every square you step on becomes yours. Cover as much ground as possible and stay away from enemy attackers.</p>
+<ul>
+<li><action>WAIT</action> &mdash; do nothing</li>
+<li><action>MOVE</action> <var>dir</var> &mdash; one step <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> or <action>RIGHT</action></li>
+<li><action>MOVE</action> <var>x</var> <var>y</var> &mdash; one step towards square (<var>x</var>, <var>y</var>) by the shortest path</li>
+</ul>
+<div style="text-align: center; margin: 6px 0 2px 0;"><table style="border-collapse: collapse; display: inline-table; margin: 4px 8px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">P</td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td></tr></table><span style="font-size: 20px; vertical-align: middle;">&rarr;</span><table style="border-collapse: collapse; display: inline-table; margin: 4px 8px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">P</td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td></tr></table><div style="font-size: 12px; font-style: italic; margin-top: 2px;">MOVE RIGHT: the new square is painted</div></div>
+</div>
+<div style="flex: 1 1 300px; min-width: 0; margin: 6px; padding: 10px 14px 6px 14px; border: 2px solid #ee5a5a; border-radius: 8px; background: rgba(238, 90, 90, .10);">
+<div style="font-size: 20px; font-weight: 700; color: #ee5a5a; letter-spacing: 1px;">ATTACKER <span style="font-size: 12px; font-weight: 400; letter-spacing: 0;">(<var>myRole</var> = 1)</span></div>
+<div style="font-size: 12px; margin-bottom: 6px;">players <const>2</const> and <const>3</const>. </div>
+<p style="margin: 4px 0;"><b>Never paints.</b> Hunts the enemy painter to stop its painting.</p>
+<ul>
+<li><action>WAIT</action> &mdash; do nothing</li>
+<li><action>MOVE</action> <var>dir</var> &mdash; one step <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> or <action>RIGHT</action></li>
+<li><action>MOVE</action> <var>x</var> <var>y</var> &mdash; one step towards square (<var>x</var>, <var>y</var>) by the shortest path</li>
+<li><action>DASH</action> <var>dir</var> &mdash; slide up to <const>4</const> squares and tackle an enemy</li>
+</ul>
+<div style="text-align: center; margin: 6px 0 2px 0;"><table style="border-collapse: collapse; display: inline-table; margin: 4px 8px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">A</td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #f0892a; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">P</td></tr></table><span style="font-size: 20px; vertical-align: middle;">&rarr;</span><table style="border-collapse: collapse; display: inline-table; margin: 4px 8px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">A</td><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #f0892a; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">P</td></tr></table><div style="font-size: 12px; font-style: italic; margin-top: 2px;">DASH RIGHT: tackles the enemy painter!</div></div>
+</div>
+</div>
+<div style="text-align: center; font-size: 12px; margin: 6px 0;"><table style="border-collapse: collapse; display: inline-table; margin: 0 3px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td></tr></table> your team's paint &nbsp; <table style="border-collapse: collapse; display: inline-table; margin: 0 3px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #f0892a; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td></tr></table> enemy paint &nbsp; <table style="border-collapse: collapse; display: inline-table; margin: 0 3px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td></tr></table> neutral &nbsp; <table style="border-collapse: collapse; display: inline-table; margin: 0 3px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3d3d3d; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;"></td></tr></table> wall &nbsp; <table style="border-collapse: collapse; display: inline-table; margin: 0 3px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">P</td></tr></table> painter &nbsp; <table style="border-collapse: collapse; display: inline-table; margin: 0 3px; vertical-align: middle;"><tr><td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 20px;">A</td></tr></table> attacker</div>
 </div>
 </div>
 
 <!-- RULES -->
 <div class="statement-section statement-rules">
 <h1><span class="icon icon-rules">&nbsp;</span> <span>Rules</span></h1>
-<div>
 <div class="statement-rules-content">
-The game is played by <const>4</const> players split in <b>2 teams of 2</b> on a rectangular grid of squares: players <const>0</const> and <const>2</const> form team <const>0</const>, players <const>1</const> and <const>3</const> form team <const>1</const>. You are player <var>myId</var>, your ally is player <var>myId</var> xor <const>2</const> (<const>0</const>&harr;<const>2</const>, <const>1</const>&harr;<const>3</const>). Each player controls <b>1 robot</b> (<const>4</const> robots on the map). Every turn each player gives one command per robot and all the commands are carried out <b>simultaneously</b>.
-
-<h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">The map</h3>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">The map</h3>
 <ul>
-<li>The map is <const>11</const> to <const>13</const> squares wide (always an odd number) and <const>7</const> to <const>9</const> squares high. Team <const>0</const> starts on the left part of the map, team <const>1</const> on the right part. The map is <b>symmetric</b> (mirror or half-turn) so the two teams are treated fairly: the spawn squares of the enemy player number <var>myId</var> xor <const>1</const> mirror yours.</li>
-<li>(<const>0</const>,<const>0</const>) is the upper-left square. <var>x</var> increases to the right and <var>y</var> increases downwards.</li>
-<li><b>Walls</b> cannot be crossed by robots nor by bombs. The outside of the map acts like a wall.</li>
-<li>Every other square is neutral or painted with the colour of one of the players. The squares where the robots start are already painted.</li>
-<li>Two robots can never stand on the same square.</li>
-<li>League 1 is played on a small open <b>Arena</b>.</li>
+<li>A grid of <const>11</const>&ndash;<const>13</const> columns (odd) by <const>7</const>&ndash;<const>9</const> rows. (<const>0</const>,<const>0</const>) is the <b>top-left</b> square: <var>x</var> grows to the right, <var>y</var> grows <b>downwards</b> (<action>UP</action> = <var>y</var> &minus; 1).</li>
+<li>Squares are <b>walls</b> (nothing crosses them, nor the map edge), neutral, or painted by a team. The squares where your robots start are already painted.</li>
+<li>The map is <b>symmetric</b> (mirror or half-turn): team <const>0</const> starts on the left, team <const>1</const> on the right, with mirrored spawns. Both teams are treated fairly.</li>
+<li>League 1 is always played on an open <b>Arena</b>.</li>
 </ul>
-
-<div style="text-align: center; font-size: 13px;"><table style="border-collapse: collapse; display: inline-table; margin: 0 4px; vertical-align: middle;"><tr><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td></tr></table> your team's paint &nbsp; <table style="border-collapse: collapse; display: inline-table; margin: 0 4px; vertical-align: middle;"><tr><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #f0892a; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td></tr></table> opposing team's paint &nbsp; <table style="border-collapse: collapse; display: inline-table; margin: 0 4px; vertical-align: middle;"><tr><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td></tr></table> neutral &nbsp; <table style="border-collapse: collapse; display: inline-table; margin: 0 4px; vertical-align: middle;"><tr><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #3d3d3d; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td></tr></table> wall &nbsp; <table style="border-collapse: collapse; display: inline-table; margin: 0 4px; vertical-align: middle;"><tr><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;">&#9679;</td></tr></table><table style="border-collapse: collapse; display: inline-table; margin: 0 4px; vertical-align: middle;"><tr><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #f0892a; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;">&#9679;</td></tr></table> robots</div>
-
-<h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">The robots</h3>
-<p>Each turn, every robot receives exactly one command:</p>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Movement and collisions</h3>
+<p>Every turn, every robot gets one command and <b>all commands are resolved simultaneously</b>. A move fails (the robot stays) when:</p>
 <ul>
-<li><action>WAIT</action>: do nothing.</li>
-<li><action>MOVE</action> <var>direction</var> with <var>direction</var> = <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> or <action>RIGHT</action>: move one square.</li>
-<li><action>MOVE</action> <var>x</var> <var>y</var>: one step along a shortest path to square (<var>x</var>, <var>y</var>) (walls are obstacles, robots are ignored, portals are used). Nothing happens if the target is a wall, outside the map, unreachable or the robot's own square.</li>
-<li><action>PAINT</action>: paint the square the robot stands on with your colour. Painting takes the <b>whole turn</b>: a moving robot does not paint.</li>
+<li>the target is a wall or outside the map;</li>
+<li>two robots want the <b>same square</b>: neither moves;</li>
+<li>two robots want to <b>swap squares</b>: neither moves;</li>
+<li>the target holds a robot that stays. Following a robot that leaves works.</li>
 </ul>
-
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Paint and score</h3>
 <ul>
-<li>A <action>MOVE</action> towards a wall, or towards a square where a robot stays or wants to go as well, fails: the robot does not move (see <b>Technical details</b>).</li>
-<li>Moving does not paint, painting does not move: the usual rhythm of a robot is move, paint, move, paint...</li>
+<li>Every painter claims the square it stands on <b>after all movements</b>. A new claim replaces any previous paint, enemy or allied.</li>
+<li>If both teams claim the same square on the same turn, it <b>keeps its colour</b>.</li>
+<li><b>Score</b> = number of squares painted by your team (both players). Equal score = draw.</li>
 </ul>
-
-<h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Painting and score</h3>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH and tackle (attacker)</h3>
 <ul>
-<li><action>PAINT</action> gives the square to the robot's player, replacing any previous paint, enemy or allied. Each player has its own colour (allies have close shades).</li>
-<li>If both teams paint the same square during the same turn, the square <b>keeps its previous colour</b>. If two allies paint it during the same turn, the lowest player number gets it.</li>
-<li>The <b>team score</b> is the number of squares painted by the two players of the team. Both players of a team get the team score.</li>
+<li><action>DASH</action> <var>dir</var> slides the robot in a straight line, up to <const>4</const> squares, one square at a time. It stops before a wall, the map edge or <b>any robot</b>.</li>
+<li>If the robot it stops against is an <b>enemy</b>, it is <b>tackled</b>: <i>knocked out</i> this turn (see below) and <b>stunned for <const>1</const> turn</b>.</li>
+<li>A tackled painter does not paint on the turn of the tackle <b>and</b> loses its next turn: a tackle costs it two squares of paint. Cooldown: <const>3</const> turns (one dash every <const>4</const> turns).</li>
 </ul>
-
-<h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Duo paint</h3>
-<p>If two robots of <b>allied players</b> (same team, different players; two robots of the same player do not count) are orthogonally adjacent and both use <action>PAINT</action> during the same turn, each of them also paints the square on its far side, so the pair paints a line of <const>4</const> squares in a single turn. Walls and squares outside of the map are skipped. A robot next to several partners applies each pair.</p>
-<div style="text-align: center; margin: 10px 0;"><table style="border-collapse: collapse; display: inline-table; margin: 6px 10px; vertical-align: middle;"><tr><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;">&#9679;</td><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;">&#9679;</td><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td></tr></table><span style="font-size: 22px; vertical-align: middle;">&rarr;</span><table style="border-collapse: collapse; display: inline-table; margin: 6px 10px; vertical-align: middle;"><tr><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;">&#9679;</td><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;">&#9679;</td><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #3a7bd5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td><td style="width: 18px; height: 18px; padding: 0; border: 1px solid #777; background: #e9e9e9; color: #222; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px;"></td></tr></table><div style="font-size: 13px; font-style: italic; margin-top: 2px;">Duo paint: two allies side by side paint 4 squares at once.</div></div>
-
-<h3 style="font-size: 16px; font-weight: 700; padding-top: 20px; color: #838891; padding-bottom: 15px;">Order of a turn</h3>
-<ol>
-<li>Players that crashed are removed (see below), then the stunned robots ignore their command.</li>
-<li>All <action>MOVE</action> are resolved <b>simultaneously</b>.</li>
-<li>The squares painted with <action>PAINT</action>, duo paint included, are collected.</li>
-<li>All the collected paint is applied at once.</li>
-</ol>
-</div>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Stunned and knocked out</h3>
+<ul>
+<li><b>Stunned</b> (<var>stun</var> &gt; <const>0</const> in the input): the robot <b>ignores its command</b> and, if it is a painter, <b>does not paint</b>. A tackle stuns for <const>1</const> turn.</li>
+<li><b>Knocked out</b>: a robot tackled <i>this</i> turn can no longer paint this turn.</li>
+<li><b>Cooldowns</b> are given in the input: an action is ready when its cooldown is <const>0</const>. A command on cooldown is valid and does nothing.</li>
+</ul>
 </div>
 </div>
 
-
-<!-- Victory conditions -->
+<!-- VICTORY -->
 <div class="statement-victory-conditions">
-<div class="icon victory">&nbsp;</div>
+<div class="icon victory"></div>
 <div class="blk">
-<div class="title">Victory conditions</div>
-<div class="text">
-<ul style="padding-bottom: 0; margin-bottom: 0;">
-<li>After <const>100</const> turns, your team owns more painted squares than the opposing team. Equal scores make a draw.</li>
-</ul>
+<div class="title">Victory Conditions</div>
+<div class="text">After <const>100</const> turns, your team has painted <b>more squares</b> than the enemy team.</div>
 </div>
 </div>
-</div>
-
-<!-- Lose conditions -->
 <div class="statement-lose-conditions">
-<div class="icon lose">&nbsp;</div>
+<div class="icon lose"></div>
 <div class="blk">
-<div class="title">Lose conditions</div>
-<div class="text">
-<ul style="padding-bottom: 0; margin-bottom: 0;">
-<li>After <const>100</const> turns, your team owns fewer painted squares than the opposing team.</li>
-<li>Both players of your team crashed (they did not answer in time, or output an invalid command).</li>
-</ul>
-</div>
+<div class="title">Loss Conditions</div>
+<div class="text">Your program times out or outputs an invalid command (your robots disappear but your paint stays), or the enemy team has more squares.</div>
 </div>
 </div>
 
-<!-- EXPERT RULES -->
-<div class="statement-section statement-expertrules">
-<h1><span class="icon icon-expertrules">&nbsp;</span> <span>Technical details</span></h1>
-<div class="statement-expert-rules-content">
-<ul>
-<li><b>Crash</b>: a player who times out or outputs an invalid command (unknown keyword, missing or invalid parameter, <action>BOMB</action> before league 2) crashes. Its robots are <b>removed from the board</b> (they are no longer obstacles), but its paint stays and still counts for its team. The game goes on with the other players. It stops early only when both players of a team have crashed: that team gets the score <const>-1</const> and the other team its team score.</li>
-<li>Commands are case insensitive and extra spaces are tolerated. Any text after the parameters of a command is a message displayed above the robot (at most <const>40</const> characters). Example: <action>MOVE 3 4 Let's go</action></li>
-<li><b>Movement</b>: a robot cannot move outside of the map nor into a wall. If several robots want the same square, none of them moves. Two robots cannot swap their squares. A robot cannot enter a square occupied by a robot that stays (a robot whose move failed becomes an obstacle for the others), but a train of robots following each other works. Robots that do not move because they are stunned or paint are obstacles.</li>
-<li><action>MOVE</action> <var>x</var> <var>y</var> moves a single square per turn; the path is computed again every turn. It ignores robots, so the move may fail.</li>
-<li>Ties between shortest paths of <action>MOVE</action> <var>x</var> <var>y</var> are broken by the order in which neighbours are explored: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action> for team 0, and the mirror image of that order for team 1 (the map is symmetric: <action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> if it is mirrored left/right, <action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> if it is rotated by half a turn).</li>
-<li>In the viewer, team <const>0</const> is blue and team <const>1</const> is orange (allies have close shades). The options menu shows coordinates and robot ids (<b>DEBUG</b>) and toggles the robot messages (<b>ROBOT MESSAGES</b>). Hover over a robot to see its details.</li>
-<li>The source code of the game is available on <a href="https://github.com/mchabeaudy/CG_Painted" target="_blank" rel="nofollow noopener noreferrer">GitHub</a>.</li>
-</ul>
-</div>
-</div>
-
-<!-- PROTOCOL -->
+<!-- TECHNICAL DETAILS -->
 <div class="statement-section statement-protocol">
-<h1><span class="icon icon-protocol">&nbsp;</span> <span>Game Input</span></h1>
+<h1><span class="icon icon-protocol">&nbsp;</span> <span>Technical details</span></h1>
 
 <!-- Protocol block -->
 <div class="blk">
-<div class="title">Initialization input</div>
+<div class="title">Turn order</div>
 <div class="text">
-<span class="statement-lineno">Line 1:</span> <var>myId</var>: your player id (<const>0</const> to <const>3</const>). Your team is <var>myId</var> % 2 and your ally is player <var>myId</var> xor <const>2</const>.<br>
-<span class="statement-lineno">Line 2:</span> <var>width</var> <var>height</var>: the number of columns and rows of the map.<br>
-<span class="statement-lineno">Line 3:</span> <var>robotsPerPlayer</var>: the number of robots each player controls (<const>1</const> in this league).<br>
-<span class="statement-lineno">Line 4:</span> <var>portalCount</var>: the number of portals (always <const>0</const> in this league).<br>
-<span class="statement-lineno">Next <var>portalCount</var> lines:</span> <var>portalX</var> <var>portalY</var> <var>linkedX</var> <var>linkedY</var>: a portal and the portal it leads to (every portal is listed, so each pair appears twice).
+<ol>
+<li>Stunned robots ignore their command.</li>
+<li><b>Movements</b>, all at once (see collisions).</li>
+<li><b>Dashes</b>: all dashers slide at the same time, one square per sub-step; tackles.</li>
+<li><b>Painters</b> claim their square (unless stunned or knocked out), then all paint is applied at once.</li>
+<li><b>Timers</b>: cooldowns and stuns go down by 1; cooldowns of used actions are set, new stuns applied.</li>
+</ol>
 </div>
 </div>
 
+<!-- Protocol block -->
 <div class="blk">
-<div class="title">Input for one game turn</div>
+<div class="title">Initialization Input</div>
 <div class="text">
-<span class="statement-lineno">Line 1:</span> <var>turn</var>: the turn number (<const>1</const> to <const>100</const>).<br>
-<span class="statement-lineno">Line 2:</span> <var>myTeamScore</var> <var>opponentTeamScore</var>: the number of squares painted by your team, and by the opposing team.<br>
-<span class="statement-lineno">Next</span> <var>height</var> lines: each one is a row of <var>width</var> characters, from y=<const>0</const>: <b>#</b> wall, <b>.</b> neutral square, <b>0</b> square painted by your team (you or your ally), <b>1</b> square painted by the opposing team.<br>
-<span class="statement-lineno">Next line:</span> <var>robotCount</var>: the number of robots on the map (robots of crashed players are removed).<br>
-<span class="statement-lineno">Next <var>robotCount</var> lines:</span> <var>robotId</var> <var>owner</var> <var>robotX</var> <var>robotY</var> <var>stun</var> <var>cooldown</var><br>
-<span class="statement-lineno">Next line:</span> <var>bombCount</var>: the number of bombs rolling on the map (always <const>0</const> in this league).<br>
-<span class="statement-lineno">Next <var>bombCount</var> lines:</span> <var>bombId</var> <var>bombOwner</var> <var>bombX</var> <var>bombY</var> <var>bombDirection</var> <var>fuse</var>
+<p>Read once, before the first turn:</p>
 <ul>
-<li><var>owner</var> is <b>relative to you</b>: <const>0</const> = you, <const>1</const> = your ally, <const>2</const> = the enemy whose spawn squares mirror yours (player <var>myId</var> xor <const>1</const>), <const>3</const> = the other enemy. The same goes for <var>bombOwner</var>.</li>
-<li><var>robotId</var>: the robots of player <var>p</var> are numbered <var>p</var>&times;<var>robotsPerPlayer</var> to <var>p</var>&times;<var>robotsPerPlayer</var> + <var>robotsPerPlayer</var> - 1. <var>robotX</var>, <var>robotY</var>: the position of the robot (<const>0</const>,<const>0</const> is the upper-left square).</li>
-<li><var>stun</var>: the number of turns the robot still ignores its commands (always <const>0</const> in this league). <var>cooldown</var>: the number of turns before the robot can launch a bomb again (always <const>0</const> in this league).</li>
-<li><var>bombId</var>: bombs are numbered in launch order. <var>bombX</var>, <var>bombY</var>: the position of the bomb. <var>bombDirection</var>: <b>U</b>, <b>D</b>, <b>L</b> or <b>R</b>, the way the bomb rolls. <var>fuse</var>: the squares the bomb can still roll before exploding, <const>-1</const> if it has no fuse.</li>
+<li><span class="statement-lineno">Line 1:</span> <var>myId</var>: your player id (<const>0</const> to <const>3</const>). Your team is <var>myId</var> % 2, your ally is player <var>myId</var> xor <const>2</const>.</li>
+<li><span class="statement-lineno">Line 2:</span> <var>myRole</var>: <const>0</const> if you are a <b>painter</b> (players <const>0</const>, <const>1</const>), <const>1</const> if you are an <b>attacker</b> (players <const>2</const>, <const>3</const>).</li>
+<li><span class="statement-lineno">Line 3:</span> <var>width</var> <var>height</var>: columns and rows of the map.</li>
+<li><span class="statement-lineno">Line 4:</span> <var>robotsPerPlayer</var>: robots controlled by each player (<const>1</const> in this league).</li>
+<li><span class="statement-lineno">Line 5:</span> <var>portalCount</var>: number of portals (always <const>0</const> in this league).</li>
+<li><span class="statement-lineno">Next <var>portalCount</var> lines:</span> <var>portalX</var> <var>portalY</var> <var>linkedX</var> <var>linkedY</var>: a portal and the portal it leads to (each pair is listed twice).</li>
+</ul>
+<p>Input for One Game Turn</p>
+<ul>
+<li><span class="statement-lineno">Line 1:</span> <var>turn</var>: the turn number (<const>1</const> to <const>100</const>).</li>
+<li><span class="statement-lineno">Line 2:</span> <var>myTeamScore</var> <var>opponentTeamScore</var>: squares painted by your team and by the enemy team.</li>
+<li><span class="statement-lineno">Next</span> <var>height</var> lines: rows of <var>width</var> characters: <b>#</b> wall, <b>.</b> neutral, <b>0</b> painted by your team, <b>1</b> painted by the enemy team. Robots and bombs are not drawn here.</li>
+<li><span class="statement-lineno">Next line:</span> <var>robotCount</var>: robots on the map (robots of crashed players are removed).</li>
+<li><span class="statement-lineno">Next <var>robotCount</var> lines:</span> <var>robotId</var> <var>owner</var> <var>robotX</var> <var>robotY</var> <var>stun</var> <var>bombCooldown</var> <var>dashCooldown</var> <var>swapCooldown</var></li>
+<li><span class="statement-lineno">Next line:</span> <var>bombCount</var>: bombs rolling on the map (always <const>0</const> in this league).</li>
+<li><span class="statement-lineno">Next <var>bombCount</var> lines:</span> <var>bombId</var> <var>bombOwner</var> <var>bombX</var> <var>bombY</var> <var>bombDirection</var> <var>fuse</var></li>
+</ul>
+<ul>
+<li><var>owner</var> and <var>bombOwner</var> are <b>relative to you</b>: <const>0</const> you, <const>1</const> your ally, <const>2</const> the enemy with <b>your role</b> (player <var>myId</var> xor <const>1</const>), <const>3</const> the enemy with your ally's role. So owners <const>0</const> and <const>2</const> have your role, owners <const>1</const> and <const>3</const> the other one.</li>
+<li><var>robotId</var>: player <var>p</var> owns ids <var>p</var>&times;<var>robotsPerPlayer</var> to <var>p</var>&times;<var>robotsPerPlayer</var> + <var>robotsPerPlayer</var> &minus; 1. Output one line per robot of yours, in increasing id.</li>
+<li><var>stun</var>: turns the robot still ignores its commands. <var>bombCooldown</var>, <var>dashCooldown</var>, <var>swapCooldown</var>: turns before the action is ready (<const>0</const> = ready). A cooldown is always <const>0</const> when the role or league does not have the action.</li>
 </ul>
 </div>
 </div>
 
+<!-- Protocol block -->
 <div class="blk">
-<div class="title">Output for one game turn</div>
+<div class="title">Output for One Game Turn</div>
 <div class="text">
-<var>robotsPerPlayer</var> line (<const>1</const>), one command per robot you own, in increasing robot id order, among:<br>
-<action>WAIT</action> | <action>MOVE</action> <var>direction</var> | <action>MOVE</action> <var>x</var> <var>y</var> | <action>PAINT</action><br>
-Text after a command is displayed above the robot.
+<p><b>1 line</b>, one command per robot of yours, in increasing robot id order:</p>
+<ul>
+<li><action>WAIT</action> or <action>MOVE</action> <var>dir</var> or <action>MOVE</action> <var>x</var> <var>y</var> (everyone)</li>
+<li><action>DASH</action> <var>dir</var> (attacker)</li>
+</ul>
+<ul>
+<li><var>dir</var> is <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> or <action>RIGHT</action> (<action>UP</action> decreases <var>y</var>). Keywords are case-insensitive.</li>
+<li><action>MOVE</action> <var>x</var> <var>y</var>: one step on a shortest path (walls block, robots are ignored, portals are used). No move if the target is a wall, outside the map, unreachable or your own square. Ties between paths follow a fixed neighbour order (LEFT, RIGHT, UP, DOWN for team <const>0</const>, mirrored for team <const>1</const>).</li>
+<li>Any text after the command is shown above the robot (max <const>40</const> characters).</li>
+</ul>
+<p>Errors:</p>
+<ul>
+<li>Invalid command: <b>crash</b>. Unknown keyword, missing or invalid direction/coordinates/fuse, a command from the other role (e.g. a painter sending <action>DASH</action>), a command not yet available in this league.</li>
+<li>A command on cooldown, or sent by a stunned robot, is valid and simply does nothing.</li>
+<li><b>Crash</b> (invalid command or timeout): your robots disappear (they stop being obstacles), your paint stays and counts for your team. The game continues. If both players of a team crash, the game ends and that team scores &minus;1.</li>
+</ul>
 </div>
 </div>
 
+<!-- Protocol block -->
 <div class="blk">
 <div class="title">Constraints</div>
 <div class="text">
-<const>11</const> &le; <var>width</var> &le; <const>13</const> (odd)<br>
-<const>7</const> &le; <var>height</var> &le; <const>9</const><br>
-<var>robotsPerPlayer</var> = <const>1</const><br>
-<var>portalCount</var> = <const>0</const><br>
-<var>bombCount</var> = <const>0</const><br>
-Response time for the first turn &le; <const>1000</const> ms<br>
-Response time per turn &le; <const>50</const> ms
-</div>
-</div>
-</div>
-
-<!-- HINTS -->
-<div class="statement-section statement-expertrules">
-<h1><span class="icon icon-expertrules">&nbsp;</span> <span>Starter tips</span></h1>
-<div class="statement-expert-rules-content">
 <ul>
-<li>Painting costs a whole turn: a robot that walks and paints covers one new square every two turns. Walk straight over neutral or enemy squares and avoid painting squares that are already yours.</li>
-<li>Do not chase the same squares as your ally: split the map between you, and leave the squares that your ally is closer to.</li>
-<li>Duo paint is worth it when the two far squares are still free: two allies side by side paint <const>4</const> squares per turn instead of <const>2</const>. Both of them have to use <action>PAINT</action> the same turn!</li>
+<li>Response time: <const>1000</const> ms for the first turn, <const>50</const> ms for each following turn.</li>
+<li><const>100</const> turns, <const>4</const> players (2 teams of 2).</li>
 </ul>
+</div>
 </div>
 </div>
 
