@@ -1,78 +1,62 @@
-# Painted 2.0 — a CodinGame multiplayer game
+# Painted — a CodinGame multiplayer game
 
 [![CI](https://github.com/mchabeaudy/CG_Painted/actions/workflows/ci.yml/badge.svg)](https://github.com/mchabeaudy/CG_Painted/actions/workflows/ci.yml)
 
-*Paint, bomb, team up.* Four players in two teams drive painting robots on a grid: `PAINT`
-colours the robot's square, rolling bombs splash paint and stun whoever they hit, allies paint
-side by side, relay bombs and wake each other up. After 100 turns the team with the most painted
-squares wins.
+*Paint, tackle, bomb.* Four players, two teams (2 vs 2), 100 simultaneous turns on a generated,
+team-symmetric grid. In each team the **painter** paints every square it walks on; the
+**attacker** never paints but tackles enemy robots (`DASH`), rolls bombs that splash paint and
+stun (`BOMB`), and swaps places with its painter (`SWAP`). The team with the most painted
+squares wins. Three leagues: 1 robot per player on small arenas (dash only), then bombs and swap
+on all map styles with portals, then 2 robots per player.
 
 Built with the [CodinGame Game Engine SDK](https://github.com/CodinGame/codingame-game-engine) 4.7.8.
-The full rules (source of truth) are in [`docs/DESIGN.md`](docs/DESIGN.md); the player
-statements are in `config/levelN/statement_{en,fr}.html`.
 
-## Rules in a nutshell
+- Rules (source of truth), protocol, maps, viewer, code map: [`docs/DESIGN.md`](docs/DESIGN.md)
+- Balance and design experiments: [`docs/lab/README.md`](docs/lab/README.md)
+- Player statements (EN/FR), stubs, bosses: `config/levelN/`
 
-- 2 vs 2 (players 0 and 2 against 1 and 3), simultaneous turns, 100 turns. Score = squares
-  painted by the team.
-- Commands: `WAIT`, `MOVE dir`, `MOVE x y`, `PAINT` (league 1+), `BOMB dir [fuse]` (league 2+).
-- Bombs roll 2 squares per turn and explode on walls, robots, other bombs or when the fuse runs
-  out: a T-shaped cone of paint pointing back, robots on the impact square stunned 3 turns.
-  Cooldown 7 turns.
-- A crashed player's robots disappear, its paint stays; the game ends early only if a whole team
-  is out.
-
-See [`docs/DESIGN.md`](docs/DESIGN.md) for the exact turn order, the leagues and the protocol.
-
-## Project layout
-
-```
-config/                       statements (EN/FR), stubs, bosses and settings of each league
-docs/DESIGN.md                game design: rules, leagues, protocol, maps, viewer
-src/main/java/com/codingame/game
-├── Referee.java              game loop: inputs, outputs, game summary, end screen
-├── League.java               everything that differs between leagues
-├── Player.java
-├── action/                   parsing of player commands
-├── model/                    pure game model and rules (GameState, Rules, movement, painting,
-│                             rolling bombs, portals), no engine dependency
-├── map/                      procedural map generator (symmetry, connectivity, spawns, portals)
-│   └── style/                the six map styles
-└── view/                     viewer (GraphicEntityModule), layout of the artwork
-src/main/resources/view       config.js (modules, toggles), demo replay and assets
-src/test/java
-├── Main.java                 local launcher with the viewer
-├── DemoExporter.java         regenerates the demo replay of the game page
-└── com/codingame/game
-    ├── BalanceLab.java       plays thousands of in-memory games to measure balance
-    ├── SimulationTest.java   full games between bosses
-    ├── action/, model/       unit tests of the rules
-    └── map/                  map generator tests and MapPreview (ASCII / PNG contact sheet)
-```
-
-## Build, test and run
+## Build, test, run
 
 Requires Java 17 and Maven.
 
 ```bash
-mvn verify                  # unit tests, map checks, full games between bosses
+mvn verify        # unit tests, map checks, full games between bosses and sample bots
 ```
 
-To watch a game, run `src/test/java/Main.java` from your IDE (test classpath) with the arguments
-`[league] [seed]` (e.g. `3 7`) from the project root: the league boss plays the 4 seats and the
-replay is served at <http://localhost:8888/test.html>. `-Dtalk=true` makes the robots talk.
+To watch a game, run `src/test/java/Main.java` from your IDE (test classpath, project root as
+working directory) with the arguments `[league] [seed]` (e.g. `3 7`): the league boss plays the
+4 seats and the replay is served at <http://localhost:8888/test.html>. `-Dtalk=true` makes the
+robots talk. The viewer options are **DEBUG** (coordinates, ids) and **ROBOT MESSAGES**.
 
 Dev tools (after `mvn -q test-compile`):
 
 ```bash
-java -cp target/classes:target/test-classes com.codingame.game.BalanceLab 150      # balance statistics per league
-java -cp target/classes:target/test-classes com.codingame.game.map.MapPreview out 42   # map previews
+CP=target/classes:target/test-classes
+java -cp $CP com.codingame.game.lab.Lab rr 2 50 boss1,boss2,boss3     # balance lab, see docs/lab
+java -cp $CP com.codingame.game.map.MapPreview out 42                 # map previews (ASCII / PNG)
+java -cp $CP DemoExporter                                             # regenerate the viewer demo replay
+python3 tools/statements/gen.py .                                     # statements, welcome pages, stubs
+python3 tools/bosses/gen_bosses.py                                    # config/levelN/Boss.java
+python3 tools/assets/make_assets.py src/main/resources/view/assets    # procedural sprites (Pillow)
 ```
 
-The viewer has two options: **DEBUG** (coordinates and robot ids) and **ROBOT MESSAGES**.
-Hovering robots, portals and bombs shows tooltips.
+## Layout
 
-## Continuous integration
+```
+config/                 per league: statements (EN/FR), stub, Boss.java, config.ini  (generated by tools/)
+docs/DESIGN.md          game design
+docs/lab/               balance experiments: README + raw results
+tools/                  statements/ (generator + HTML check), bosses/ (template + generator), assets/
+src/main/java/com/codingame/game
+  Referee, League, GameSetup, Player
+  action/               parsing of player commands
+  model/                game rules (GameState and one class per turn phase), no engine dependency
+  map/                  procedural map generator (six styles under map/style)
+  view/                 viewer (GraphicEntityModule)
+src/main/resources/view config.js, demo replay, assets
+src/test/java           unit tests, Main (local launcher), DemoExporter, BossArena (in-process
+                        games), lab/ (bots and balance lab)
+src/test/resources/bots sample player bots compiled by the tests
+```
 
-GitHub Actions (`.github/workflows/ci.yml`) compiles every boss and runs `mvn verify` on each
-push and pull request.
+CI (`.github/workflows/ci.yml`) compiles every boss and runs `mvn verify` on each push and pull request.

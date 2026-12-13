@@ -121,13 +121,9 @@ rest of the turn: it does not swap, launch or paint. A cooldown c set on turn t 
 and 0 on turn t+c+1 (bomb every 9 turns, dash every 3, swap every 7). A robot hit by a bomb on turn
 t ignores its commands on turns t+1 to t+3, a tackled robot on turn t+1.
 
-**Ally mechanics, what was kept and why.** The only ally action is `SWAP` (rescue a stunned painter
-from a bomb path, or move it to an unpainted area). Duo paint disappeared with the `PAINT` command
-(painters paint automatically, attackers never). The bomb relay and the wake-up were removed: the
-lab measured them at well under one use per game with no measurable gain; with roles a relay could
-only happen between an attacker's own robots, and a wake-up would cancel most dash stuns (the
-tackler always stands next to its victim, so a nearby teammate would erase the 1-turn stun). Fewer
-rules, and a bomb now simply explodes on any robot it reaches.
+**Team play.** The only ally action is `SWAP` (rescue a stunned painter from a bomb path, or move it
+to an unpainted area). Painters paint automatically and attackers never do, so there is no paint
+command and no duo paint; a bomb explodes on any robot it reaches (no relay, no wake-up).
 
 ## 4. Commands
 
@@ -231,9 +227,11 @@ bomb drops on its launcher's square, wears an arrow for its direction and its fu
 square by square from the next turn), explosion rings and shake, stun stars, portal swirl, bump
 when blocked, crashed robots disintegrating (pixels and a big "BUG" text, the player's card greyed
 out). A robot stunned at the start of the turn shows neither its ignored message nor its ignored
-action. Options: DEBUG (coordinates, ids), ROBOT MESSAGES. Tooltips on robots (role, cooldowns),
-bombs, portals. Dashes and swaps are only placeholders for now (the robots slide, a tackled robot
-gets the hit effect); roles have no visual distinction yet.
+action. Roles are readable at a glance: painters stand on a round disc and carry a round brush badge,
+attackers on a spiked ring with a hexagonal fist badge, and each player card in the side panel shows the role and
+its actions (cooldowns). Dashes (slide, tackle hit effect, stun), swaps (the two robots trade
+squares) and painter paint are animated in turn order. Options: DEBUG (coordinates, ids), ROBOT
+MESSAGES. Tooltips on robots (role, cooldowns), bombs, portals.
 
 The model exposes for the viewer (`TurnResult`, events in `model/event`): crashes (player, removed
 robots and their last squares), robots stunned at the start of the turn, moves, portal jumps,
@@ -269,8 +267,8 @@ colour changes.
 | `model/Board`, `Cell`, `Robot`, `Bomb`, `Portal`, `Point`, `Direction` | state and value types |
 | `map/*` | map generation (section 6) |
 | `view/*` | viewer (section 7) |
-| `tools/bosses` | `Boss.template.java` → `config/levelN/Boss.java` (`gen_bosses.py`). One engine, three levels, each boss plays both roles: boss1 (greedy painter, DASH attacker), boss2 (+ 4-turn lookahead painter, BOMB with fuse, SWAP, bomb dodging), boss3 (6-turn lookahead, painters split the board, attackers split bombing / hunting). Seat-neutral: team 1 maps grid, robots, bombs, portals and commands through the map symmetry detected at turn 1, and robots / bombs are sorted by relative owner (a boss against itself draws every game). The lab runs them in-process (`Lab ... boss1,boss2,boss3`, `lab/BossLabBot`) |
-| `tools/statements` | `gen.py` writes every statement, welcome page and stub from one source (not yet updated for the roles) |
+| `tools/bosses` | `Boss.template.java` → `config/levelN/Boss.java` (`gen_bosses.py`). One engine, three levels, each boss plays both roles: boss1 (greedy painter, DASH attacker), boss2 (+ 4-turn lookahead painter, BOMB with fuse, SWAP, bomb dodging), boss3 (6-turn lookahead, painters split the board, attackers split bombing / hunting). Seat-neutral: team 1 maps grid, robots, bombs, portals and commands through the map symmetry detected at turn 1, and robots / bombs are sorted by relative owner (a boss against itself draws every game). The lab runs them in-process (`Lab rr 3 50 boss1,boss2,boss3`, `lab/BossLabBot`) |
+| `tools/statements` | `gen.py` writes every statement, welcome page and stub from one source |
 | `src/test/.../lab` | balance lab (`Lab rr / mirror / vs`, team names `A+B` per seat, generated bosses via `BossLabBot`, `RoleBot`, `MinimalLabBot`, `IdleLabBot`, `RandomLabBot`); results of past experiments in docs/lab |
 
 To add a rule: add its constant to `Rules`, put the logic in the phase class of its step (or a new

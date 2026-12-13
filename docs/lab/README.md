@@ -1,13 +1,31 @@
-# Game-design lab — results
+# Game-design lab: results
 
-> The roles variant of experiment 4 (BOMB + DASH + SWAP, no BARRIER, no crates) is now the real game:
-> see docs/DESIGN.md. The variant options (`RuleOptions`, amplifier, crates, barrier) were removed from the
-> engine; the lab code was reduced to `Lab rr / mirror` with `RoleBot` on the real rules, so the commands
-> quoted in the files below (`-Droles=...`, `Lab validate`, the ParamBot bot names) no longer exist.
+> The roles variant of experiment 4 (BOMB + DASH + SWAP, no BARRIER, no crates) is the real game: see
+> docs/DESIGN.md. The variant options (`RuleOptions`, amplifier, crates, barrier) were removed from the
+> engine. The commands and bot names quoted in `exp1`-`exp5` (`-Droles=...`, `Lab validate`, the ParamBot bots)
+> are **historical** and no longer exist; only `exp6` was measured with the current code.
 
-Measurements made with the in-process lab (`src/test/java/com/codingame/game/lab/`, entry point `Lab.java`,
-modes `rr` / `mirror` / `validate`). Raw numbers are in the `exp*.txt` files next to this one. Win rates count
-draws as half; "mirror" runs give team 1 the symmetric image of team 0 (fairness probe).
+## Running the lab
+
+In-process games between scripted bots on the same maps and seeds as `BossArena`, with design metrics
+(`src/test/java/com/codingame/game/lab/`, after `mvn -q test-compile`):
+
+```bash
+CP=target/classes:target/test-classes
+java -cp $CP com.codingame.game.lab.Lab bots                       # list the bot names
+java -cp $CP com.codingame.game.lab.Lab rr 2 100 boss1,boss2,minimal   # round robin, level 2, 100 seeds x both sides
+java -cp $CP com.codingame.game.lab.Lab vs 1 100 boss1,minimal,random  # first bot against each other bot
+java -cp $CP com.codingame.game.lab.Lab mirror 3 100 boss3,R-strong-boss   # same bot both teams: seat fairness
+```
+
+Bots: `boss1-3` (generated bosses, `BossLabBot`), `random`, `idle` (WAIT), `minimal` (`MinimalLabBot`, what a
+beginner writes in the first hour), `R-<strong|weak>-<boss|hunter|terr|guard|weak|idle>[-nodash|-noswap|-nobomb|-nofuse]`
+(`RoleBot`: painter quality and attacker style, kit actions removable). `A+B` gives bot A the painter seat
+and bot B the attacker seat. `-Dlab.matrix=true` prints every pairing, `-Dlab.threads=N`,
+`-Dlab.width=a-b`, `-Dlab.height=a-b` override the run settings.
+
+Raw numbers are in the `exp*.txt` files next to this one. Win rates count draws as half; "mirror" runs give
+team 1 the symmetric image of team 0 (fairness probe).
 
 | # | Experiment | Verdict |
 |---|---|---|
