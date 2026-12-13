@@ -268,9 +268,9 @@ colour changes.
 | `model/Board`, `Cell`, `Robot`, `Bomb`, `Portal`, `Point`, `Direction` | state and value types |
 | `map/*` | map generation (section 6) |
 | `view/*` | viewer (section 7) |
-| `tools/bosses` | `Boss.template.java` → `config/levelN/Boss.java` (`gen_bosses.py`). Placeholder bosses for the roles rules (a port of the lab's `RoleBot`: strong painter + boss attacker); team 1 detects the map symmetry at turn 1 and plays in the mirrored frame, mapping its commands back. To be rewritten |
+| `tools/bosses` | `Boss.template.java` → `config/levelN/Boss.java` (`gen_bosses.py`). One engine, three levels, each boss plays both roles: boss1 (greedy painter, DASH attacker), boss2 (+ 4-turn lookahead painter, BOMB with fuse, SWAP, bomb dodging), boss3 (6-turn lookahead, painters split the board, attackers split bombing / hunting). Seat-neutral: team 1 maps grid, robots, bombs, portals and commands through the map symmetry detected at turn 1, and robots / bombs are sorted by relative owner (a boss against itself draws every game). The lab runs them in-process (`Lab ... boss1,boss2,boss3`, `lab/BossLabBot`) |
 | `tools/statements` | `gen.py` writes every statement, welcome page and stub from one source (not yet updated for the roles) |
-| `src/test/.../lab` | balance lab (`Lab rr / mirror`, `RoleBot`, `RandomLabBot`); results of past experiments in docs/lab |
+| `src/test/.../lab` | balance lab (`Lab rr / mirror`, generated bosses via `BossLabBot`, `RoleBot`, `RandomLabBot`); results of past experiments in docs/lab |
 
 To add a rule: add its constant to `Rules`, put the logic in the phase class of its step (or a new
 phase called from `GameState.playTurn`), report what happened through an event in `TurnResult`,

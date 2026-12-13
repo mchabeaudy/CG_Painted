@@ -2,8 +2,7 @@
 """Regenerates config/level{1,2,3}/Boss.java from tools/bosses/Boss.template.java.
 
 The three bosses share one engine; LEVEL switches its features on (see the flags at the top of
-the template). The engine is a placeholder for the roles rules (painter / attacker), ported from the
-lab's RoleBot. Run from the repository root:
+the template). Run from the repository root:
 
     python3 tools/bosses/gen_bosses.py
 """
