@@ -32,6 +32,8 @@ import java.util.List;
  */
 final class RobotView {
 
+    /** Part of the frame a robot that starts walking takes to reach its cruising speed. */
+    private static final double WALK_ACCELERATION = 0.3;
 
     private final BoardContext ctx;
     private final GraphicEntityModule graphics;
@@ -53,6 +55,9 @@ final class RobotView {
     private final int cooldownWidth;
     private final Text bug;
     private Direction facing;
+    /** Direction in which the robot walked at constant speed until the end of the last turn, if it did. */
+    private Direction cruising;
+    private Direction cruisingNext;
     private boolean starsShown;
     private double starRotation;
     private boolean tinted;
@@ -282,11 +287,33 @@ final class RobotView {
         return facing;
     }
 
-    /** Walks to the square, arriving at the end of the move phase. */
-    void slideTo(Point p) {
-        group.setX(grid.centerX(p.getX()), Curve.EASE_IN_AND_OUT)
-                .setY(grid.centerY(p.getY()), Curve.EASE_IN_AND_OUT);
-        graphics.commitEntityState(MOVE_END, group);
+    /**
+     * Walks to the square. A robot that does nothing else this turn ({@code free}) walks until the
+     * end of the frame: at constant speed when it already walked this way last turn, otherwise it
+     * speeds up during {@link #WALK_ACCELERATION} of the frame, then goes on at constant speed. Another robot
+     * walks during the move phase only, easing in and out.
+     */
+    void slideTo(Point from, Point to, Direction direction, boolean free) {
+        if (!free) {
+            group.setX(grid.centerX(to.getX()), Curve.EASE_IN_AND_OUT)
+                    .setY(grid.centerY(to.getY()), Curve.EASE_IN_AND_OUT);
+            graphics.commitEntityState(MOVE_END, group);
+            return;
+        }
+        if (cruising != direction) {
+            // constant speed afterwards is the speed reached at the end of the acceleration:
+            // (1 - done) / (WALK_END - a) = 2 * done / a  with a = WALK_ACCELERATION
+            double a = WALK_ACCELERATION;
+            double done = a / (2 * (WALK_END - a) + a);
+            group.setX(grid.centerX(from.getX()) + (int) Math.round(done * (grid.centerX(to.getX()) - grid.centerX(from.getX()))),
+                    Curve.EASE_IN)
+                    .setY(grid.centerY(from.getY()) + (int) Math.round(done * (grid.centerY(to.getY()) - grid.centerY(from.getY()))),
+                            Curve.EASE_IN);
+            graphics.commitEntityState(a, group);
+        }
+        group.setX(grid.centerX(to.getX()), Curve.LINEAR).setY(grid.centerY(to.getY()), Curve.LINEAR);
+        graphics.commitEntityState(WALK_END, group);
+        cruisingNext = direction;
     }
 
     /** A dash: a fast slide (accelerating hard, then braking) from {@code start} to {@code end}, the robot leans forward. */
@@ -427,6 +454,9 @@ final class RobotView {
     }
 
     void endUpdate() {
+        // a robot cruises (keeps its speed) only if it walked all the frame, in the same direction
+        cruising = cruisingNext;
+        cruisingNext = null;
         if (bugAge == 0) {
             bugAge = 1;
         }

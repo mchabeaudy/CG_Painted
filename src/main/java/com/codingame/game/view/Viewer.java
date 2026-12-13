@@ -54,6 +54,8 @@ import java.util.Set;
  *                stars
  *   0.86 - 1.00  stun stars of robots no longer stunned fade out
  * </pre>
+ * Exceptions for continuous motion (see {@link Timeline}): a robot that only walks walks until the end
+ * of the frame, and a bomb already rolling rolls at constant speed over the whole frame.
  * No entity is created after {@link #init}: effects use pre-created pools.
  */
 public class Viewer {
@@ -211,7 +213,7 @@ public class Viewer {
 
         robotViews.values().forEach(RobotView::startUpdate);
         showCrashes(result.getCrashes());
-        animateMoves(result.getMoves());
+        animateMoves(result);
         result.getPortalJumps().forEach(jump -> robotViews.get(jump.getRobotId()).jump(jump));
         animateDashes(result.getDashes());
         animateSwaps(result.getSwaps());
@@ -248,14 +250,27 @@ public class Viewer {
         return new int[] {state.teamScore(0), state.teamScore(1)};
     }
 
-    private void animateMoves(List<MoveEvent> moves) {
-        for (MoveEvent move : moves) {
+    /**
+     * Walks. A robot that does nothing else with its position this turn walks until the end of the
+     * frame (continuous motion from turn to turn); the others walk first, then the phases that
+     * involve them follow.
+     */
+    private void animateMoves(TurnResult result) {
+        Set<Integer> busy = new HashSet<>(result.getTackledRobotIds());
+        result.getPortalJumps().forEach(j -> busy.add(j.getRobotId()));
+        result.getDashes().forEach(d -> busy.add(d.getRobotId()));
+        result.getSwaps().forEach(s -> {
+            busy.add(s.getAttackerRobotId());
+            busy.add(s.getPainterRobotId());
+        });
+        result.getExplosions().forEach(e -> busy.addAll(e.getStunnedRobotIds()));
+        for (MoveEvent move : result.getMoves()) {
             RobotView view = robotViews.get(move.getRobotId());
             view.face(move.getDirection(), 0);
             if (move.isBlocked()) {
                 view.bump(move.getFrom(), move.getDirection());
             } else {
-                view.slideTo(move.getTo());
+                view.slideTo(move.getFrom(), move.getTo(), move.getDirection(), !busy.contains(move.getRobotId()));
             }
         }
     }
@@ -345,11 +360,22 @@ public class Viewer {
      */
     private void animateBombs(TurnResult result, PaintSchedule schedule) {
         result.getLaunches().forEach(this::launch);
+        Map<Integer, Integer> explosionSubSteps = new HashMap<>();
+        result.getExplosions().forEach(e -> explosionSubSteps.put(e.getBombId(), e.getSubStep()));
+        Map<Integer, Integer> rollCounts = new HashMap<>();
+        for (int subStep = 1; subStep <= Rules.BOMB_SPEED; subStep++) {
+            result.getBombMoves(subStep).forEach(move -> rollCounts.merge(move.getBombId(), 1, Integer::sum));
+        }
+        Map<Integer, Integer> rolled = new HashMap<>();
         for (int subStep = 0; subStep <= Rules.BOMB_SPEED; subStep++) {
             for (BombMove move : result.getBombMoves(subStep)) {
                 BombView view = bombsById.get(move.getBombId());
                 if (view != null) {
-                    view.roll(move);
+                    int id = move.getBombId();
+                    int number = rolled.merge(id, 1, Integer::sum);
+                    int explosion = explosionSubSteps.getOrDefault(id, -1);
+                    view.roll(move, rollStart(number, rollCounts.get(id), explosion),
+                            rollEnd(number, rollCounts.get(id), explosion));
                 }
             }
             for (Explosion explosion : result.getExplosions()) {
