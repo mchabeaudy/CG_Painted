@@ -11,22 +11,48 @@ import javax.tools.ToolProvider;
 
 /**
  * Regenerates src/main/resources/view/demo.js, the replay displayed on the game page, from a game
- * between league bosses (2 vs 2).
+ * between league bosses (2 vs 2, 2 robots per player in league 3).
  *
  * <pre>
  * Usage: DemoExporter [league] [seed] [noise] [noiseSeed] [out]
- * (default: league 2, seed 7, noise 0.12, noiseSeed 3: a close game with dashes, tackles, bombs,
- * swaps and portal jumps; noise 0 gives the mirror game of the plain bosses). With noise > 0 every seat gets its own random stream (noiseSeed * 10 +
- * seat) and plays a random step instead of its plan with that probability, so the demo is not a mirror image.
+ * (default: league 3, seed 20, noise 0.12, noiseSeed 5: a close game with dashes, tackles,
+ * bombs, swaps and portal jumps; noise 0 gives the mirror game of the plain bosses). With noise > 0 every seat
+ * gets its own random stream (noiseSeed * 10 + seat) and plays a random step instead of its plan with that
+ * probability, so the demo is not a mirror image.
+ * To keep the file small and the replay clean, the exported views drop the tooltip module data (hover
+ * texts) and the end screen module data of the last frame (full-screen logo and ranking), see {@link #strip}.
  * </pre>
  */
 public class DemoExporter {
 
+    /**
+     * Removes the data the demo does not need from a view frame: the tooltip module data and, on the last
+     * frame, the end screen module data. A frame is a header line ("KEY_FRAME n") followed by a JSON object.
+     */
+    static String strip(String view, boolean last) {
+        Gson gson = new com.google.gson.GsonBuilder().disableHtmlEscaping().create();
+        String[] lines = view.split("\\n", -1);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            if (line.startsWith("{")) {
+                JsonObject o = gson.fromJson(line, JsonObject.class);
+                o.remove("tooltips");
+                if (last) {
+                    o.remove("endScreen");
+                }
+                line = gson.toJson(o);
+            }
+            sb.append(i > 0 ? "\n" : "").append(line);
+        }
+        return sb.toString();
+    }
+
     public static void main(String[] args) throws Exception {
-        int league = args.length > 0 ? Integer.parseInt(args[0]) : 2;
-        long seed = args.length > 1 ? Long.parseLong(args[1]) : 7L;
+        int league = args.length > 0 ? Integer.parseInt(args[0]) : 3;
+        long seed = args.length > 1 ? Long.parseLong(args[1]) : 20L;
         double noise = args.length > 2 ? Double.parseDouble(args[2]) : 0.12;
-        long noiseSeed = args.length > 3 ? Long.parseLong(args[3]) : 3L;
+        long noiseSeed = args.length > 3 ? Long.parseLong(args[3]) : 5L;
         Path out = args.length > 4 ? Paths.get(args[4]) : Paths.get("src", "main", "resources", "view", "demo.js");
 
         Path bossDir = Paths.get("target", "bosses", "level" + league);
@@ -53,7 +79,9 @@ public class DemoExporter {
 
         JsonObject demo = new JsonObject();
         JsonArray views = new JsonArray();
-        result.views.forEach(views::add);
+        for (int i = 0; i < result.views.size(); i++) {
+            views.add(strip(result.views.get(i), i == result.views.size() - 1));
+        }
         demo.add("views", views);
         JsonArray agents = new JsonArray();
         for (AgentData agent : result.agents) {
@@ -66,7 +94,7 @@ public class DemoExporter {
         }
         demo.add("agents", agents);
 
-        Files.writeString(out, "export const demo = " + new Gson().toJson(demo) + ";\n");
+        Files.writeString(out, "export const demo = " + new com.google.gson.GsonBuilder().disableHtmlEscaping().create().toJson(demo) + ";\n");
         long tackles = result.summaries.stream().filter(l -> l.contains("tackled")).count();
         long stuns = result.summaries.stream().filter(l -> l.contains("stunned")).count();
         long[] used = new long[3];
