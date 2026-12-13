@@ -144,7 +144,7 @@ public final class SpawnPlacer {
         boolean corridor = grid.freeNeighbours(x, y) == 2
                 && (grid.isFree(x - 1, y) == grid.isFree(x + 1, y) || grid.isFree(x, y - 1) == grid.isFree(x, y + 1));
         double centrality = 1 - (Math.abs(x - w / 2.0) / (w / 2.0) + Math.abs(y - (h - 1) / 2.0) / (h / 2.0)) / 2;
-        return best + (corridor ? 3 : 0) + 8 * centrality;
+        return best + (corridor ? 3 : 0) + 16 * centrality;
     }
 
     /** Candidates kept for the random pick of a portal. */

@@ -215,7 +215,7 @@ symmetric to each other: spawns are placed one per horizontal band, alternating 
 and player 2). Spawn squares are painted at the start (attackers' too). Map styles (shown in the
 viewer and the game summary): Arena, Maze, Caves, Rooms, Lanes, Islands. League 1 only uses Arena.
 Portals (league 2+, ~50% of maps): 1 or 2 pairs, each linking a square of team 0's half to its mirror
-image. They are placed for rolling bombs (`SpawnPlacer.portalScore`): never on the outer ring, far from
+image. They are placed for rolling bombs (`SpawnPlacer.portalScore`): never on the outer ring, centrality weighs heavily, far from
 spawns and from other portals, walking distance to the mirror >= 3w/5, and bomb lines on both sides: for
 some direction d, a free run >= 3 behind the entrance (bomb rolled in along d) and >= 3 ahead of the exit
 (the bomb keeps d). Score = run lengths + bonus when the exit run ends nearer the centre + corridor
