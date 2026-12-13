@@ -209,6 +209,48 @@ class MapGeneratorTest {
         }
     }
 
+    private static int freeRun(GeneratedMap map, Point p, int dx, int dy) {
+        int n = 0;
+        int x = p.getX() + dx;
+        int y = p.getY() + dy;
+        while (x >= 0 && y >= 0 && x < map.getWidth() && y < map.getHeight() && !map.isWall(x, y)) {
+            n++;
+            x += dx;
+            y += dy;
+        }
+        return n;
+    }
+
+    /** Portals are useful for rolling bombs: a straight run into the entrance and out of the exit, inside the ring. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("specs")
+    void portalsSuitRollingBombs(String name, MapSpec spec) {
+        if (!spec.portals) {
+            return;
+        }
+        int[][] dirs = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        int checked = 0;
+        for (long seed = 0; seed < 500; seed++) {
+            GeneratedMap map = generate(spec, seed);
+            for (Point[] pair : map.getPortalPairs()) {
+                checked++;
+                Point p = pair[0];
+                Point m = pair[1];
+                assertEquals(map.mirror(p), m);
+                for (Point q : pair) {
+                    assertTrue(q.getX() > 0 && q.getY() > 0 && q.getX() < map.getWidth() - 1
+                            && q.getY() < map.getHeight() - 1, "portal on the outer ring " + q + "\n" + ascii(map));
+                }
+                boolean ok = false;
+                for (int[] d : dirs) {
+                    ok |= freeRun(map, p, -d[0], -d[1]) >= 3 && freeRun(map, m, d[0], d[1]) >= 3;
+                }
+                assertTrue(ok, "no bomb line through the portal " + p + "\n" + ascii(map));
+            }
+        }
+        assertTrue(checked > 100);
+    }
+
     /** Sanity check of the spawn mirroring: both teams own as many squares by Voronoi split. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("specs")

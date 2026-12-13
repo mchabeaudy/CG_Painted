@@ -214,7 +214,13 @@ spawns are the mirror images of player 0's and player 3's those of player 2's (a
 symmetric to each other: spawns are placed one per horizontal band, alternating between player 0
 and player 2). Spawn squares are painted at the start (attackers' too). Map styles (shown in the
 viewer and the game summary): Arena, Maze, Caves, Rooms, Lanes, Islands. League 1 only uses Arena.
-Portals (league 2+, ~50% of maps): 1 or 2 pairs, each linking a square to its mirror image.
+Portals (league 2+, ~50% of maps): 1 or 2 pairs, each linking a square of team 0's half to its mirror
+image. They are placed for rolling bombs (`SpawnPlacer.portalScore`): never on the outer ring, far from
+spawns and from other portals, walking distance to the mirror >= 3w/5, and bomb lines on both sides: for
+some direction d, a free run >= 3 behind the entrance (bomb rolled in along d) and >= 3 ahead of the exit
+(the bomb keeps d). Score = run lengths + bonus when the exit run ends nearer the centre + corridor
+bonus (2 opposite free neighbours) + centrality; one of the 4 best squares is drawn from the seeded
+Random. With no such square the pair is not placed (maps then have fewer portals).
 
 Sizes (odd width, `League.java`), from the lab (exp4: with one painting robot per team, maps of
 13–15 × 8–10 and 17–21 × 12–14 give 70–80% coverage at turn 100 with strong bots; league 1 keeps

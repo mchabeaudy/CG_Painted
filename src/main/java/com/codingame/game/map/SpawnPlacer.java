@@ -101,10 +101,61 @@ public final class SpawnPlacer {
         return from.isEmpty() ? null : from.get(random.nextInt(from.size()));
     }
 
+    /** Free squares in a row from (x, y) (excluded) along (dx, dy), at most {@code cap}. */
+    static int run(MapGrid grid, int x, int y, int dx, int dy, int cap) {
+        int n = 0;
+        while (n < cap && grid.isFree(x + (n + 1) * dx, y + (n + 1) * dy)) {
+            n++;
+        }
+        return n;
+    }
+
+    /** Shortest run (entry or exit) a portal needs for bombs to be rolled through it. */
+    static final int MIN_RUN = 3;
+
+    /**
+     * Interest of a portal square for rolling bombs, or -1 when no entry direction works. A bomb
+     * rolled in direction d enters p (needs a free run of at least {@link #MIN_RUN} behind p) and
+     * leaves at the mirror square m still moving along d (needs a free run ahead of m, the better
+     * when it ends near the middle of the board). Corridor squares and central squares score more.
+     */
+    static double portalScore(MapGrid grid, Point p) {
+        int w = grid.getWidth();
+        int h = grid.getHeight();
+        Point m = grid.mirror(p);
+        double best = -1;
+        for (int[] d : MapGrid.DIRS) {
+            int entry = run(grid, p.getX(), p.getY(), -d[0], -d[1], 6);
+            int exit = run(grid, m.getX(), m.getY(), d[0], d[1], 6);
+            if (entry < MIN_RUN || exit < MIN_RUN) {
+                continue;
+            }
+            int ex = m.getX() + exit * d[0];
+            int ey = m.getY() + exit * d[1];
+            double toCentre = Math.abs(m.getX() - w / 2.0) + Math.abs(m.getY() - h / 2.0)
+                    - Math.abs(ex - w / 2.0) - Math.abs(ey - h / 2.0);
+            best = Math.max(best, entry + exit + (toCentre > 0 ? 2 : 0));
+        }
+        if (best < 0) {
+            return -1;
+        }
+        int x = p.getX();
+        int y = p.getY();
+        boolean corridor = grid.freeNeighbours(x, y) == 2
+                && (grid.isFree(x - 1, y) == grid.isFree(x + 1, y) || grid.isFree(x, y - 1) == grid.isFree(x, y + 1));
+        double centrality = 1 - (Math.abs(x - w / 2.0) / (w / 2.0) + Math.abs(y - (h - 1) / 2.0) / (h / 2.0)) / 2;
+        return best + (corridor ? 3 : 0) + 8 * centrality;
+    }
+
+    /** Candidates kept for the random pick of a portal. */
+    private static final int TOP = 4;
+
     /**
      * Portal pairs: each links a square p of the left part to its symmetric image. Portals are far
-     * from every spawn, not next to each other, and only placed where walking from p to its image
-     * is long (so the shortcut matters).
+     * from every spawn, not next to each other, away from the outer ring, and only placed where
+     * walking from p to its image is long (so the shortcut matters). Squares are scored by
+     * {@link #portalScore}; one of the best {@value #TOP} is drawn. Without any scored square no
+     * pair is placed (a portal that bombs cannot use is not worth it).
      */
     public static List<Point[]> portals(MapGrid grid, List<Point> spawns0, int pairs, Random random) {
         int w = grid.getWidth();
@@ -118,7 +169,8 @@ public final class SpawnPlacer {
         List<Point[]> result = new ArrayList<>();
         List<Point> taken = new ArrayList<>();
         for (int k = 0; k < pairs; k++) {
-            List<Point> candidates = new ArrayList<>();
+            List<Point> scored = new ArrayList<>();
+            java.util.Map<Point, Double> score = new java.util.HashMap<>();
             for (int y = 0; y < h; y++) {
                 for (int x = 1; x <= w / 2 - 2; x++) {
                     if (!grid.isFree(x, y) || grid.freeNeighbours(x, y) < 2
@@ -138,14 +190,21 @@ public final class SpawnPlacer {
                     Point m = grid.mirror(p);
                     int walk = Connectivity.distances(grid, y * w + x)[m.getY()][m.getX()];
                     if (walk >= (w * 3) / 5) {
-                        candidates.add(p);
+                        if (y > 0 && y < h - 1) {
+                            double s = portalScore(grid, p);
+                            if (s >= 0) {
+                                scored.add(p);
+                                score.put(p, s);
+                            }
+                        }
                     }
                 }
             }
-            if (candidates.isEmpty()) {
+            if (scored.isEmpty()) {
                 break;
             }
-            Point p = candidates.get(random.nextInt(candidates.size()));
+            scored.sort((a, b) -> Double.compare(score.get(b), score.get(a)));
+            Point p = scored.get(random.nextInt(Math.min(TOP, scored.size())));
             Point m = grid.mirror(p);
             result.add(new Point[] {p, m});
             taken.add(p);

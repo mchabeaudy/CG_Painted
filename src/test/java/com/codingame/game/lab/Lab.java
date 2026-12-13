@@ -111,6 +111,8 @@ public final class Lab {
         long[] nanos = new long[2];
         long[] maxNanos = new long[2];
         int[] streak = new int[64];
+        /** Bomb moves through a portal. */
+        int bombJumps;
 
         int winner() {
             return Integer.compare(scores[0], scores[1]);
@@ -216,6 +218,7 @@ public final class Lab {
             g.bombs[Rules.team(l.getPlayer())]++;
             g.fuseBombs[Rules.team(l.getPlayer())] += l.getFuse() > 0 ? 1 : 0;
         });
+        r.getBombMoves().forEach(m -> g.bombJumps += m.isPortalJump() ? 1 : 0);
         r.getSwaps().forEach(s -> g.swaps[state.getRobot(s.getAttackerRobotId()).getTeam()]++);
         r.getDashes().forEach(d -> {
             Robot dasher = state.getRobot(d.getRobotId());
@@ -378,6 +381,7 @@ public final class Lab {
         Map<String, double[]> matrix = new LinkedHashMap<>();
         double[] seat = new double[3];
         List<Game> games = run(level, seeds, pairs);
+        System.out.printf("bomb portal jumps per game: %.2f (%d games)%n", games.stream().mapToInt(x -> x.bombJumps).sum() / (double) games.size(), games.size());
         for (Game g : games) {
             seat[0]++;
             seat[1] += g.winner() > 0 ? 1 : g.winner() == 0 ? 0.5 : 0;
