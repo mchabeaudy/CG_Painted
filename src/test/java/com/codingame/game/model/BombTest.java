@@ -91,10 +91,65 @@ class BombTest {
     }
 
     @Test
-    void bombsRollOverPortals() {
-        GameState state = launched("BOMB RIGHT", "dP...P..");
+    void bombEnteringAPortalExitsFromTheLinkedPortalWithTheSameDirectionAndOneSquareOfFuse() {
+        GameState state = launched("BOMB RIGHT 5", "dP...P..");
+        TurnResult result = state.playTurn(2);
+        Bomb bomb = onlyBomb(state);
+        assertEquals(Point.of(6, 0), bomb.getPosition(), "jumped to 5 in sub-step 1, rolled to 6 in sub-step 2");
+        assertEquals(Direction.RIGHT, bomb.getDirection());
+        assertEquals(3, bomb.getFuse(), "the jump counts as a single square");
+        BombMove jump = result.getBombMoves(1).get(0);
+        assertEquals(Point.of(1, 0), jump.getEntry());
+        assertEquals(Point.of(5, 0), jump.getTo());
+        assertTrue(result.getBombMoves(2).get(0).getEntry() == null);
+    }
+
+    @Test
+    void bombLaunchedOnAPortalDoesNotJumpAtLaunchAndAnExitBombDoesNotJumpBack() {
+        GameState state = state("dP.....P");
+        state.getRobot(6).setPosition(Point.of(1, 0));
+        command(state, 6, "BOMB RIGHT");
+        state.playTurn(1);
+        assertEquals(Point.of(1, 0), onlyBomb(state).getPosition());
+        command(state, 6, "WAIT");
         state.playTurn(2);
-        assertEquals(Point.of(2, 0), onlyBomb(state).getPosition());
+        assertEquals(Point.of(3, 0), onlyBomb(state).getPosition(), "rolls away from the portal it was launched on");
+    }
+
+    @Test
+    void bombExplodesOnThePortalExitWhenARobotStandsThere() {
+        GameState state = state("dP..DP..");
+        state.getRobot(9).setPosition(Point.of(5, 0));
+        addBomb(state, 2, Point.of(0, 0), Direction.RIGHT);
+        TurnResult result = state.playTurn(1);
+        Explosion explosion = onlyExplosion(result);
+        assertEquals(Point.of(5, 0), explosion.getImpact());
+        assertEquals(Explosion.Cause.ROBOT, explosion.getCause());
+        assertEquals(1, explosion.getSubStep());
+        assertEquals(List.of(9), explosion.getStunnedRobotIds());
+        assertTrue(state.getBombs().isEmpty());
+    }
+
+    @Test
+    void bombEnteringAPortalWhoseExitHoldsAnotherBombCollidesThere() {
+        GameState state = state("dP...P..", "########");
+        addBomb(state, 2, Point.of(0, 0), Direction.RIGHT);
+        addBomb(state, 3, Point.of(5, 0), Direction.DOWN);
+        TurnResult result = state.playTurn(1);
+        assertEquals(2, result.getExplosions().size());
+        Explosion explosion = result.getExplosions().stream()
+                .filter(e -> e.getCause() == Explosion.Cause.BOMB).findFirst().orElseThrow();
+        assertEquals(Point.of(5, 0), explosion.getImpact());
+    }
+
+    @Test
+    void bombEnteringAPortalWhoseExitBombRollsAwayDoesNotCollide() {
+        GameState state = state("dP...P....");
+        addBomb(state, 2, Point.of(0, 0), Direction.RIGHT);
+        addBomb(state, 3, Point.of(5, 0), Direction.RIGHT);
+        TurnResult result = state.playTurn(1);
+        assertTrue(result.getExplosions().isEmpty());
+        assertEquals(List.of(6, 7), state.getBombs().stream().map(b -> b.getPosition().getX()).sorted().toList());
     }
 
     @Test

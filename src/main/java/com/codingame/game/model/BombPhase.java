@@ -72,6 +72,7 @@ final class BombPhase {
     private final Board board;
     /** The bombs of the game state, changed in place. */
     private final List<Bomb> bombs;
+    private final Map<Point, Point> portalExits = new HashMap<>();
     private final Orders orders;
     private final BombFactory factory;
     /** Robots tackled earlier this turn: they launch nothing. */
@@ -86,9 +87,10 @@ final class BombPhase {
     private final Set<Integer> hitRobotIds = new LinkedHashSet<>();
 
     /** @param tackledIds robots tackled by a dash earlier this turn (knocked out: they launch nothing) */
-    BombPhase(Board board, List<Robot> robots, List<Bomb> bombs, Orders orders, BombFactory factory,
+    BombPhase(Board board, List<Portal> portals, List<Robot> robots, List<Bomb> bombs, Orders orders, BombFactory factory,
             Set<Integer> tackledIds) {
         this.board = board;
+        portals.forEach(p -> portalExits.put(p.getPosition(), p.getExit()));
         this.bombs = bombs;
         this.orders = orders;
         this.factory = factory;
@@ -128,24 +130,30 @@ final class BombPhase {
      * current square;</li>
      * <li>a bomb entering the square of a bomb exploding in place, or the same square as another
      * bomb, explodes on that square;</li>
-     * <li>the other bombs roll one square (a lit fuse burns one square);</li>
+     * <li>the other bombs roll one square (a lit fuse burns one square); a bomb entering a portal
+     * square is moved at once to the linked portal square, keeping its direction (still one square);</li>
      * <li>a bomb that entered a robot's square explodes there (whoever the robot belongs to);</li>
      * <li>a bomb whose fuse is spent explodes on its new square.</li>
      * </ol>
      */
     private void roll(int subStep) {
         List<Bomb> rolling = new ArrayList<>(bombs);
-        Map<Bomb, BombRoll.Impact> impacts = BombRoll.collisions(board, rolling);
+        Map<Bomb, BombRoll.Impact> impacts = BombRoll.collisions(board, portalExits, rolling);
         rolling.removeAll(impacts.keySet());
 
         for (Bomb bomb : rolling) {
             Point from = bomb.getPosition();
-            bomb.roll();
-            moves.add(new BombMove(bomb.getId(), subStep, from, bomb.getPosition()));
+            Point entry = bomb.next();
+            Point exit = BombRoll.destination(portalExits, bomb);
+            bomb.roll(exit);
+            moves.add(exit.equals(entry) ? new BombMove(bomb.getId(), subStep, from, exit)
+                    : new BombMove(bomb.getId(), subStep, from, entry, exit));
         }
         impacts.forEach((bomb, impact) -> {
             if (!impact.at().equals(bomb.getPosition())) {
-                moves.add(new BombMove(bomb.getId(), subStep, bomb.getPosition(), impact.at()));
+                Point entry = bomb.next();
+                moves.add(entry.equals(impact.at()) ? new BombMove(bomb.getId(), subStep, bomb.getPosition(), impact.at())
+                        : new BombMove(bomb.getId(), subStep, bomb.getPosition(), entry, impact.at()));
             }
             explode(bomb, impact.at(), subStep, impact.cause());
         });

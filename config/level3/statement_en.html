@@ -61,7 +61,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li>Squares are <b>walls</b> (nothing crosses them, nor the map edge), neutral, or painted by a team. The squares where your robots start are already painted.</li>
 <li>The map is <b>symmetric</b> (mirror or half-turn): team <const>0</const> starts on the left, team <const>1</const> on the right.</li>
 <li>Map styles: Arena, Maze, Caves, Rooms, Lanes, Islands. There is always a long straight corridor for bombs.</li>
-<li><b>Portals</b> (about half of the maps): stepping on a portal teleports the robot to its linked portal, once (no jump on arrival). If the exit is taken, the robot stays put. Bombs and dashes ignore portals.</li>
+<li><b>Portals</b> (about half of the maps): stepping on a portal teleports the robot to its linked portal, once (no jump on arrival). If the exit is taken, the robot stays put. Rolling bombs use portals too (a jump counts as one square); dashes ignore them.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Movement and collisions</h3>
 <p>Every turn, every robot gets one command and <b>all commands are resolved simultaneously</b>. A move fails (the robot stays) when:</p>

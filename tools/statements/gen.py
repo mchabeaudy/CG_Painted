@@ -282,11 +282,11 @@ def rules_section():
                               'toujours un long couloir droit pour les bombes.')))
         items.append(new(2, t('<b>Portals</b> (about half of the maps): stepping on a portal teleports the robot to '
                               'its linked portal, once (no jump on arrival). If the exit is taken, the robot stays '
-                              'put. Bombs and dashes ignore portals.',
+                              'put. Rolling bombs use portals too (a jump counts as one square); dashes ignore them.',
                               '<b>Portails</b> (environ une carte sur deux) : marcher sur un portail téléporte le '
                               'robot sur le portail lié, une seule fois (pas de nouveau saut à l\'arrivée). Si la '
-                              'sortie est occupée, le robot reste sur place. Bombes et dashes ignorent les '
-                              'portails.')))
+                              'sortie est occupée, le robot reste sur place. Les bombes roulantes les utilisent aussi (un saut compte pour '
+                              'une case) ; les dashes les ignorent.')))
     out.append(ul(items))
 
     # Turn, movement, collisions

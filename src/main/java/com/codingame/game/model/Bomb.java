@@ -53,9 +53,9 @@ public final class Bomb {
         return position.add(direction);
     }
 
-    /** Rolls one square forward; a lit fuse burns one square. */
-    void roll() {
-        position = next();
+    /** Rolls one square forward to {@code destination} (the next square, or a portal exit); a lit fuse burns one square. */
+    void roll(Point destination) {
+        position = destination;
         if (fuse != Rules.NO_FUSE) {
             fuse--;
         }

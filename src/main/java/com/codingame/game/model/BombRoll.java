@@ -18,11 +18,13 @@ final class BombRoll {
     }
 
     private final Board board;
+    private final Map<Point, Point> portalExits;
     private final List<Bomb> rolling;
     private final Map<Bomb, Impact> impacts = new LinkedHashMap<>();
 
-    private BombRoll(Board board, List<Bomb> rolling) {
+    private BombRoll(Board board, Map<Point, Point> portalExits, List<Bomb> rolling) {
         this.board = board;
+        this.portalExits = portalExits;
         this.rolling = rolling;
     }
 
@@ -32,12 +34,21 @@ final class BombRoll {
      * @param rolling the bombs on the board
      * @return the impact of every bomb that explodes before moving, in resolution order
      */
-    static Map<Bomb, Impact> collisions(Board board, List<Bomb> rolling) {
-        BombRoll roll = new BombRoll(board, List.copyOf(rolling));
+    static Map<Bomb, Impact> collisions(Board board, Map<Point, Point> portalExits, List<Bomb> rolling) {
+        BombRoll roll = new BombRoll(board, portalExits, List.copyOf(rolling));
         roll.findBombsExplodingInPlace(roll.rolling);
         roll.findBombsEnteringATakenSquare(roll.rolling.stream()
                 .filter(b -> !roll.impacts.containsKey(b)).collect(Collectors.toList()));
         return roll.impacts;
+    }
+
+    /** Square where the bomb ends its sub-step: the square ahead, or the linked portal if that one is a portal. */
+    static Point destination(Map<Point, Point> portalExits, Bomb bomb) {
+        return portalExits.getOrDefault(bomb.next(), bomb.next());
+    }
+
+    private Point destination(Bomb bomb) {
+        return destination(portalExits, bomb);
     }
 
     /** Rules 1 and 2: a wall ahead, or two bombs crossing each other. */
@@ -49,7 +60,7 @@ final class BombRoll {
         }
         for (Bomb a : bombs) {
             for (Bomb b : bombs) {
-                boolean crossing = a != b && a.next().equals(b.getPosition()) && b.next().equals(a.getPosition());
+                boolean crossing = a != b && destination(a).equals(b.getPosition()) && destination(b).equals(a.getPosition());
                 if (crossing && !impacts.containsKey(a) && !impacts.containsKey(b)) {
                     impacts.put(a, new Impact(a.getPosition(), Explosion.Cause.BOMB));
                     impacts.put(b, new Impact(b.getPosition(), Explosion.Cause.BOMB));
@@ -68,9 +79,9 @@ final class BombRoll {
         Map<Point, Bomb> staying = new LinkedHashMap<>();
         impacts.forEach((bomb, impact) -> staying.put(impact.at(), bomb));
         Map<Point, Long> entering = bombs.stream()
-                .collect(Collectors.groupingBy(Bomb::next, Collectors.counting()));
+                .collect(Collectors.groupingBy(this::destination, Collectors.counting()));
         for (Bomb bomb : bombs) {
-            Point next = bomb.next();
+            Point next = destination(bomb);
             if (staying.containsKey(next) || entering.get(next) > 1) {
                 impacts.put(bomb, new Impact(next, Explosion.Cause.BOMB));
             }

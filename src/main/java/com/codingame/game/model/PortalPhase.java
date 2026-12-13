@@ -12,8 +12,8 @@ import java.util.stream.Collectors;
 /**
  * Step 3 of the turn: a robot that walked into a portal square is transported to the linked
  * portal, unless a robot stands there or another robot is transported to the same exit (then it
- * stays on the entrance). Arriving through a portal never triggers another jump. Bombs ignore
- * portals.
+ * stays on the entrance). Arriving through a portal never triggers another jump. Rolling bombs
+ * use portals in the bomb phase ({@link BombPhase}).
  */
 final class PortalPhase {
 

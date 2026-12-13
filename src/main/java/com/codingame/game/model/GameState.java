@@ -158,7 +158,7 @@ public class GameState {
         SwapPhase.Outcome swaps = SwapPhase.play(robots, orders, tackled);         // 5. swaps
         // 6. bombs. Unlike the other phases, which keep only the board, a BombPhase holds the state of
         // one turn (robots per square, robots hit), so a new one is built every turn.
-        BombPhase.Outcome bombResult = new BombPhase(board, robots, bombs, orders, this::addBomb, tackled).play();
+        BombPhase.Outcome bombResult = new BombPhase(board, portals, robots, bombs, orders, this::addBomb, tackled).play();
         Set<Integer> knockedOut = new HashSet<>(tackled);
         knockedOut.addAll(bombResult.hitRobotIds());
         List<PaintPhase.Claim> claims = PaintPhase.claims(robots, orders, knockedOut, dashes.events()); // 7. painters

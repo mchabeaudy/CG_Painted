@@ -88,12 +88,18 @@ out, the game ends there. Then, in this order (`GameState.playTurn`, one phase c
       or swapped onto it) explodes there (sub-step 0). A bomb sharing its square with a robot of
       its owner's team (its launcher, or a teammate) does not explode.
    2. **Rolling.** The bombs roll one square per sub-step (sub-steps 1 and 2). In each sub-step:
-      1. a bomb whose next square is a wall or outside the board explodes on its current square;
+      1. a bomb whose next square is a wall or outside the board explodes on its current square
+         (a portal square is not a wall);
       2. two bombs crossing each other (each entering the other's square) both explode, each on
          its current square;
       3. a bomb entering the square of a bomb exploding in place (1–2), or the same square as
          another bomb, explodes on that square;
-      4. the other bombs move one square (the fuse, if any, decreases by 1);
+      4. the other bombs move one square (the fuse, if any, decreases by 1). A bomb that moves
+         onto a portal square is moved at once to the linked portal square, keeping its direction
+         (one square moved, fuse −1 once); rules 3, 5 and 6 then apply on the **exit** square, and
+         the cone is computed there with the bomb's direction. In rules 2–3 a bomb's "next square"
+         is that exit square. A bomb never jumps twice in a sub-step and does not jump back;
+
       5. a bomb that entered a square holding a robot explodes there (any robot: enemy, ally or
          own);
       6. a moving bomb whose fuse reached 0 explodes on its new square.
@@ -103,7 +109,9 @@ out, the game ends there. Then, in this order (`GameState.playTurn`, one phase c
      **next** turn, so players see it in their input before it moves. A bomb launched against a
      wall therefore explodes on its launch square during sub-step 1 of the next turn (stunning the
      launcher if it stayed there).
-   - A bomb ignores portals (it rolls over them).
+   - **Bombs and portals.** A bomb teleports only when it *moves onto* a portal square during a
+     rolling sub-step: a bomb launched from, or resting on, a portal square (including an exit it
+     just arrived on) does not teleport and rolls away normally. Dashes still ignore portals.
    - **Explosion** of a bomb travelling in direction d with impact square p: a T-shaped cone
      pointing back toward the thrower — p, p−d, and the two squares beside p−d (walls and squares
      outside the board skipped) — is claimed with the bomb owner's colour. Every robot on p is hit.
@@ -242,7 +250,7 @@ The model exposes for the viewer (`TurnResult`, events in `model/event`): crashe
 robots and their last squares), robots stunned at the start of the turn, moves, portal jumps,
 dashes (`DashEvent`: robot, from, to, direction, tackled robot or -1; `getTackledRobotIds()`),
 swaps (`SwapEvent`: attacker, painter, their squares before the swap), bomb launches (the bomb
-appears on the launcher's square and does not move that turn), bomb moves per sub-step, explosions
+appears on the launcher's square and does not move that turn), bomb moves per sub-step (a move through a portal also carries its entry square), explosions
 (sub-step 0 = trap, 1 or 2; cause WALL/ROBOT/BOMB/FUSE, impact, cone, painted squares, stunned
 robots), painter claims (`PaintEvent`: robot, square, whether it changed colour) and the square
 colour changes.
@@ -264,7 +272,7 @@ colour changes.
 | `model/DashPhase` | step 4: dashes and tackles |
 | `model/SwapPhase` | step 5 |
 | `model/BombPhase` | step 6: trap (sub-step 0), rolling sub-steps 1–2 (moves, fuse), launches, cones |
-| `model/BombRoll` | step 6, one rolling sub-step: which bombs collide before moving (rules 1–3), as `Impact`s |
+| `model/BombRoll` | step 6, one rolling sub-step: which bombs collide before moving (rules 1–3) (a bomb entering a portal is checked at the exit square), as `Impact`s |
 | `model/PaintPhase` | step 7: painter claims |
 | `model/PaintBatch` | step 8: simultaneous painting and conflicts |
 | `model/TimerPhase` | step 9: cooldowns and stuns |

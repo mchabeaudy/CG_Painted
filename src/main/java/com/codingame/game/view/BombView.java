@@ -117,10 +117,28 @@ final class BombView {
         int sign = move.getTo().getX() + move.getTo().getY() > move.getFrom().getX() + move.getFrom().getY()
                 ? 1 : -1;
         graphics.commitEntityState(start, group, sprite);
-        group.setX(grid.centerX(move.getTo().getX()), Curve.LINEAR).setY(grid.centerY(move.getTo().getY()), Curve.LINEAR);
-        angle += sign * ROLL_ANGLE;
-        sprite.setRotation(angle, Curve.LINEAR);
-        graphics.commitEntityState(end, group, sprite);
+        if (move.isPortalJump()) {
+            // rolls into the entry portal while shrinking, then pops out of the linked portal
+            double mid = (start + end) / 2;
+            Point in = move.getEntry();
+            Point out = move.getTo();
+            group.setX(grid.centerX(in.getX()), Curve.LINEAR).setY(grid.centerY(in.getY()), Curve.LINEAR)
+                    .setScale(0.05, Curve.EASE_IN);
+            angle += sign * ROLL_ANGLE / 2;
+            sprite.setRotation(angle, Curve.LINEAR);
+            graphics.commitEntityState(mid - INSTANT, group, sprite);
+            group.setX(grid.centerX(out.getX()), Curve.IMMEDIATE).setY(grid.centerY(out.getY()), Curve.IMMEDIATE);
+            graphics.commitEntityState(mid, group);
+            group.setScale(1, Curve.ELASTIC);
+            angle += sign * ROLL_ANGLE / 2;
+            sprite.setRotation(angle, Curve.LINEAR);
+            graphics.commitEntityState(end, group, sprite);
+        } else {
+            group.setX(grid.centerX(move.getTo().getX()), Curve.LINEAR).setY(grid.centerY(move.getTo().getY()), Curve.LINEAR);
+            angle += sign * ROLL_ANGLE;
+            sprite.setRotation(angle, Curve.LINEAR);
+            graphics.commitEntityState(end, group, sprite);
+        }
         if (fuse > 0) {
             graphics.commitEntityState(end - INSTANT, fuseText);
             fuse--;
