@@ -227,8 +227,9 @@ bomb drops on its launcher's square, wears an arrow for its direction and its fu
 square by square from the next turn), explosion rings and shake, stun stars, portal swirl, bump
 when blocked, crashed robots disintegrating (pixels and a big "BUG" text, the player's card greyed
 out). A robot stunned at the start of the turn shows neither its ignored message nor its ignored
-action. Roles are readable at a glance: painters stand on a round disc and carry a round brush badge,
-attackers on a spiked ring with a hexagonal fist badge, and each player card in the side panel shows the role and
+action. Roles are readable at a glance: each role has its own robot sprite, tinted in the player's
+colour (painter: round body with a paint roller, on a round disc; attacker: armoured body with a bomb
+launcher, on a spiked ring), and each player card in the side panel shows the role and
 its actions (cooldowns). Dashes (slide, tackle hit effect, stun), swaps (the two robots trade
 squares) and painter paint are animated in turn order. Options: DEBUG (coordinates, ids), ROBOT
 MESSAGES. Tooltips on robots (role, cooldowns), bombs, portals.
