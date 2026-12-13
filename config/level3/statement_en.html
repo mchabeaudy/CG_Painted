@@ -18,7 +18,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <div class="statement-section statement-rules">
 <h1><span class="icon icon-rules">&nbsp;</span> <span>Two roles</span></h1>
 <div class="statement-rules-content">
-<p>You are player <var>myId</var>. Players <const>0</const> and <const>1</const> are <b>painters</b>, players <const>2</const> and <const>3</const> are <b>attackers</b>, so every team has one of each and <b>your ally always has the other role</b>. Your role is given in the input (<var>myRole</var>), along with the map and every robot (position, stun, cooldowns); only the commands of your role are accepted.</p>
+<p>You are player <var>myId</var>. Players <const>0</const> and <const>1</const> are <b>painters</b>, players <const>2</const> and <const>3</const> are <b>attackers</b>, so every team has one of each and <b>your ally always has the other role</b>. Your role is given in the input (<var>myRole</var>); only the commands of your role are accepted.</p>
 <div style="display: flex; flex-wrap: wrap; margin: 6px -6px;">
 <div style="flex: 1 1 300px; min-width: 0; margin: 6px; padding: 10px 14px 6px 14px; border: 2px solid #2bb3a3; border-radius: 8px; background: rgba(43, 179, 163, .10);">
 <div style="font-size: 20px; font-weight: 700; color: #2bb3a3; letter-spacing: 1px;">PAINTER <span style="font-size: 12px; font-weight: 400; letter-spacing: 0;">(<var>myRole</var> = 0)</span></div>
@@ -58,7 +58,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <ul>
 <li>A grid of <const>17</const>&ndash;<const>21</const> columns (odd) by <const>12</const>&ndash;<const>14</const> rows. (<const>0</const>,<const>0</const>) is the <b>top-left</b> square: <var>x</var> grows to the right, <var>y</var> grows <b>downwards</b> (<action>UP</action> = <var>y</var> &minus; 1).</li>
 <li>Squares are <b>walls</b> (nothing crosses them, nor the map edge), neutral, or painted by a team. The squares where your robots start are already painted.</li>
-<li>The map is <b>symmetric</b> (mirror or half-turn): team <const>0</const> starts on the left, team <const>1</const> on the right, with mirrored spawns. Both teams are treated fairly.</li>
+<li>The map is <b>symmetric</b> (mirror or half-turn): team <const>0</const> starts on the left, team <const>1</const> on the right.</li>
 <li>Map styles: Arena, Maze, Caves, Rooms, Lanes, Islands. There is always a long straight corridor for bombs.</li>
 <li><b>Portals</b> (about half of the maps): stepping on a portal teleports the robot to its linked portal, once (no jump on arrival). If the exit is taken, the robot stays put. Bombs and dashes ignore portals.</li>
 </ul>
@@ -117,7 +117,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <div class="icon lose"></div>
 <div class="blk">
 <div class="title">Loss Conditions</div>
-<div class="text">Your program times out or outputs an invalid command (your robots disappear but your paint stays), or the enemy team has more squares.</div>
+<div class="text">Your program times out or outputs an invalid command, or the enemy team has more squares.</div>
 </div>
 </div>
 

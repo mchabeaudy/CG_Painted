@@ -20,7 +20,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <div class="statement-section statement-rules">
 <h1><span class="icon icon-rules">&nbsp;</span> <span>Two roles</span></h1>
 <div class="statement-rules-content">
-<p>You are player <var>myId</var>. Players <const>0</const> and <const>1</const> are <b>painters</b>, players <const>2</const> and <const>3</const> are <b>attackers</b>, so every team has one of each and <b>your ally always has the other role</b>. Your role is given in the input (<var>myRole</var>), along with the map and every robot (position, stun, cooldowns); only the commands of your role are accepted.</p>
+<p>You are player <var>myId</var>. Players <const>0</const> and <const>1</const> are <b>painters</b>, players <const>2</const> and <const>3</const> are <b>attackers</b>, so every team has one of each and <b>your ally always has the other role</b>. Your role is given in the input (<var>myRole</var>); only the commands of your role are accepted.</p>
 <div style="display: flex; flex-wrap: wrap; margin: 6px -6px;">
 <div style="flex: 1 1 300px; min-width: 0; margin: 6px; padding: 10px 14px 6px 14px; border: 2px solid #2bb3a3; border-radius: 8px; background: rgba(43, 179, 163, .10);">
 <div style="font-size: 20px; font-weight: 700; color: #2bb3a3; letter-spacing: 1px;">PAINTER <span style="font-size: 12px; font-weight: 400; letter-spacing: 0;">(<var>myRole</var> = 0)</span></div>
@@ -58,8 +58,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <ul>
 <li>A grid of <const>11</const>&ndash;<const>13</const> columns (odd) by <const>7</const>&ndash;<const>9</const> rows. (<const>0</const>,<const>0</const>) is the <b>top-left</b> square: <var>x</var> grows to the right, <var>y</var> grows <b>downwards</b> (<action>UP</action> = <var>y</var> &minus; 1).</li>
 <li>Squares are <b>walls</b> (nothing crosses them, nor the map edge), neutral, or painted by a team. The squares where your robots start are already painted.</li>
-<li>The map is <b>symmetric</b> (mirror or half-turn): team <const>0</const> starts on the left, team <const>1</const> on the right, with mirrored spawns. Both teams are treated fairly.</li>
-<li>League 1 is always played on an open <b>Arena</b>.</li>
+<li>The map is <b>symmetric</b> (mirror or half-turn): team <const>0</const> starts on the left, team <const>1</const> on the right.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Movement and collisions</h3>
 <p>Every turn, every robot gets one command and <b>all commands are resolved simultaneously</b>. A move fails (the robot stays) when:</p>
@@ -78,14 +77,12 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH and tackle (attacker)</h3>
 <ul>
 <li><action>DASH</action> <var>dir</var> slides the robot in a straight line, up to <const>4</const> squares, one square at a time. It stops before a wall, the map edge or <b>any robot</b>.</li>
-<li>If the robot it stops against is an <b>enemy</b>, it is <b>tackled</b>: <i>knocked out</i> this turn (see below) and <b>stunned for <const>1</const> turn</b>.</li>
+<li>If the robot it stops against is an <b>enemy</b>, it is <b>tackled</b> and <b>stunned for <const>1</const> turn</b>.</li>
 <li>A tackled painter does not paint on the turn of the tackle <b>and</b> loses its next turn: a tackle costs it two squares of paint. Cooldown: <const>2</const> turns (one dash every <const>3</const> turns).</li>
 </ul>
-<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Stunned and knocked out</h3>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Stunned</h3>
 <ul>
-<li><b>Stunned</b> (<var>stun</var> &gt; <const>0</const> in the input): the robot <b>ignores its command</b> and, if it is a painter, <b>does not paint</b>. A tackle stuns for <const>1</const> turn.</li>
-<li><b>Knocked out</b>: a robot tackled <i>this</i> turn can no longer paint this turn.</li>
-<li><b>Cooldowns</b> are given in the input: an action is ready when its cooldown is <const>0</const>. A command on cooldown is valid and does nothing.</li>
+<li><b>Stunned</b> (<var>stun</var> &gt; <const>0</const> in the input): the robot <b>ignores its command</b> and, if it is a painter, <b>does not paint</b>.</li>
 </ul>
 </div>
 </div>
@@ -102,27 +99,13 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <div class="icon lose"></div>
 <div class="blk">
 <div class="title">Loss Conditions</div>
-<div class="text">Your program times out or outputs an invalid command (your robots disappear but your paint stays), or the enemy team has more squares.</div>
+<div class="text">Your program times out or outputs an invalid command, or the enemy team has more squares.</div>
 </div>
 </div>
 
 <!-- TECHNICAL DETAILS -->
 <div class="statement-section statement-protocol">
 <h1><span class="icon icon-protocol">&nbsp;</span> <span>Technical details</span></h1>
-
-<!-- Protocol block -->
-<div class="blk">
-<div class="title">Turn order</div>
-<div class="text">
-<ol>
-<li>Stunned robots ignore their command.</li>
-<li><b>Movements</b>, all at once (see collisions).</li>
-<li><b>Dashes</b>: all dashers slide at the same time, one square per sub-step; tackles.</li>
-<li><b>Painters</b> claim their square (unless stunned or knocked out), then all paint is applied at once.</li>
-<li><b>Timers</b>: cooldowns and stuns go down by 1; cooldowns of used actions are set, new stuns applied.</li>
-</ol>
-</div>
-</div>
 
 <!-- Protocol block -->
 <div class="blk">
@@ -135,7 +118,6 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li><span class="statement-lineno">Line 3:</span> <var>width</var> <var>height</var>: columns and rows of the map.</li>
 <li><span class="statement-lineno">Line 4:</span> <var>robotsPerPlayer</var>: robots controlled by each player (<const>1</const> in this league).</li>
 <li><span class="statement-lineno">Line 5:</span> <var>portalCount</var>: number of portals (always <const>0</const> in this league).</li>
-<li><span class="statement-lineno">Next <var>portalCount</var> lines:</span> <var>portalX</var> <var>portalY</var> <var>linkedX</var> <var>linkedY</var>: a portal and the portal it leads to (each pair is listed twice).</li>
 </ul>
 <p>Input for One Game Turn</p>
 <ul>
@@ -145,11 +127,10 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li><span class="statement-lineno">Next line:</span> <var>robotCount</var>: robots on the map (robots of crashed players are removed).</li>
 <li><span class="statement-lineno">Next <var>robotCount</var> lines:</span> <var>robotId</var> <var>owner</var> <var>robotX</var> <var>robotY</var> <var>stun</var> <var>bombCooldown</var> <var>dashCooldown</var> <var>swapCooldown</var></li>
 <li><span class="statement-lineno">Next line:</span> <var>bombCount</var>: bombs rolling on the map (always <const>0</const> in this league).</li>
-<li><span class="statement-lineno">Next <var>bombCount</var> lines:</span> <var>bombId</var> <var>bombOwner</var> <var>bombX</var> <var>bombY</var> <var>bombDirection</var> <var>fuse</var></li>
 </ul>
 <ul>
 <li><var>owner</var> and <var>bombOwner</var> are <b>relative to you</b>: <const>0</const> you, <const>1</const> your ally, <const>2</const> the enemy with <b>your role</b> (player <var>myId</var> xor <const>1</const>), <const>3</const> the enemy with your ally's role. So owners <const>0</const> and <const>2</const> have your role, owners <const>1</const> and <const>3</const> the other one.</li>
-<li><var>robotId</var>: player <var>p</var> owns ids <var>p</var>&times;<var>robotsPerPlayer</var> to <var>p</var>&times;<var>robotsPerPlayer</var> + <var>robotsPerPlayer</var> &minus; 1. Output one line per robot of yours, in increasing id.</li>
+<li><var>robotId</var>: the id of the player who owns the robot (one robot per player). Output one line.</li>
 <li><var>stun</var>: turns the robot still ignores its commands. <var>bombCooldown</var>, <var>dashCooldown</var>, <var>swapCooldown</var>: turns before the action is ready (<const>0</const> = ready). A cooldown is always <const>0</const> when the role or league does not have the action.</li>
 </ul>
 </div>
@@ -159,21 +140,18 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <div class="blk">
 <div class="title">Output for One Game Turn</div>
 <div class="text">
-<p><b>1 line</b>, one command per robot of yours, in increasing robot id order:</p>
-<ul>
-<li><action>WAIT</action> or <action>MOVE</action> <var>dir</var> or <action>MOVE</action> <var>x</var> <var>y</var> (everyone)</li>
-<li><action>DASH</action> <var>dir</var> (attacker)</li>
-</ul>
+<p><b>1 line</b>: the command of your robot (see the roles).</p>
+
 <ul>
 <li><var>dir</var> is <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> or <action>RIGHT</action> (<action>UP</action> decreases <var>y</var>). Keywords are case-insensitive.</li>
-<li><action>MOVE</action> <var>x</var> <var>y</var>: one step on a shortest path (walls block, robots are ignored, portals are used). No move if the target is a wall, outside the map, unreachable or your own square. Ties between paths follow a fixed neighbour order (LEFT, RIGHT, UP, DOWN for team <const>0</const>, mirrored for team <const>1</const>).</li>
+<li><action>MOVE</action> <var>x</var> <var>y</var>: one step on a shortest path (walls block, robots are ignored, portals are used). No move if the target is a wall, outside the map, unreachable or your own square.</li>
 <li>Any text after the command is shown above the robot (max <const>40</const> characters).</li>
 </ul>
 <p>Errors:</p>
 <ul>
 <li>Invalid command: <b>crash</b>. Unknown keyword, missing or invalid direction/coordinates/fuse, a command from the other role (e.g. a painter sending <action>DASH</action>), a command not yet available in this league.</li>
 <li>A command on cooldown, or sent by a stunned robot, is valid and simply does nothing.</li>
-<li><b>Crash</b> (invalid command or timeout): your robots disappear (they stop being obstacles), your paint stays and counts for your team. The game continues. If both players of a team crash, the game ends and that team scores &minus;1.</li>
+<li><b>Crash</b> (invalid command or timeout): your robots disappear, your paint stays and counts for your team. If both players of a team crash, the game ends and that team scores &minus;1.</li>
 </ul>
 </div>
 </div>
