@@ -17,7 +17,8 @@ import javax.tools.ToolProvider;
  * Run it from the IDE (test classpath), e.g. with the arguments "3 7", from the project root (the
  * bosses are compiled from config/).
  * System properties: -Dport=8888, -Dtalk=true (boss robots also send a short message, to check
- * how messages are displayed).
+ * how messages are displayed), -Dnoise=0.12 -DnoiseSeed=2 (the demo mode of DemoExporter: every seat plays
+ * its own random steps, so the game is not a mirror image).
  * </pre>
  */
 public class Main {
@@ -32,6 +33,8 @@ public class Main {
         String seed = args.length > 1 ? args[1] : SEED;
         int port = Integer.getInteger("port", 8888);
         boolean talk = Boolean.getBoolean("talk");
+        String noise = System.getProperty("noise", "0");
+        long noiseSeed = Long.getLong("noiseSeed", 0L);
 
         MultiplayerGameRunner runner = new MultiplayerGameRunner();
         runner.setLeagueLevel(league);
@@ -40,10 +43,12 @@ public class Main {
         }
         String classDir = compileBoss(league);
         for (int i = 0; i < NAMES.length; i++) {
-            String java = "java -cp '" + classDir + "' Player";
+            String flags = "-Dpainted.noise=" + noise + " -Dpainted.seed=" + (noiseSeed * 10 + i);
+            String java = "java " + flags + " -cp '" + classDir + "' Player";
             String[] command = talk
                     ? new String[]{"sh", "-c", java + " | sed -u 's/$/ bot " + (i + 1) + " on it!/'"}
-                    : new String[]{"java", "-cp", classDir, "Player"};
+                    : new String[]{"java", "-Dpainted.noise=" + noise, "-Dpainted.seed=" + (noiseSeed * 10 + i),
+                            "-cp", classDir, "Player"};
             runner.addAgent(command, NAMES[i] + " (boss)");
         }
         runner.start(port);

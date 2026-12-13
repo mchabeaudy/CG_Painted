@@ -14,14 +14,20 @@ import javax.tools.ToolProvider;
  * between league bosses (2 vs 2).
  *
  * <pre>
- * Usage: DemoExporter [league] [seed]     (default: league 3, seed 3)
+ * Usage: DemoExporter [league] [seed] [noise] [noiseSeed] [out]
+ * (default: league 2, seed 7, noise 0.12, noiseSeed 3: a close game with dashes, tackles, bombs,
+ * swaps and portal jumps; noise 0 gives the mirror game of the plain bosses). With noise > 0 every seat gets its own random stream (noiseSeed * 10 +
+ * seat) and plays a random step instead of its plan with that probability, so the demo is not a mirror image.
  * </pre>
  */
 public class DemoExporter {
 
     public static void main(String[] args) throws Exception {
-        int league = args.length > 0 ? Integer.parseInt(args[0]) : 3;
-        long seed = args.length > 1 ? Long.parseLong(args[1]) : 3L;
+        int league = args.length > 0 ? Integer.parseInt(args[0]) : 2;
+        long seed = args.length > 1 ? Long.parseLong(args[1]) : 7L;
+        double noise = args.length > 2 ? Double.parseDouble(args[2]) : 0.12;
+        long noiseSeed = args.length > 3 ? Long.parseLong(args[3]) : 3L;
+        Path out = args.length > 4 ? Paths.get(args[4]) : Paths.get("src", "main", "resources", "view", "demo.js");
 
         Path bossDir = Paths.get("target", "bosses", "level" + league);
         Files.createDirectories(bossDir);
@@ -36,8 +42,9 @@ public class DemoExporter {
         MultiplayerGameRunner runner = new MultiplayerGameRunner();
         runner.setLeagueLevel(league);
         runner.setSeed(seed);
-        for (String name : names) {
-            runner.addAgent(new String[]{java, "-cp", bossDir.toString(), "Player"}, name);
+        for (int seat = 0; seat < names.length; seat++) {
+            runner.addAgent(new String[]{java, "-Dpainted.noise=" + noise, "-Dpainted.seed=" + (noiseSeed * 10 + seat),
+                    "-cp", bossDir.toString(), "Player"}, names[seat]);
         }
         GameResult result = runner.simulate();
         if (result.failCause != null) {
@@ -59,8 +66,22 @@ public class DemoExporter {
         }
         demo.add("agents", agents);
 
-        Path out = Paths.get("src", "main", "resources", "view", "demo.js");
         Files.writeString(out, "export const demo = " + new Gson().toJson(demo) + ";\n");
+        long tackles = result.summaries.stream().filter(l -> l.contains("tackled")).count();
+        long stuns = result.summaries.stream().filter(l -> l.contains("stunned")).count();
+        long[] used = new long[3];
+        String[] verbs = {"DASH", "BOMB", "SWAP"};
+        result.outputs.values().forEach(lines -> lines.stream().filter(l -> l != null).forEach(l -> {
+            for (String line : l.split("\\n")) {
+                for (int i = 0; i < verbs.length; i++) {
+                    if (line.startsWith(verbs[i])) {
+                        used[i]++;
+                    }
+                }
+            }
+        }));
+        System.out.println("tackles " + tackles + ", bomb stuns " + stuns + ", dashes/bombs/swaps "
+                + used[0] + "/" + used[1] + "/" + used[2]);
         System.out.println("Wrote " + out + " (" + Files.size(out) / 1024 + " KB), scores " + result.scores);
     }
 }

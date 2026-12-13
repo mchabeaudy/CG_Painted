@@ -52,25 +52,24 @@ def act(s):
 
 # ---------------------------------------------------------------- diagrams
 
-BLUE = '#3a7bd5'
-ORANGE = '#f0892a'
-NEUTRAL = '#e9e9e9'
-WALL = '#3d3d3d'
-
+# Cells are the images drawn by make_legend.py (config/levelN/g-*.png): the viewer art, so that diagrams and
+# legend look like the game.
 CELLS = {
-    '.': (NEUTRAL, ''),
-    '#': (WALL, ''),
-    'b': (BLUE, ''),
-    'o': (ORANGE, ''),
-    'P': (BLUE, 'P'),            # your painter
-    'A': (BLUE, 'A'),            # your attacker
-    'p': (ORANGE, 'P'),          # enemy painter
-    'a': (ORANGE, 'A'),          # enemy attacker
-    'K': (NEUTRAL, '&#9679;'),   # rolling bomb
-    'X': (BLUE, '&#10033;'),     # impact square of an explosion
-    'S': (NEUTRAL, 'A'),         # robot standing on a neutral square
-    'n': (NEUTRAL, 'P'),
+    '.': 'neutral', '#': 'wall',
+    'b': 'paint-0', 'o': 'paint-1',
+    'P': 'painter-0',            # your painter on your paint
+    'A': 'attacker-0',           # your attacker
+    'p': 'painter-1',            # enemy painter
+    'a': 'attacker-1',           # enemy attacker
+    'K': 'bomb',                 # rolling bomb (pointing right)
+    'X': 'impact',               # impact square of an explosion
+    'S': 'attacker-n',           # robot standing on a neutral square
+    'n': 'painter-n',
 }
+
+
+def img(name, size=26, extra=''):
+    return '<img src="g-%s.png" width="%d" height="%d" alt="" style="display: block;%s">' % (name, size, size, extra)
 
 
 def grid(rows):
@@ -79,13 +78,7 @@ def grid(rows):
     for row in rows:
         out.append('<tr>')
         for ch in row:
-            bg, txt = CELLS[ch]
-            color = '#222' if ch in '.Kn' else '#fff'
-            if ch == 'S':
-                color = '#222'
-            out.append('<td style="width: 20px; height: 20px; padding: 0; border: 1px solid #777; '
-                       'background: %s; color: %s; text-align: center; font-size: 11px; font-weight: 700; '
-                       'line-height: 20px;">%s</td>' % (bg, color, txt))
+            out.append('<td style="padding: 0; border: 0;">%s</td>' % img(CELLS[ch]))
         out.append('</tr>')
     out.append('</table>')
     return ''.join(out)
@@ -99,14 +92,45 @@ def example(before, after, caption):
 
 
 def legend():
-    def sw(ch):
-        return grid([ch]).replace('margin: 4px 8px', 'margin: 0 3px')
-    return ('<div style="text-align: center; font-size: 12px; margin: 6px 0;">%s %s &nbsp; %s %s &nbsp; %s %s '
-            '&nbsp; %s %s &nbsp; %s %s &nbsp; %s %s</div>'
-            % (sw('b'), t('your team\'s paint', 'peinture de votre équipe'),
-               sw('o'), t('enemy paint', 'peinture ennemie'),
-               sw('.'), t('neutral', 'neutre'), sw('#'), t('wall', 'mur'),
-               sw('P'), t('painter', 'peintre'), sw('A'), t('attacker', 'attaquant')))
+    def item(name, label):
+        return ('<td style="padding: 3px 4px 3px 10px; width: 44px;">%s</td>'
+                '<td style="padding: 3px 12px 3px 0; font-size: 13px; line-height: 15px;">%s</td>'
+                % (img(name, 40), label))
+
+    def group(title, items):
+        rows = ''.join('<tr>%s</tr>' % item(n, l) for n, l in items)
+        return ('<td style="vertical-align: top; padding: 0 6px;">'
+                '<div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #838891; '
+                'padding: 0 0 2px 10px;">%s</div>'
+                '<table style="border-collapse: collapse;">%s</table></td>' % (title, rows))
+
+    robots = [
+        ('painter-n', t('your painter', 'votre peintre')),
+        ('attacker-n', t('your attacker', 'votre attaquant')),
+        ('painter-en', t('enemy painter', 'peintre ennemi')),
+        ('attacker-en', t('enemy attacker', 'attaquant ennemi')),
+    ]
+    squares = [
+        ('paint-0', t('your team\'s paint', 'peinture de votre équipe')),
+        ('paint-1', t('enemy paint', 'peinture ennemie')),
+        ('neutral', t('neutral square', 'case neutre')),
+        ('wall', t('wall', 'mur')),
+    ]
+    groups = [group(t('ROBOTS', 'ROBOTS'), robots), group(t('SQUARES', 'CASES'), squares)]
+    if L >= 2:
+        groups.append(group(t('LEAGUE 2', 'LIGUE 2'), [
+            ('portal', t('portal (teleports to its twin)', 'portail (téléporte vers son jumeau)')),
+            ('bomb', t('rolling bomb, the arrow shows its direction', 'bombe roulante, la flèche donne sa direction')),
+        ]))
+    note = t('Allies wear close shades of the same colour (teams: blue vs orange); a ring with spikes marks an '
+             'attacker, a plain disc a painter.',
+             'Les alliés portent des teintes proches (équipes : bleu contre orange) ; un anneau à pointes '
+             'marque un attaquant, un disque simple un peintre.')
+    return ('<div id="legend" style="margin: 10px auto 4px auto; padding: 8px 6px 6px 6px; max-width: 640px; '
+            'border: 1px solid rgba(131, 136, 145, .5); border-radius: 8px; background: rgba(0, 0, 0, .18);">'
+            '<table style="border-collapse: collapse; margin: 0 auto;"><tr>%s</tr></table>'
+            '<div style="font-size: 11px; font-style: italic; text-align: center; margin-top: 4px; '
+            'color: #9aa0aa;">%s</div></div>' % (''.join(groups), note))
 
 
 # ---------------------------------------------------------------- top of the statement
@@ -223,8 +247,7 @@ def roles_section():
           % (', arrose la carte de bombes et peut secourir votre peintre' if L >= 2 else '')),
         attacker_cmds,
         example(['S..p'], ['..Sp'], t('DASH RIGHT: tackles the enemy painter!', 'DASH RIGHT : plaque le peintre '
-                                                                              'ennemi !')).replace(
-            'background: %s' % NEUTRAL, 'background: %s' % NEUTRAL))
+                                                                              'ennemi !')))
     return '''<!-- ROLES -->
 <div class="statement-section statement-rules">
 <h1><span class="icon icon-rules">&nbsp;</span> <span>%s</span></h1>

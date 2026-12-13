@@ -34,7 +34,7 @@ Dev tools (after `mvn -q test-compile`):
 CP=target/classes:target/test-classes
 java -cp $CP com.codingame.game.lab.Lab rr 2 50 boss1,boss2,boss3     # balance lab, see docs/lab
 java -cp $CP com.codingame.game.map.MapPreview out 42                 # map previews (ASCII / PNG)
-java -cp $CP DemoExporter                                             # regenerate the viewer demo replay
+java -cp $CP DemoExporter                                             # regenerate the viewer demo replay (asymmetric: seeded noise per seat)
 python3 tools/statements/gen.py .                                     # statements, welcome pages, stubs
 python3 tools/bosses/gen_bosses.py                                    # config/levelN/Boss.java
 python3 tools/assets/make_assets.py src/main/resources/view/assets    # procedural sprites (Pillow)
