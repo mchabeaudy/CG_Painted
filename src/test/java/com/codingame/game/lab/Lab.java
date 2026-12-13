@@ -52,12 +52,15 @@ import java.util.function.Supplier;
  * -Dlab.threads=N, -Dlab.width=a-b -Dlab.height=a-b override the map size range of the league.
  * -Damp=v1|v2 [-Damp.shape=square] [-Damp.stack=true] [-Damp.cooldown=N]: amplifier rule variant (RuleOptions,
  *   docs/lab/exp3_amplifier.txt); bot mods noamp, ampteam, aw=, ampwalk, nostay, noaim, trust=; bots ampteam, cannon.
+ * -Droles=pa|pb [-Dattpaint=true] [-Dkit=dash,barrier,swap|none] [-Dcd.dash=N -Dcd.barrier=N -Dcd.swap=N
+ *   -Dbarrier.turns=N -Ddash.range=N -Ddash.stun=N -Ddash.cancel=true]: roles variant (RuleOptions.Roles,
+ *   docs/lab/exp4_roles.txt); bots R-&lt;strong|weak&gt;-&lt;boss|hunter|terr|guard|weak|idle&gt;[-nodash|-nobarrier|-noswap|-nobomb].
  * </pre>
  */
 public final class Lab {
 
     static final String[] ALL = {"boss1", "boss2", "boss3", "painter", "bomber", "hunter", "sniper", "relay",
-            "pair", "pairbomb", "camper", "wake", "random", "ampteam", "cannon"};
+            "pair", "pairbomb", "camper", "wake", "random", "ampteam", "cannon", "R-strong-boss"};
 
     private Lab() {
     }
@@ -102,6 +105,14 @@ public final class Lab {
                 }
             }
             return () -> new ParamBot(c);
+        }
+        if (fullName.startsWith("R-")) { // R-<painter strong|weak>-<attacker style>[-mod...]
+            String[] p = fullName.split("-");
+            ParamBot.Config rc = ParamBot.bossConfig(Math.min(level, 2));
+            rc.seed = seed;
+            rc.relay = false;
+            java.util.Set<String> m = new java.util.HashSet<>(java.util.Arrays.asList(p).subList(3, p.length));
+            return () -> new RoleBot(rc.copy(), p[1], p[2], m);
         }
         boolean bombs = level >= 2;
         ParamBot.Config base = ParamBot.bossConfig(Math.min(level, 2));
@@ -229,6 +240,10 @@ public final class Lab {
         int[] robotTurns = new int[2];
         double corridorShare;
         String map;
+        /** Roles variant: per team metrics, see Agg.XN names. */
+        double[][] x = new double[2][Agg.XN.length];
+        int[] playerScore = new int[4];
+        int[] playerGains = new int[4];
 
         int winner() {
             return Integer.compare(scores[0], scores[1]);
@@ -286,16 +301,21 @@ public final class Lab {
             if (Boolean.getBoolean("lab.mirrorTeam1") && Rules.team(p) == 1) {
                 bots[p] = new MirrorBot(bots[p], map.getSymmetry() == com.codingame.game.map.Symmetry.ROTATE_180);
             }
-            bots[p].init(GameSetup.initialInput(state, p, k));
+            List<String> initLines = new ArrayList<>(GameSetup.initialInput(state, p, k));
+            if (LabRules.ROLES_ON) {
+                initLines.add("ROLE " + (p < 2 ? 0 : 1));
+            }
+            bots[p].init(initLines);
         }
+        RoleStats rs = LabRules.ROLES_ON ? new RoleStats(state, g, k) : null;
         int leader = 0;
         for (int turn = 1; turn <= Rules.MAX_TURNS; turn++) {
             for (int p = 0; p < Rules.PLAYER_COUNT; p++) {
-                List<String> out = bots[p].turn(withCharges(state, GameSetup.turnInput(state, p, turn)));
+                List<String> out = bots[p].turn(withRoles(state, withCharges(state, GameSetup.turnInput(state, p, turn))));
                 List<Robot> mine = state.robotsOf(p);
                 for (int i = 0; i < k; i++) {
                     try {
-                        mine.get(i).setAction(ActionParser.parse(out.get(i), level));
+                        mine.get(i).setAction(ActionParser.parse(out.get(i), LabRules.ROLES_ON ? 99 : level));
                     } catch (Exception e) {
                         throw new IllegalStateException(g.names[p % 2] + ": " + out.get(i), e);
                     }
@@ -312,10 +332,16 @@ public final class Lab {
                     g.corridorTurns[team]++;
                 }
             }
+            if (rs != null) {
+                rs.beforeTurn(state);
+            }
             state.getBombs().forEach(b -> bombById.put(b.getId(), b));
             Map<Integer, Integer> passesBefore = new java.util.HashMap<>();
             state.getBombs().forEach(b -> passesBefore.put(b.getId(), b.getPasses()));
             TurnResult r = state.playTurn(turn);
+            if (rs != null) {
+                rs.afterTurn(state, r, turn);
+            }
             if (LabRules.AMP) {
                 for (com.codingame.game.model.event.BombMove m : r.getBombMoves()) {
                     com.codingame.game.model.Bomb b = bombById.get(m.getBombId());
@@ -375,6 +401,7 @@ public final class Lab {
                     continue;
                 }
                 g.gains[team]++;
+                g.playerGains[after.getOwner()]++;
                 if (before.getOwner() >= 0) {
                     g.steals[team]++;
                 }
@@ -393,9 +420,32 @@ public final class Lab {
                 g.leaderAt[idx] = Integer.signum(diff);
             }
         }
+        state.clearBarriers();
+        if (rs != null) {
+            rs.finish(state);
+        }
+        for (int p = 0; p < 4; p++) {
+            g.playerScore[p] = state.score(p);
+        }
         g.scores[0] = state.teamScore(0);
         g.scores[1] = state.teamScore(1);
         return g;
+    }
+
+    /** Roles variant: appends role and kit cooldowns (dash barrier swap) to each robot line. */
+    static List<String> withRoles(GameState state, List<String> lines) {
+        if (!LabRules.ROLES_ON) {
+            return lines;
+        }
+        List<String> out = new ArrayList<>(lines);
+        int start = 2 + state.getBoard().getHeight() + 1;
+        List<Robot> rl = state.getRobots();
+        for (int i = 0; i < rl.size(); i++) {
+            Robot rb = rl.get(i);
+            out.set(start + i, out.get(start + i) + " " + rb.getDashCooldown() + " " + rb.getBarrierCooldown() + " "
+                    + rb.getSwapCooldown());
+        }
+        return out;
     }
 
     /** Amplifier variant: appends each bomb's charge to its input line (the protocol of the variant). */
@@ -421,6 +471,31 @@ public final class Lab {
                 duo, paintCommands, paintCells, bombCells, stunnedTurns, corridorTurns, robotTurns, corridorShare,
                 coverage, leadChanges, decided, close, amps, chargedBlasts, chargedCells, repeatAmps, lead90, lead90n;
         double[] leaderRight = new double[4];
+
+        static final String[] XN = {"pTurns", "pStunTurns", "episodes", "maxStun", "lock", "pStunBomb", "pStunDash",
+                "aStunBomb", "aStunDash", "dash", "tackle", "barrier", "swap", "boxed", "boxedBar", "camp", "pPaints",
+                "pWasted", "aTurns", "aStunTurns"};
+        static final int PTURNS = 0, PSTUN_TURNS = 1, EPIS = 2, MAXSTUN = 3, LOCK = 4, PSTUN_BOMB = 5, PSTUN_DASH = 6,
+                ASTUN_BOMB = 7, ASTUN_DASH = 8, DASH = 9, TACKLE = 10, BARRIER = 11, SWAP = 12, BOXED = 13,
+                BOXED_BAR = 14, CAMP = 15, PPAINTS = 16, PWASTED = 17, ATURNS = 18, ASTUN_TURNS = 19;
+        double[] x = new double[XN.length];
+        double painterCells, attackerCells, painterGains, attackerGains;
+
+        String roleLine() {
+            double n = games;
+            double tc = Math.max(1, painterCells + attackerCells);
+            return String.format(Locale.ROOT,
+                    "ROLES cells painter %4.1f%% attacker %4.1f%% | new-cell gains painter %4.1f%% | stunsOnPainter/game bomb %4.2f dash %4.2f"
+                            + " | stunsOnAttacker bomb %4.2f dash %4.2f | painterStunned %4.1f%% of turns, episodes/game %4.2f avgLen %4.2f"
+                            + " avgMaxStreak %4.2f lockGames(>=6) %4.1f%% | kit/game dash %4.2f tackles %4.2f barrier %4.2f swap %4.2f"
+                            + " | boxedPainterTurns %4.2f (withBarrier %4.2f) | campTurns %4.2f | painterWasted %4.1f%% | aStunned %4.1f%%",
+                    100 * painterCells / tc, 100 * attackerCells / tc,
+                    100 * painterGains / Math.max(1, painterGains + attackerGains), x[PSTUN_BOMB] / n, x[PSTUN_DASH] / n,
+                    x[ASTUN_BOMB] / n, x[ASTUN_DASH] / n, 100 * x[PSTUN_TURNS] / Math.max(1, x[PTURNS]), x[EPIS] / n,
+                    x[PSTUN_TURNS] / Math.max(1, x[EPIS]), x[MAXSTUN] / n, 100 * x[LOCK] / n, x[DASH] / n, x[TACKLE] / n,
+                    x[BARRIER] / n, x[SWAP] / n, x[BOXED] / n, x[BOXED_BAR] / n, x[CAMP] / n,
+                    100 * x[PWASTED] / Math.max(1, x[PPAINTS]), 100 * x[ASTUN_TURNS] / Math.max(1, x[ATURNS]));
+        }
 
         void add(Game g, int team) {
             int o = 1 - team;
@@ -452,6 +527,13 @@ public final class Lab {
             for (int i = 0; i < 4; i++) {
                 leaderRight[i] += g.winner() != 0 && g.leaderAt[i] == g.winner() ? 1 : 0;
             }
+            for (int i = 0; i < XN.length; i++) {
+                x[i] += g.x[team][i];
+            }
+            painterCells += g.playerScore[team];
+            attackerCells += g.playerScore[team + 2];
+            painterGains += g.playerGains[team];
+            attackerGains += g.playerGains[team + 2];
             amps += g.amps[team];
             chargedBlasts += g.chargedBlasts[team];
             chargedCells += g.chargedCells[team];
@@ -561,7 +643,8 @@ public final class Lab {
                     }
                     System.out.println(row.append(String.format(Locale.ROOT, "%9.1f", sum / (names.length - 1))));
                 }
-                per.forEach((n, a) -> System.out.println(a.line(n) + "\n          " + a.ampLine()));
+                per.forEach((n, a) -> System.out.println(a.line(n) + "\n          " + a.ampLine()
+                        + (LabRules.ROLES_ON ? "\n          " + a.roleLine() : "")));
                 break;
             }
             case "mirror": {
@@ -582,6 +665,9 @@ public final class Lab {
                             100 * team0.wins / team0.games, draws, games.size(), LabRules.describe());
                     System.out.println("   " + all.line(n));
                     System.out.println("   " + all.ampLine());
+                    if (LabRules.ROLES_ON) {
+                        System.out.println("   " + all.roleLine());
+                    }
                 }
                 break;
             }

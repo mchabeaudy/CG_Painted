@@ -8,7 +8,11 @@ public enum ActionType {
     WAIT(1, "WAIT"),
     MOVE(1, "MOVE <direction>, MOVE <x> <y>"),
     PAINT(1, "PAINT"),
-    BOMB(2, "BOMB <direction> [fuse]");
+    BOMB(2, "BOMB <direction> [fuse]"),
+    /** Lab only (roles variant, RuleOptions.Roles): never available in a real league. */
+    DASH(99, "DASH <direction>"),
+    BARRIER(99, "BARRIER <direction>"),
+    SWAP(99, "SWAP");
 
     private final int firstLeague;
     private final String syntax;

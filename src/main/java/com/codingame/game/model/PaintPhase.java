@@ -39,9 +39,22 @@ final class PaintPhase {
     }
 
     List<Claim> claims(Orders orders) {
+        return claims(orders, List.of(), RuleOptions.Roles.OFF, Set.of());
+    }
+
+    /** Roles variant: painters also claim their square at the end of every turn (not when stunned in P-a). */
+    List<Claim> claims(Orders orders, List<Robot> all, RuleOptions.Roles roles, Set<Integer> tackled) {
         List<Robot> painters = orders.robotsOrdering(ActionType.PAINT);
         List<Claim> claims = new ArrayList<>();
         painters.forEach(r -> claims.add(new Claim(r, r.getPosition(), null)));
+        if (roles.enabled) {
+            for (Robot r : all) {
+                if (roles.isPainter(r.getOwner()) && (roles.stunnedPaints || !orders.isStunned(r))
+                        && !(roles.tackleCancels && tackled.contains(r.getId()))) {
+                    claims.add(new Claim(r, r.getPosition(), null));
+                }
+            }
+        }
         for (int i = 0; i < painters.size(); i++) {
             for (int j = i + 1; j < painters.size(); j++) {
                 addDuoClaims(painters.get(i), painters.get(j), claims);

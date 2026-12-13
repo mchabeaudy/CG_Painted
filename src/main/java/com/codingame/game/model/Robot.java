@@ -83,6 +83,29 @@ public class Robot {
         this.cooldown = cooldown;
     }
 
+    /** Roles variant (lab): cooldowns of DASH, BARRIER and SWAP. */
+    private int dashCooldown;
+    private int barrierCooldown;
+    private int swapCooldown;
+
+    public int getDashCooldown() {
+        return dashCooldown;
+    }
+
+    public int getBarrierCooldown() {
+        return barrierCooldown;
+    }
+
+    public int getSwapCooldown() {
+        return swapCooldown;
+    }
+
+    void setKitCooldowns(int dash, int barrier, int swap) {
+        this.dashCooldown = dash;
+        this.barrierCooldown = barrier;
+        this.swapCooldown = swap;
+    }
+
     /** Command given for the current turn. */
     public Action getAction() {
         return action;

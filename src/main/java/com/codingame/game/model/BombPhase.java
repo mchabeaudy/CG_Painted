@@ -110,6 +110,13 @@ final class BombPhase {
         robots.forEach(r -> robotsAt.computeIfAbsent(r.getPosition(), p -> new ArrayList<>()).add(r));
     }
 
+    /** Robots already hit this turn (roles variant: tackled by a DASH): they launch and relay nothing. */
+    void markHit(Set<Integer> ids) {
+        externalHit.addAll(ids);
+    }
+
+    private final Set<Integer> externalHit = new HashSet<>();
+
     Outcome play() {
         explodeTrappedBombs();
         for (int subStep = 1; subStep <= Rules.BOMB_SPEED; subStep++) {
@@ -193,7 +200,7 @@ final class BombPhase {
     private boolean canRelay(Robot robot, Bomb bomb) {
         return (!options.amplifier || options.manualRelay)
                 && robot.getTeam() == bomb.getTeam() && orders.obeys(robot, ActionType.BOMB)
-                && !relayers.contains(robot) && !hitRobotIds.contains(robot.getId());
+                && !relayers.contains(robot) && !hitRobotIds.contains(robot.getId()) && !externalHit.contains(robot.getId());
     }
 
     /** The bomb stops on the relayer's square and takes its player, direction and fuse. */
@@ -215,7 +222,8 @@ final class BombPhase {
      */
     private void launchBombs() {
         for (Robot robot : orders.robotsOrdering(ActionType.BOMB)) {
-            if (relayers.contains(robot) || robot.getCooldown() > 0 || hitRobotIds.contains(robot.getId())) {
+            if (relayers.contains(robot) || robot.getCooldown() > 0 || hitRobotIds.contains(robot.getId())
+                    || externalHit.contains(robot.getId())) {
                 continue;
             }
             Action command = robot.getAction();

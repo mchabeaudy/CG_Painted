@@ -54,6 +54,18 @@ public final class Action {
         return new Action(ActionType.BOMB, direction, null, fuse, message);
     }
 
+    static Action dash(Direction direction, String message) {
+        return new Action(ActionType.DASH, direction, null, Rules.NO_FUSE, message);
+    }
+
+    static Action barrier(Direction direction, String message) {
+        return new Action(ActionType.BARRIER, direction, null, Rules.NO_FUSE, message);
+    }
+
+    static Action swap(String message) {
+        return new Action(ActionType.SWAP, null, null, Rules.NO_FUSE, message);
+    }
+
     public ActionType getType() {
         return type;
     }

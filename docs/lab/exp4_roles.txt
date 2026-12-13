@@ -1,0 +1,338 @@
+EXPERIMENT 4 - "ROLES" (painter + attacker with a kit), lab-only rule variant (RuleOptions.Roles; default game unchanged)
+
+Rules tested. Seats: players 0,1 = PAINTERS, players 2,3 = ATTACKERS (team 0 = 0+2, team 1 = 1+3; all robots of a player share its role).
+ PAINTER: paints its own square automatically at the end of every turn (after movement/portals/dash/swap). Cannot BOMB; PAINT/BOMB/kit = WAIT.
+   P-a: a painter stunned at the start of the turn does not auto-paint. P-b: it still paints.
+ ATTACKER: BOMB (normal rules, relay included) + kit, each switchable:
+   DASH dir  : move up to R squares straight (stops before walls/robots, resolved after MOVE+portals, simultaneous per square); an enemy robot bumped
+               into is stunned for 1 turn (a bomb stuns 3) and, with dash.cancel, does not auto-paint that turn; no launch/relay that turn. cooldown cdD.
+   BARRIER dir: wall on the adjacent empty square (no robot/bomb/portal) for barT turns (blocks robots+bombs; the paint under it comes back), cooldown cdBar.
+   SWAP      : exchange positions with the closest painter robot of the team, cooldown cdS.
+   A2 (main): attackers cannot PAINT. A1: attackers may also PAINT (costs the turn).
+ Duo paint disappears (needs two PAINT commands of allied players; painters never PAINT) - irrelevant. Relay/wake-up unchanged (wake-up of a stunned
+ painter by an adjacent attacker is used by the guard bots). Bots get "ROLE r" (0 painter, 1 attacker) as an extra initial line and
+ "dashCd barrierCd swapCd" appended to every robot line (lab protocol only).
+Code: model/RuleOptions.Roles, RolePhase, RoleReport, PaintPhase (auto-paint), ActionType DASH/BARRIER/SWAP (league 99 = never in a real league),
+ lab: RoleBot (painter + 6 attacker styles), RoleStats, Lab -Droles=pa|pb ... (see Lab javadoc). RolesVariantTest = 6 unit tests. Lab validate: 0 divergence.
+
+Bots. Painter strong = depth-5 lookahead on new/enemy squares (potential field leaf), avoids bomb paths, ready shooters and ready dashers, random jitter
+ against mirror deadlocks (found: two mirror painters wanting the same square stayed stuck 100 turns; coverage 33% before the fix); painter weak = greedy 1 step.
+ Attackers: boss (bombs from spots, dash enemy painters, barrier lane in front of own painter, swap rescue/relocate, wake painter), hunter (chases the enemy
+ painter, dash/bomb it), terr (territory bomber, low bomb threshold), guard (bodyguard around own painter, barrier, wake), weak (boss with 50% random moves),
+ idle (never acts). Names: R-<strong|weak painter>-<attacker>[-nodash|-nobarrier|-noswap|-nobomb]. Maps/seeds as BossArena.seed.
+ SE of a win rate: ~5 points at 50 seeds x 2 sides, ~3.5 at 100.
+
+ITERATION PATH (summ lines: atk = avg win% of boss/hunter/terr/guard in rr with a strong painter; idle = idle attacker avg win%; weakP = weak painter avg win%)
+ it0 pa, A2, dash cd5 stun1 no cancel, barrier cd8/5t, swap cd10 : kit ablation (full vs minus action, 50-60 seeds): all within noise (+-5), boss+dash -4 at L3.
+     base_pa  L2 atk 68/53/82/50 idle 4 weakP 40 | cov 80 close 28 ; L3 74/57/85/46 idle 3 weakP 32 | cov 83 close 40
+ it1 tackle cancels the painter's paint that turn (dash.cancel) + dash cd4 : dash vs nodash: hunter 52/49 (cd5), 58/58 (cd3); boss 59/43 (cd5) = L2 +9, L3 -7 (noise 5).
+ it2 (T1 = it1, 100 seeds) boss vs nodash 53/46, nobarrier 50/53, noswap 54/53, nokit 55/50 ; hunter vs nodash 54/61.
+ it3 (T2 swap cd6, barrier cd6/6t): same within noise.
+ it4 (T3 = FINAL: dash cd3 range4 cancel, barrier cd6 8 turns, swap cd6): boss vs nokit 57/60, hunter vs nodash 61/60, boss vs nodash 51/56,
+     boss vs noswap 58/50, barrier ~0 (niche). No stun-lock (max consecutive stunned painter turns avg 1.1 L2 / 1.6 L3, 0% games >= 6).
+ Other sweeps: P-a vs P-b = negligible (see table); A1 flattens attacker styles; bomb cooldown 6/7/8 = painter share 57/60/64% (L2), leader@90 70/77/86%.
+ Map size (T3, boss mirror, 100 seeds): L2 11-13x7-9 cov 80 | 12-14x8-10 cov 77.5 | 13-15x9-11 cov 68.5 ; L3 15-19x11-13 cov 83 | 17-21x12-14 cov 77 | 19-23x13-15 cov 73.5.
+ (auto-paint does NOT raise coverage here: one painting robot per team instead of two, painters steal 70%+ of their paints. Baseline rules cov 86% L2 / 92% L3.)
+
+
+
+=============== CONCLUSIONS (final = T3, P-a, A2; L2 map 12-14x8-10, L3 map 17-21x12-14 for 70-80% coverage)
+- Attacker role is meaningful: idle attacker loses 96-98%; attacker cells = 37-40% of the team's cells (painter 60-62%), bomb share ~34% of paint.
+  Not dominant: strong painter vs weak painter with same boss attacker 82/90%; strong vs weak attacker (50% random moves) 67/72%.
+  Attacker styles spread (strong painter): boss 69/73, hunter 61/63, terr 80/83, guard 50/44 (terr = pure territory bomber is the best style;
+  hunter/guard pay little). Skill expression exists for both roles (2x2 matrix in raw: SS vs WW 95%, SW vs WS 65-72%).
+- Kit (ablation 100 seeds): dash +4..10 (hunter 61/60 vs nodash, boss 51/56), swap 0..+8, barrier ~0 (rare: 0.3-0.8 uses per game, no boxed painter ever,
+  boxedPainterTurns 0). Without any kit boss loses 57/60. Dash is the only action with real interaction (3-6 tackles per game, 6-11 for a hunter mirror).
+- No stun-lock: painter unable to paint 2-4% of turns, episode length 1.1-1.3, avg max streak 1.1 (L2) / 1.6 (L3), games with a streak >= 6: 0%.
+  Camping the enemy painter spawn: same turns near it for every style (17 L2 / 30 L3), so no camp strategy. Painter wasted paints 18-23% (strong).
+- Game shape vs baseline (boss mirror, L2/L3): |margin| 8.6-9.5 vs 10.7/9.4, close 34-42 vs 36/33, lead changes 7.2-7.8 vs 9.0/9.4 (exp3 base), leader@90 wins 77/77 vs 71/83.
+  Similar to baseline; coverage 80/83 at current sizes (baseline 86/92): to land in 70-80 use L2 12-14x8-10 (77) and L3 17-21x12-14 (77).
+- P-a vs P-b: no measurable difference (pb_A2 vs pa_A2 all within noise) -> take P-a (simpler to explain: a stunned robot does nothing).
+- A1 (attackers may paint): attackers' style spread collapses (terr 72, hunter 69, boss 71), attacker share 42-45% -> A2 is the clearer role split.
+- Bomb cooldown: 6 / 7 / 8 -> painter share 57/60/64% (L2), leader@90 70/77/86% -> keep 7.
+- Recommendation: adopt A2 + P-a with DASH (cd3, range 4, stun 1, tackled painter loses its paint that turn), BARRIER (cd6, 8 turns, optional: ~0 effect,
+  could be dropped for readability), SWAP (cd6, cheap rescue/relocation). Needs the bots-of-league changes: role in the input (not in real protocol yet).
+
+=============== SUMMARY TABLE (T3 numbers, 100 seeds, base rules vs combos; atk=boss/hunter/terr/guard)
+
+pa_A2          L2 atk[boss/hunt/terr/guard]=69/61/80/50 idle=4 weakP=36 | |m|10 close34 lch7.2 l90 77 cov79 | painterShare60% stun(bomb0.16 dash3.03) len1.13 maxStr1.13 lock0% | kit dash8.8/tack3.2 bar0.30 swap0.48 bombs12.1
+pa_A2          L3 atk[boss/hunt/terr/guard]=73/63/83/44 idle=3 weakP=31 | |m|9 close42 lch7.3 l90 77 cov83 | painterShare62% stun(bomb0.30 dash5.81) len1.13 maxStr1.57 lock0% | kit dash17.1/tack6.2 bar0.82 swap0.90 bombs24.7
+pb_A2          L2 atk[boss/hunt/terr/guard]=70/58/80/49 idle=3 weakP=38 | |m|9 close40 lch7.2 l90 78 cov79 | painterShare61% stun(bomb0.12 dash2.74) len1.11 maxStr1.10 lock0% | kit dash8.6/tack2.9 bar0.31 swap0.48 bombs12.1
+pb_A2          L3 atk[boss/hunt/terr/guard]=74/59/83/42 idle=4 weakP=34 | |m|8 close44 lch8.2 l90 77 cov84 | painterShare62% stun(bomb0.21 dash5.60) len1.12 maxStr1.53 lock0% | kit dash17.2/tack6.0 bar0.72 swap0.91 bombs24.9
+pa_A1          L2 atk[boss/hunt/terr/guard]=71/69/72/52 idle=4 weakP=38 | |m|10 close34 lch7.4 l90 83 cov80 | painterShare55% stun(bomb0.11 dash2.85) len1.08 maxStr1.09 lock0% | kit dash8.9/tack3.0 bar0.25 swap0.39 bombs12.1
+pa_A1          L3 atk[boss/hunt/terr/guard]=76/71/73/55 idle=2 weakP=33 | |m|8 close46 lch8.1 l90 71 cov84 | painterShare58% stun(bomb0.19 dash5.49) len1.10 maxStr1.44 lock0% | kit dash17.1/tack5.9 bar0.77 swap0.91 bombs24.7
+pb_A1          L2 atk[boss/hunt/terr/guard]=72/66/70/55 idle=4 weakP=42 | |m|10 close37 lch7.5 l90 79 cov79 | painterShare54% stun(bomb0.13 dash2.81) len1.11 maxStr1.13 lock0% | kit dash8.4/tack3.0 bar0.30 swap0.43 bombs12.2
+pb_A1          L3 atk[boss/hunt/terr/guard]=75/68/75/53 idle=2 weakP=34 | |m|8 close40 lch7.9 l90 77 cov84 | painterShare57% stun(bomb0.23 dash5.05) len1.13 maxStr1.53 lock0% | kit dash16.4/tack5.4 bar0.76 swap0.96 bombs24.9
+pa_A2_nokit    L2 atk[boss/hunt/terr/guard]=70/56/82/46 idle=6 weakP=34 | |m|10 close35 lch6.4 l90 72 cov74 | painterShare60% stun(bomb0.16 dash0.00) len2.48 maxStr0.59 lock0% | kit dash0.0/tack0.0 bar0.00 swap0.00 bombs12.1
+pa_A2_nokit    L3 atk[boss/hunt/terr/guard]=73/54/87/45 idle=4 weakP=29 | |m|8 close37 lch7.2 l90 81 cov79 | painterShare63% stun(bomb0.40 dash0.00) len2.50 maxStr1.17 lock0% | kit dash0.0/tack0.0 bar0.00 swap0.00 bombs24.7
+pa_A2_cdB6     L2 atk[boss/hunt/terr/guard]=72/60/80/50 idle=3 weakP=40 | |m|10 close37 lch7.7 l90 70 cov80 | painterShare57% stun(bomb0.14 dash2.65) len1.13 maxStr1.14 lock0% | kit dash8.2/tack2.8 bar0.36 swap0.49 bombs13.6
+pa_A2_cdB6     L3 atk[boss/hunt/terr/guard]=77/58/83/47 idle=2 weakP=32 | |m|8 close45 lch9.0 l90 79 cov84 | painterShare60% stun(bomb0.32 dash5.34) len1.15 maxStr1.54 lock0% | kit dash16.3/tack5.7 bar0.82 swap1.02 bombs27.6
+pa_A2_cdB8     L2 atk[boss/hunt/terr/guard]=71/59/74/53 idle=4 weakP=36 | |m|9 close37 lch6.7 l90 86 cov79 | painterShare64% stun(bomb0.10 dash2.97) len1.09 maxStr1.10 lock0% | kit dash8.9/tack3.2 bar0.28 swap0.46 bombs10.8
+pa_A2_cdB8     L3 atk[boss/hunt/terr/guard]=72/62/81/44 idle=4 weakP=30 | |m|9 close36 lch7.5 l90 79 cov83 | painterShare65% stun(bomb0.25 dash5.62) len1.12 maxStr1.53 lock0% | kit dash17.2/tack6.1 bar0.79 swap0.96 bombs21.8
+
+
+=============== ABLATIONS (row = full kit boss/hunter/guard win % vs ablated bot, 100 seeds x 2 sides)
+
+T1           L2 boss vs nodash 53 nobarrier 50 noswap 54 nokit 55 | hunter vs nodash 54 | guard vs nobarrier 49
+T1           L3 boss vs nodash 46 nobarrier 53 noswap 53 nokit 50 | hunter vs nodash 61 | guard vs nobarrier 50
+
+T2           L2 boss vs nodash 52 nobarrier 50 noswap 57 nokit 54 | hunter vs nodash 54 | guard vs nobarrier 49
+T2           L3 boss vs nodash 46 nobarrier 51 noswap 52 nokit 50 | hunter vs nodash 58 | guard vs nobarrier 46
+
+T3           L2 boss vs nodash 51 nobarrier 49 noswap 58 nokit 57 | hunter vs nodash 61 | guard vs nobarrier 53
+T3           L3 boss vs nodash 56 nobarrier 47 noswap 50 nokit 60 | hunter vs nodash 60 | guard vs nobarrier 48
+
+
+=============== RAW
+
+### baseline rules L2 rr
+league 2, 100 seeds x 2 sides per pair (row win % vs column) [rules cd7]
+             boss2   bomber   sniper  painter    noisy      avg
+boss2            -       49       50      100       92     72.4
+bomber          52        -       52      100       94     74.2
+sniper          50       48        -       99       90     71.9
+painter          1        0        1        -        6      1.9
+noisy            9        7       10       94        -     29.6
+boss2     win  72.4% marg +17.0% |m| 23.5% close  19% | steal 70.2% bombs 24.3 stunE  1.7 stunF 0.5 relay  0.0 wake  0.4 duo   0.2 | PAINTs 53.6 cells/PAINT 1.00 cells/bomb 2.76 bombShare 55.6% | stunned  2.4% corr 27.0% (map 28.5%) | cov 85.8% leadCh  5.8 decided t46.2 lead@25/50/75/90  67/ 72/ 77/ 82%
+bomber    win  74.2% marg +19.2% |m| 24.5% close  18% | steal 69.2% bombs 24.4 stunE  3.7 stunF 0.4 relay  0.0 wake  0.3 duo   0.2 | PAINTs 56.4 cells/PAINT 1.00 cells/bomb 2.65 bombShare 53.4% | stunned  1.8% corr 26.2% (map 28.5%) | cov 86.7% leadCh  5.5 decided t46.2 lead@25/50/75/90  67/ 74/ 78/ 85%
+sniper    win  71.9% marg +16.2% |m| 23.1% close  19% | steal 70.5% bombs 25.2 stunE  1.4 stunF 0.8 relay  0.0 wake  0.4 duo   0.2 | PAINTs 52.4 cells/PAINT 1.00 cells/bomb 2.71 bombShare 56.6% | stunned  3.0% corr 27.0% (map 28.5%) | cov 86.0% leadCh  6.0 decided t49.1 lead@25/50/75/90  67/ 73/ 77/ 81%
+painter   win   1.9% marg -43.2% |m| 43.5% close   2% | steal 77.9% bombs  0.0 stunE  0.0 stunF 0.0 relay  0.0 wake  0.6 duo   0.6 | PAINTs 79.9 cells/PAINT 1.00 cells/bomb 0.00 bombShare  0.0% | stunned  3.6% corr 26.8% (map 28.5%) | cov 84.3% leadCh  0.9 decided t 9.5 lead@25/50/75/90  96/ 97/ 98/ 98%
+noisy     win  29.6% marg  -9.2% |m| 24.4% close  10% | steal 72.1% bombs 23.5 stunE  1.4 stunF 1.6 relay  0.0 wake  0.3 duo   0.1 | PAINTs 43.7 cells/PAINT 1.00 cells/bomb 2.92 bombShare 61.2% | stunned  4.7% corr 27.7% (map 28.5%) | cov 86.4% leadCh  4.6 decided t40.5 lead@25/50/75/90  76/ 84/ 90/ 91%
+### baseline mirror boss2
+L2 mirror boss2     team0 win 42.8% (draws 21/200) [rules cd7]
+   boss2     win  50.0% marg  +0.0% |m| 10.7% close  36% | steal 73.7% bombs 24.5 stunE  1.3 stunF 0.5 relay  0.0 wake  0.5 duo   0.2 | PAINTs 54.2 cells/PAINT 1.00 cells/bomb 2.72 bombShare 55.2% | stunned  2.3% corr 25.0% (map 27.2%) | cov 85.6% leadCh  8.8 decided t68.2 lead@25/50/75/90  45/ 57/ 62/ 68%
+
+### baseline rules L3 rr
+league 3, 100 seeds x 2 sides per pair (row win % vs column) [rules cd7]
+             boss3   bomber   sniper  painter    noisy      avg
+boss3            -       55       68       99       96     79.5
+bomber          45        -       53      100       91     71.9
+sniper          32       48        -       98       88     66.4
+painter          1        1        2        -        3      1.4
+noisy            4        9       12       98        -     30.7
+boss3     win  79.5% marg +22.2% |m| 25.8% close  15% | steal 66.6% bombs 47.7 stunE  3.9 stunF 0.9 relay  0.8 wake  0.9 duo   2.2 | PAINTs 110.4 cells/PAINT 0.99 cells/bomb 2.93 bombShare 56.0% | stunned  2.7% corr 21.4% (map 21.0%) | cov 91.5% leadCh  5.7 decided t40.6 lead@25/50/75/90  74/ 79/ 86/ 90%
+bomber    win  71.9% marg +17.3% |m| 22.9% close  20% | steal 66.7% bombs 47.9 stunE  9.0 stunF 1.2 relay  0.1 wake  0.9 duo   0.5 | PAINTs 111.4 cells/PAINT 1.00 cells/bomb 2.75 bombShare 54.1% | stunned  2.1% corr 20.9% (map 21.0%) | cov 90.0% leadCh  5.9 decided t44.5 lead@25/50/75/90  72/ 75/ 82/ 86%
+sniper    win  66.4% marg +14.6% |m| 22.9% close  18% | steal 68.3% bombs 49.4 stunE  3.4 stunF 1.7 relay  0.0 wake  1.6 duo   0.5 | PAINTs 100.7 cells/PAINT 1.00 cells/bomb 2.86 bombShare 58.3% | stunned  3.5% corr 21.1% (map 21.0%) | cov 89.2% leadCh  6.0 decided t43.2 lead@25/50/75/90  72/ 79/ 84/ 88%
+painter   win   1.4% marg -46.3% |m| 46.6% close   2% | steal 72.7% bombs  0.0 stunE  0.0 stunF 0.0 relay  0.0 wake  1.6 duo   2.2 | PAINTs 154.9 cells/PAINT 1.00 cells/bomb 0.00 bombShare  0.0% | stunned  3.8% corr 20.8% (map 21.0%) | cov 87.6% leadCh  0.5 decided t 6.6 lead@25/50/75/90  98/ 98/ 98/ 99%
+noisy     win  30.7% marg  -7.7% |m| 24.4% close   8% | steal 68.8% bombs 45.9 stunE  3.3 stunF 3.5 relay  0.0 wake  1.5 duo   0.3 | PAINTs 83.0 cells/PAINT 1.00 cells/bomb 3.00 bombShare 62.4% | stunned  5.1% corr 20.9% (map 21.0%) | cov 89.3% leadCh  3.4 decided t28.7 lead@25/50/75/90  84/ 90/ 93/ 95%
+### baseline mirror boss3
+L3 mirror boss3     team0 win 51.8% (draws 9/200) [rules cd7]
+   boss3     win  50.0% marg  +0.0% |m|  9.4% close  33% | steal 70.9% bombs 48.2 stunE  2.7 stunF 0.8 relay  0.8 wake  0.9 duo   2.4 | PAINTs 113.2 cells/PAINT 0.99 cells/bomb 2.88 bombShare 55.4% | stunned  2.3% corr 20.1% (map 20.5%) | cov 92.8% leadCh 10.1 decided t69.1 lead@25/50/75/90  54/ 60/ 70/ 76%
+
+### skill matrix -Droles=pa -Dattpaint=true L2
+league 2, 100 seeds x 2 sides per pair (row win % vs column) [roles pa/A1 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+         R-strong-bossR-weak-bossR-strong-weakR-weak-weakR-strong-idle      avg
+R-strong-boss        -       81       78       93       97     87.3
+R-weak-boss       20        -       47       79       97     60.4
+R-strong-weak       22       53        -       79       98     62.9
+R-weak-weak        7       21       21        -       94     35.8
+R-strong-idle        3        3        3        6        -      3.7
+R-strong-boss win  87.3% marg +22.4% |m| 24.8% close  10% | steal 70.9% bombs 11.9 stunE  0.8 stunF 0.3 relay  0.0 wake  0.2 duo   0.0 | PAINTs 104.0 cells/PAINT 0.80 cells/bomb 3.20 bombShare 31.2% | stunned  1.4% corr 21.0% (map 28.5%) | cov 81.1% leadCh  3.5 decided t37.8 lead@25/50/75/90  73/ 80/ 85/ 91%
+          ROLES cells painter 61.5% attacker 38.5% | new-cell gains painter 63.0% | stunsOnPainter/game bomb 0.07 dash 1.39 | stunsOnAttacker bomb 0.16 dash 0.09 | painterStunned  1.8% of turns, episodes/game 1.48 avgLen 1.19 avgMaxStreak 0.87 lockGames(>=6)  0.0% | kit/game dash 9.65 tackles 4.16 barrier 0.27 swap 0.82 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 20.14 | painterWasted 21.0% | aStunned  1.1%
+R-weak-boss win  60.4% marg  +9.7% |m| 21.0% close  17% | steal 69.2% bombs 11.9 stunE  0.6 stunF 0.4 relay  0.0 wake  0.5 duo   0.0 | PAINTs 99.9 cells/PAINT 0.77 cells/bomb 3.24 bombShare 33.3% | stunned  2.6% corr 22.3% (map 28.5%) | cov 82.8% leadCh  4.7 decided t47.3 lead@25/50/75/90  66/ 73/ 78/ 85%
+          ROLES cells painter 57.0% attacker 43.0% | new-cell gains painter 61.0% | stunsOnPainter/game bomb 0.48 dash 2.56 | stunsOnAttacker bomb 0.19 dash 0.09 | painterStunned  4.2% of turns, episodes/game 3.09 avgLen 1.35 avgMaxStreak 1.53 lockGames(>=6)  0.0% | kit/game dash 9.13 tackles 3.58 barrier 0.25 swap 1.38 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 19.67 | painterWasted 24.3% | aStunned  1.1%
+R-strong-weak win  62.9% marg +10.4% |m| 20.0% close  16% | steal 72.3% bombs 10.5 stunE  0.6 stunF 0.2 relay  0.0 wake  0.1 duo   0.0 | PAINTs 98.7 cells/PAINT 0.82 cells/bomb 3.29 bombShare 29.9% | stunned  1.4% corr 21.4% (map 28.5%) | cov 81.5% leadCh  4.7 decided t48.1 lead@25/50/75/90  66/ 70/ 79/ 85%
+          ROLES cells painter 63.1% attacker 36.9% | new-cell gains painter 68.5% | stunsOnPainter/game bomb 0.05 dash 1.73 | stunsOnAttacker bomb 0.16 dash 0.10 | painterStunned  2.0% of turns, episodes/game 1.77 avgLen 1.13 avgMaxStreak 0.86 lockGames(>=6)  0.1% | kit/game dash 4.30 tackles 1.89 barrier 0.13 swap 0.31 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 13.43 | painterWasted 18.7% | aStunned  0.9%
+R-weak-weak win  35.8% marg  -6.6% |m| 22.5% close  12% | steal 70.6% bombs 10.4 stunE  0.5 stunF 0.3 relay  0.0 wake  0.3 duo   0.0 | PAINTs 94.2 cells/PAINT 0.76 cells/bomb 3.33 bombShare 32.8% | stunned  2.9% corr 22.3% (map 28.5%) | cov 82.0% leadCh  3.7 decided t39.3 lead@25/50/75/90  72/ 77/ 85/ 90%
+          ROLES cells painter 55.4% attacker 44.6% | new-cell gains painter 65.4% | stunsOnPainter/game bomb 0.54 dash 3.18 | stunsOnAttacker bomb 0.16 dash 0.11 | painterStunned  4.9% of turns, episodes/game 3.70 avgLen 1.32 avgMaxStreak 1.58 lockGames(>=6)  0.0% | kit/game dash 3.91 tackles 1.58 barrier 0.13 swap 0.60 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 13.98 | painterWasted 24.7% | aStunned  0.8%
+R-strong-idle win   3.7% marg -35.9% |m| 36.9% close   3% | steal 79.3% bombs  0.0 stunE  0.0 stunF 0.0 relay  0.0 wake  0.1 duo   0.0 | PAINTs 95.9 cells/PAINT 0.84 cells/bomb 0.00 bombShare  0.0% | stunned  1.9% corr 15.4% (map 28.5%) | cov 77.3% leadCh  0.7 decided t13.5 lead@25/50/75/90  92/ 94/ 96/ 98%
+          ROLES cells painter 97.5% attacker  2.5% | new-cell gains painter 100.0% | stunsOnPainter/game bomb 0.11 dash 1.93 | stunsOnAttacker bomb 0.55 dash 0.04 | painterStunned  2.2% of turns, episodes/game 1.97 avgLen 1.10 avgMaxStreak 0.93 lockGames(>=6)  0.0% | kit/game dash 0.00 tackles 0.00 barrier 0.00 swap 0.00 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 0.00 | painterWasted 15.7% | aStunned  1.6%
+
+### skill matrix -Droles=pa -Dattpaint=true L3
+league 3, 100 seeds x 2 sides per pair (row win % vs column) [roles pa/A1 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+         R-strong-bossR-weak-bossR-strong-weakR-weak-weakR-strong-idle      avg
+R-strong-boss        -       92       89       98      100     94.6
+R-weak-boss        9        -       42       81       99     57.6
+R-strong-weak       11       58        -       90      100     64.6
+R-weak-weak        3       19       10        -       92     30.9
+R-strong-idle        0        1        1        8        -      2.4
+R-strong-boss win  94.6% marg +23.2% |m| 23.9% close  11% | steal 69.1% bombs 24.2 stunE  1.8 stunF 0.8 relay  0.0 wake  0.8 duo   0.0 | PAINTs 206.9 cells/PAINT 0.81 cells/bomb 3.22 bombShare 31.8% | stunned  1.5% corr 15.5% (map 21.0%) | cov 82.2% leadCh  3.5 decided t30.2 lead@25/50/75/90  79/ 87/ 92/ 94%
+          ROLES cells painter 63.5% attacker 36.5% | new-cell gains painter 63.1% | stunsOnPainter/game bomb 0.17 dash 2.64 | stunsOnAttacker bomb 0.40 dash 0.16 | painterStunned  1.7% of turns, episodes/game 2.81 avgLen 1.22 avgMaxStreak 1.29 lockGames(>=6)  0.0% | kit/game dash 19.20 tackles 8.40 barrier 0.73 swap 1.39 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 37.05 | painterWasted 20.5% | aStunned  1.3%
+R-weak-boss win  57.6% marg  +7.6% |m| 19.2% close  19% | steal 68.3% bombs 24.2 stunE  1.4 stunF 1.0 relay  0.0 wake  1.3 duo   0.0 | PAINTs 198.4 cells/PAINT 0.76 cells/bomb 3.26 bombShare 34.4% | stunned  2.8% corr 16.5% (map 21.0%) | cov 82.4% leadCh  4.7 decided t41.8 lead@25/50/75/90  70/ 79/ 85/ 91%
+          ROLES cells painter 57.4% attacker 42.6% | new-cell gains painter 60.2% | stunsOnPainter/game bomb 1.08 dash 5.25 | stunsOnAttacker bomb 0.37 dash 0.17 | painterStunned  4.4% of turns, episodes/game 6.34 avgLen 1.39 avgMaxStreak 2.17 lockGames(>=6)  0.4% | kit/game dash 18.23 tackles 7.18 barrier 0.70 swap 2.30 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 35.34 | painterWasted 25.9% | aStunned  1.2%
+R-strong-weak win  64.6% marg  +9.8% |m| 18.1% close  19% | steal 70.1% bombs 20.9 stunE  1.3 stunF 0.5 relay  0.0 wake  0.5 duo   0.0 | PAINTs 196.5 cells/PAINT 0.82 cells/bomb 3.33 bombShare 30.2% | stunned  1.6% corr 15.1% (map 21.0%) | cov 82.7% leadCh  4.8 decided t42.0 lead@25/50/75/90  73/ 77/ 86/ 91%
+          ROLES cells painter 64.4% attacker 35.6% | new-cell gains painter 68.6% | stunsOnPainter/game bomb 0.16 dash 3.52 | stunsOnAttacker bomb 0.37 dash 0.22 | painterStunned  2.1% of turns, episodes/game 3.62 avgLen 1.17 avgMaxStreak 1.30 lockGames(>=6)  0.3% | kit/game dash 8.40 tackles 3.64 barrier 0.36 swap 0.61 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 24.47 | painterWasted 18.7% | aStunned  1.0%
+R-weak-weak win  30.9% marg  -6.3% |m| 19.2% close  13% | steal 68.5% bombs 20.8 stunE  1.1 stunF 0.6 relay  0.0 wake  0.9 duo   0.0 | PAINTs 187.3 cells/PAINT 0.75 cells/bomb 3.35 bombShare 33.3% | stunned  3.0% corr 16.4% (map 21.0%) | cov 82.5% leadCh  3.8 decided t35.8 lead@25/50/75/90  74/ 83/ 89/ 94%
+          ROLES cells painter 57.2% attacker 42.8% | new-cell gains painter 65.3% | stunsOnPainter/game bomb 1.23 dash 6.40 | stunsOnAttacker bomb 0.41 dash 0.17 | painterStunned  5.1% of turns, episodes/game 7.41 avgLen 1.37 avgMaxStreak 2.23 lockGames(>=6)  0.8% | kit/game dash 7.89 tackles 3.12 barrier 0.36 swap 1.32 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 25.21 | painterWasted 25.8% | aStunned  0.9%
+R-strong-idle win   2.4% marg -34.3% |m| 34.7% close   3% | steal 74.8% bombs  0.0 stunE  0.0 stunF 0.0 relay  0.0 wake  0.5 duo   0.0 | PAINTs 192.3 cells/PAINT 0.85 cells/bomb 0.00 bombShare  0.0% | stunned  1.9% corr 11.4% (map 21.0%) | cov 79.9% leadCh  0.4 decided t 8.9 lead@25/50/75/90  95/ 98/ 98/ 99%
+          ROLES cells painter 98.0% attacker  2.0% | new-cell gains painter 100.0% | stunsOnPainter/game bomb 0.22 dash 3.68 | stunsOnAttacker bomb 1.21 dash 0.14 | painterStunned  2.0% of turns, episodes/game 3.62 avgLen 1.11 avgMaxStreak 1.24 lockGames(>=6)  0.5% | kit/game dash 0.00 tackles 0.00 barrier 0.00 swap 0.00 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 0.00 | painterWasted 14.6% | aStunned  1.8%
+
+### skill matrix -Droles=pa L2
+league 2, 100 seeds x 2 sides per pair (row win % vs column) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+         R-strong-bossR-weak-bossR-strong-weakR-weak-weakR-strong-idle      avg
+R-strong-boss        -       82       67       95       99     85.6
+R-weak-boss       18        -       35       71       99     55.6
+R-strong-weak       33       65        -       81       99     69.4
+R-weak-weak        6       29       19        -       92     36.4
+R-strong-idle        2        1        2        8        -      3.0
+R-strong-boss win  85.6% marg +20.3% |m| 22.9% close  14% | steal 70.6% bombs 12.0 stunE  0.8 stunF 0.4 relay  0.0 wake  0.3 duo   0.0 | PAINTs 96.8 cells/PAINT 0.80 cells/bomb 3.25 bombShare 33.4% | stunned  1.5% corr 21.0% (map 28.5%) | cov 80.8% leadCh  4.0 decided t41.9 lead@25/50/75/90  69/ 75/ 84/ 87%
+          ROLES cells painter 65.8% attacker 34.2% | new-cell gains painter 66.9% | stunsOnPainter/game bomb 0.08 dash 1.39 | stunsOnAttacker bomb 0.15 dash 0.09 | painterStunned  1.8% of turns, episodes/game 1.47 avgLen 1.20 avgMaxStreak 0.90 lockGames(>=6)  0.0% | kit/game dash 9.84 tackles 4.16 barrier 0.30 swap 0.79 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 19.55 | painterWasted 19.7% | aStunned  1.3%
+R-weak-boss win  55.6% marg  +6.3% |m| 18.9% close  17% | steal 67.7% bombs 12.0 stunE  0.6 stunF 0.4 relay  0.0 wake  0.5 duo   0.0 | PAINTs 93.3 cells/PAINT 0.75 cells/bomb 3.29 bombShare 35.8% | stunned  2.6% corr 21.9% (map 28.5%) | cov 82.4% leadCh  4.8 decided t49.4 lead@25/50/75/90  68/ 71/ 79/ 85%
+          ROLES cells painter 60.6% attacker 39.4% | new-cell gains painter 64.7% | stunsOnPainter/game bomb 0.45 dash 2.57 | stunsOnAttacker bomb 0.16 dash 0.08 | painterStunned  4.1% of turns, episodes/game 3.06 avgLen 1.34 avgMaxStreak 1.54 lockGames(>=6)  0.0% | kit/game dash 9.50 tackles 3.79 barrier 0.26 swap 1.28 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 19.04 | painterWasted 24.6% | aStunned  1.1%
+R-strong-weak win  69.4% marg +12.0% |m| 19.2% close  18% | steal 71.9% bombs 10.4 stunE  0.6 stunF 0.3 relay  0.0 wake  0.2 duo   0.0 | PAINTs 95.9 cells/PAINT 0.82 cells/bomb 3.29 bombShare 30.4% | stunned  1.7% corr 21.4% (map 28.5%) | cov 80.9% leadCh  4.9 decided t50.7 lead@25/50/75/90  64/ 69/ 77/ 83%
+          ROLES cells painter 65.4% attacker 34.6% | new-cell gains painter 70.2% | stunsOnPainter/game bomb 0.08 dash 1.87 | stunsOnAttacker bomb 0.20 dash 0.10 | painterStunned  2.2% of turns, episodes/game 1.93 avgLen 1.15 avgMaxStreak 0.92 lockGames(>=6)  0.3% | kit/game dash 4.27 tackles 1.90 barrier 0.12 swap 0.36 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 14.83 | painterWasted 18.4% | aStunned  1.1%
+R-weak-weak win  36.4% marg  -4.9% |m| 20.4% close  12% | steal 69.5% bombs 10.5 stunE  0.5 stunF 0.3 relay  0.0 wake  0.3 duo   0.0 | PAINTs 91.8 cells/PAINT 0.75 cells/bomb 3.33 bombShare 33.6% | stunned  3.0% corr 22.4% (map 28.5%) | cov 82.0% leadCh  4.2 decided t45.3 lead@25/50/75/90  68/ 75/ 82/ 89%
+          ROLES cells painter 58.3% attacker 41.7% | new-cell gains painter 66.8% | stunsOnPainter/game bomb 0.52 dash 3.23 | stunsOnAttacker bomb 0.20 dash 0.12 | painterStunned  5.0% of turns, episodes/game 3.76 avgLen 1.32 avgMaxStreak 1.59 lockGames(>=6)  0.1% | kit/game dash 4.00 tackles 1.59 barrier 0.12 swap 0.67 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 14.78 | painterWasted 25.0% | aStunned  1.1%
+R-strong-idle win   3.0% marg -33.7% |m| 34.2% close   3% | steal 78.3% bombs  0.0 stunE  0.0 stunF 0.0 relay  0.0 wake  0.1 duo   0.0 | PAINTs 95.9 cells/PAINT 0.85 cells/bomb 0.00 bombShare  0.0% | stunned  1.8% corr 15.2% (map 28.5%) | cov 77.6% leadCh  0.8 decided t15.5 lead@25/50/75/90  89/ 93/ 95/ 97%
+          ROLES cells painter 97.6% attacker  2.4% | new-cell gains painter 100.0% | stunsOnPainter/game bomb 0.10 dash 1.96 | stunsOnAttacker bomb 0.52 dash 0.04 | painterStunned  2.1% of turns, episodes/game 1.97 avgLen 1.07 avgMaxStreak 0.88 lockGames(>=6)  0.0% | kit/game dash 0.00 tackles 0.00 barrier 0.00 swap 0.00 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 0.00 | painterWasted 15.4% | aStunned  1.5%
+
+### skill matrix -Droles=pa L3
+league 3, 100 seeds x 2 sides per pair (row win % vs column) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+         R-strong-bossR-weak-bossR-strong-weakR-weak-weakR-strong-idle      avg
+R-strong-boss        -       90       72       95      100     89.3
+R-weak-boss       10        -       28       71       99     51.8
+R-strong-weak       28       72        -       90       99     72.1
+R-weak-weak        6       29       10        -       96     35.1
+R-strong-idle        0        1        2        5        -      1.8
+R-strong-boss win  89.3% marg +20.5% |m| 22.1% close  12% | steal 68.2% bombs 24.3 stunE  1.8 stunF 1.0 relay  0.0 wake  0.8 duo   0.0 | PAINTs 194.1 cells/PAINT 0.79 cells/bomb 3.27 bombShare 34.1% | stunned  1.6% corr 15.7% (map 21.0%) | cov 81.9% leadCh  3.7 decided t33.3 lead@25/50/75/90  75/ 84/ 90/ 94%
+          ROLES cells painter 66.5% attacker 33.5% | new-cell gains painter 66.5% | stunsOnPainter/game bomb 0.16 dash 2.60 | stunsOnAttacker bomb 0.41 dash 0.18 | painterStunned  1.7% of turns, episodes/game 2.73 avgLen 1.21 avgMaxStreak 1.26 lockGames(>=6)  0.0% | kit/game dash 19.24 tackles 8.41 barrier 0.76 swap 1.19 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 36.98 | painterWasted 20.9% | aStunned  1.6%
+R-weak-boss win  51.8% marg  +4.1% |m| 17.8% close  18% | steal 67.0% bombs 24.2 stunE  1.5 stunF 1.2 relay  0.0 wake  1.4 duo   0.0 | PAINTs 186.3 cells/PAINT 0.73 cells/bomb 3.28 bombShare 36.8% | stunned  2.9% corr 16.6% (map 21.0%) | cov 81.7% leadCh  4.6 decided t42.9 lead@25/50/75/90  68/ 76/ 84/ 90%
+          ROLES cells painter 60.6% attacker 39.4% | new-cell gains painter 63.8% | stunsOnPainter/game bomb 1.05 dash 5.07 | stunsOnAttacker bomb 0.43 dash 0.20 | painterStunned  4.3% of turns, episodes/game 6.22 avgLen 1.39 avgMaxStreak 2.17 lockGames(>=6)  0.3% | kit/game dash 17.85 tackles 7.16 barrier 0.76 swap 2.26 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 34.16 | painterWasted 26.7% | aStunned  1.4%
+R-strong-weak win  72.1% marg +12.4% |m| 17.9% close  18% | steal 69.2% bombs 21.0 stunE  1.4 stunF 0.5 relay  0.0 wake  0.5 duo   0.0 | PAINTs 192.2 cells/PAINT 0.81 cells/bomb 3.32 bombShare 31.0% | stunned  1.6% corr 15.2% (map 21.0%) | cov 82.2% leadCh  4.9 decided t45.2 lead@25/50/75/90  65/ 76/ 83/ 89%
+          ROLES cells painter 65.9% attacker 34.1% | new-cell gains painter 69.8% | stunsOnPainter/game bomb 0.20 dash 3.54 | stunsOnAttacker bomb 0.35 dash 0.23 | painterStunned  2.1% of turns, episodes/game 3.64 avgLen 1.18 avgMaxStreak 1.33 lockGames(>=6)  0.0% | kit/game dash 8.56 tackles 3.83 barrier 0.35 swap 0.61 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 25.48 | painterWasted 19.4% | aStunned  1.0%
+R-weak-weak win  35.1% marg  -5.1% |m| 18.9% close  12% | steal 67.6% bombs 20.8 stunE  1.0 stunF 0.7 relay  0.0 wake  0.9 duo   0.0 | PAINTs 183.2 cells/PAINT 0.74 cells/bomb 3.35 bombShare 34.1% | stunned  3.1% corr 16.6% (map 21.0%) | cov 81.7% leadCh  3.9 decided t37.1 lead@25/50/75/90  72/ 83/ 88/ 92%
+          ROLES cells painter 58.5% attacker 41.5% | new-cell gains painter 66.4% | stunsOnPainter/game bomb 1.27 dash 6.53 | stunsOnAttacker bomb 0.37 dash 0.19 | painterStunned  5.2% of turns, episodes/game 7.57 avgLen 1.37 avgMaxStreak 2.17 lockGames(>=6)  0.3% | kit/game dash 7.73 tackles 3.10 barrier 0.34 swap 1.23 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 24.29 | painterWasted 26.4% | aStunned  1.0%
+R-strong-idle win   1.8% marg -31.8% |m| 32.1% close   3% | steal 74.3% bombs  0.0 stunE  0.0 stunF 0.0 relay  0.0 wake  0.5 duo   0.0 | PAINTs 191.9 cells/PAINT 0.84 cells/bomb 0.00 bombShare  0.0% | stunned  1.9% corr 11.7% (map 21.0%) | cov 79.4% leadCh  0.5 decided t 9.8 lead@25/50/75/90  96/ 97/ 97/ 98%
+          ROLES cells painter 98.1% attacker  1.9% | new-cell gains painter 100.0% | stunsOnPainter/game bomb 0.28 dash 3.87 | stunsOnAttacker bomb 1.16 dash 0.09 | painterStunned  2.1% of turns, episodes/game 3.81 avgLen 1.12 avgMaxStreak 1.27 lockGames(>=6)  0.6% | kit/game dash 0.00 tackles 0.00 barrier 0.00 swap 0.00 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 0.00 | painterWasted 15.9% | aStunned  1.7%
+
+### coverage L2 w11-13 h7-9
+L2 mirror R-strong-boss team0 win 44.5% (draws 11/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-boss win  50.0% marg  +0.0% |m|  8.6% close  34% | steal 73.9% bombs 12.0 stunE  0.4 stunF 0.2 relay  0.0 wake  0.3 duo   0.0 | PAINTs 93.2 cells/PAINT 0.81 cells/bomb 3.30 bombShare 34.5% | stunned  2.3% corr 21.1% (map 28.5%) | cov 80.1% leadCh  7.8 decided t75.2 lead@25/50/75/90  39/ 44/ 61/ 70%
+   ROLES cells painter 61.1% attacker 38.9% | new-cell gains painter 65.7% | stunsOnPainter/game bomb 0.18 dash 3.22 | stunsOnAttacker bomb 0.20 dash 0.16 | painterStunned  3.6% of turns, episodes/game 3.24 avgLen 1.12 avgMaxStreak 1.11 lockGames(>=6)  0.0% | kit/game dash 9.16 tackles 3.38 barrier 0.24 swap 0.55 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 17.12 | painterWasted 18.9% | aStunned  1.0%
+
+### coverage L2 w12-14 h8-10
+L2 mirror R-strong-boss team0 win 60.0% (draws 2/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-boss win  50.0% marg  +0.0% |m|  9.1% close  39% | steal 71.6% bombs 12.5 stunE  0.3 stunF 0.2 relay  0.0 wake  0.4 duo   0.0 | PAINTs 94.4 cells/PAINT 0.87 cells/bomb 3.42 bombShare 34.2% | stunned  1.9% corr 16.6% (map 24.4%) | cov 77.5% leadCh  7.4 decided t71.8 lead@25/50/75/90  53/ 56/ 71/ 75%
+   ROLES cells painter 59.6% attacker 40.4% | new-cell gains painter 66.0% | stunsOnPainter/game bomb 0.11 dash 2.69 | stunsOnAttacker bomb 0.18 dash 0.14 | painterStunned  2.9% of turns, episodes/game 2.68 avgLen 1.09 avgMaxStreak 1.14 lockGames(>=6)  0.0% | kit/game dash 8.55 tackles 2.83 barrier 0.30 swap 0.49 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 16.85 | painterWasted 13.1% | aStunned  0.9%
+
+### coverage L2 w13-15 h9-11
+L2 mirror R-strong-boss team0 win 46.5% (draws 7/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-boss win  50.0% marg  +0.0% |m|  8.7% close  40% | steal 68.8% bombs 12.2 stunE  0.3 stunF 0.2 relay  0.0 wake  0.2 duo   0.0 | PAINTs 95.3 cells/PAINT 0.83 cells/bomb 3.39 bombShare 34.2% | stunned  1.7% corr 15.7% (map 23.1%) | cov 68.5% leadCh  6.5 decided t67.7 lead@25/50/75/90  52/ 56/ 65/ 77%
+   ROLES cells painter 59.9% attacker 40.1% | new-cell gains painter 66.1% | stunsOnPainter/game bomb 0.06 dash 2.26 | stunsOnAttacker bomb 0.20 dash 0.12 | painterStunned  2.4% of turns, episodes/game 2.25 avgLen 1.07 avgMaxStreak 1.01 lockGames(>=6)  0.0% | kit/game dash 7.72 tackles 2.38 barrier 0.27 swap 0.38 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 13.22 | painterWasted 16.6% | aStunned  1.0%
+
+### coverage L3 w15-19 h11-13
+L3 mirror R-strong-boss team0 win 50.5% (draws 3/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-boss win  50.0% marg  +0.0% |m|  9.2% close  39% | steal 71.9% bombs 24.6 stunE  0.9 stunF 0.8 relay  0.0 wake  1.1 duo   0.0 | PAINTs 187.8 cells/PAINT 0.82 cells/bomb 3.34 bombShare 34.8% | stunned  2.4% corr 15.3% (map 21.0%) | cov 83.0% leadCh  7.3 decided t64.3 lead@25/50/75/90  54/ 57/ 70/ 80%
+   ROLES cells painter 61.4% attacker 38.6% | new-cell gains painter 65.5% | stunsOnPainter/game bomb 0.34 dash 5.77 | stunsOnAttacker bomb 0.59 dash 0.32 | painterStunned  3.2% of turns, episodes/game 5.68 avgLen 1.14 avgMaxStreak 1.56 lockGames(>=6)  0.0% | kit/game dash 16.67 tackles 6.09 barrier 0.80 swap 0.86 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 29.94 | painterWasted 18.0% | aStunned  1.6%
+
+### coverage L3 w17-21 h12-14
+L3 mirror R-strong-boss team0 win 51.5% (draws 1/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-boss win  50.0% marg  +0.0% |m|  7.1% close  46% | steal 70.2% bombs 24.9 stunE  0.8 stunF 0.7 relay  0.0 wake  1.1 duo   0.0 | PAINTs 189.1 cells/PAINT 0.87 cells/bomb 3.38 bombShare 34.0% | stunned  2.2% corr 13.0% (map 19.4%) | cov 76.9% leadCh  8.4 decided t71.0 lead@25/50/75/90  53/ 59/ 70/ 80%
+   ROLES cells painter 61.2% attacker 38.8% | new-cell gains painter 66.4% | stunsOnPainter/game bomb 0.18 dash 5.25 | stunsOnAttacker bomb 0.63 dash 0.29 | painterStunned  2.8% of turns, episodes/game 5.14 avgLen 1.10 avgMaxStreak 1.39 lockGames(>=6)  0.0% | kit/game dash 16.67 tackles 5.54 barrier 0.73 swap 0.77 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 27.83 | painterWasted 13.4% | aStunned  1.5%
+
+### coverage L3 w19-23 h13-15
+L3 mirror R-strong-boss team0 win 56.5% (draws 3/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-boss win  50.0% marg  +0.0% |m|  5.9% close  54% | steal 66.6% bombs 24.9 stunE  0.7 stunF 0.6 relay  0.0 wake  0.8 duo   0.0 | PAINTs 190.4 cells/PAINT 0.88 cells/bomb 3.43 bombShare 33.7% | stunned  1.9% corr 12.1% (map 18.4%) | cov 73.5% leadCh  7.1 decided t69.8 lead@25/50/75/90  45/ 60/ 65/ 77%
+   ROLES cells painter 61.1% attacker 38.9% | new-cell gains painter 66.8% | stunsOnPainter/game bomb 0.20 dash 4.54 | stunsOnAttacker bomb 0.49 dash 0.26 | painterStunned  2.6% of turns, episodes/game 4.56 avgLen 1.12 avgMaxStreak 1.40 lockGames(>=6)  0.5% | kit/game dash 14.16 tackles 4.80 barrier 0.63 swap 0.82 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 21.10 | painterWasted 11.8% | aStunned  1.3%
+
+### mirror styles L2
+L2 mirror R-strong-boss team0 win 44.5% (draws 11/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-boss win  50.0% marg  +0.0% |m|  8.6% close  34% | steal 73.9% bombs 12.0 stunE  0.4 stunF 0.2 relay  0.0 wake  0.3 duo   0.0 | PAINTs 93.2 cells/PAINT 0.81 cells/bomb 3.30 bombShare 34.5% | stunned  2.3% corr 21.1% (map 28.5%) | cov 80.1% leadCh  7.8 decided t75.2 lead@25/50/75/90  39/ 44/ 61/ 70%
+   ROLES cells painter 61.1% attacker 38.9% | new-cell gains painter 65.7% | stunsOnPainter/game bomb 0.18 dash 3.22 | stunsOnAttacker bomb 0.20 dash 0.16 | painterStunned  3.6% of turns, episodes/game 3.24 avgLen 1.12 avgMaxStreak 1.11 lockGames(>=6)  0.0% | kit/game dash 9.16 tackles 3.38 barrier 0.24 swap 0.55 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 17.12 | painterWasted 18.9% | aStunned  1.0%
+L2 mirror R-strong-hunter team0 win 55.5% (draws 5/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-hunter win  50.0% marg  +0.0% |m| 11.1% close  32% | steal 72.4% bombs  8.6 stunE  0.4 stunF 0.2 relay  0.0 wake  0.3 duo   0.0 | PAINTs 94.6 cells/PAINT 0.77 cells/bomb 3.26 bombShare 27.7% | stunned  2.9% corr 20.0% (map 28.5%) | cov 74.6% leadCh  5.3 decided t58.0 lead@25/50/75/90  59/ 59/ 68/ 81%
+   ROLES cells painter 66.9% attacker 33.1% | new-cell gains painter 73.0% | stunsOnPainter/game bomb 0.20 dash 2.44 | stunsOnAttacker bomb 0.18 dash 2.23 | painterStunned  2.9% of turns, episodes/game 2.48 avgLen 1.19 avgMaxStreak 1.01 lockGames(>=6)  0.0% | kit/game dash 10.58 tackles 4.67 barrier 0.22 swap 0.37 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 15.54 | painterWasted 22.9% | aStunned  2.9%
+L2 mirror R-strong-terr team0 win 59.0% (draws 10/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-terr win  50.0% marg  +0.0% |m|  9.8% close  34% | steal 75.1% bombs 12.3 stunE  0.2 stunF 0.3 relay  0.0 wake  0.2 duo   0.0 | PAINTs 95.9 cells/PAINT 0.79 cells/bomb 3.42 bombShare 35.6% | stunned  1.7% corr 19.7% (map 28.5%) | cov 78.5% leadCh  6.4 decided t69.8 lead@25/50/75/90  48/ 59/ 67/ 72%
+   ROLES cells painter 60.1% attacker 39.9% | new-cell gains painter 64.3% | stunsOnPainter/game bomb 0.03 dash 1.97 | stunsOnAttacker bomb 0.20 dash 0.08 | painterStunned  2.1% of turns, episodes/game 1.96 avgLen 1.08 avgMaxStreak 0.97 lockGames(>=6)  0.0% | kit/game dash 6.19 tackles 2.05 barrier 0.22 swap 0.48 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 17.83 | painterWasted 21.1% | aStunned  1.3%
+L2 mirror R-strong-guard team0 win 43.5% (draws 7/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-guard win  50.0% marg  +0.0% |m| 12.3% close  29% | steal 72.6% bombs 11.4 stunE  0.4 stunF 0.3 relay  0.0 wake  0.5 duo   0.0 | PAINTs 96.5 cells/PAINT 0.78 cells/bomb 3.21 bombShare 32.6% | stunned  1.7% corr 20.2% (map 28.5%) | cov 80.7% leadCh  5.8 decided t64.1 lead@25/50/75/90  51/ 54/ 67/ 73%
+   ROLES cells painter 66.3% attacker 33.7% | new-cell gains painter 68.8% | stunsOnPainter/game bomb 0.09 dash 1.59 | stunsOnAttacker bomb 0.31 dash 0.24 | painterStunned  1.9% of turns, episodes/game 1.63 avgLen 1.16 avgMaxStreak 0.92 lockGames(>=6)  0.0% | kit/game dash 4.62 tackles 1.83 barrier 0.44 swap 0.19 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 17.71 | painterWasted 21.5% | aStunned  1.5%
+L2 mirror R-strong-weak team0 win 54.5% (draws 7/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-weak win  50.0% marg  +0.0% |m| 10.1% close  37% | steal 73.9% bombs 10.8 stunE  0.2 stunF 0.2 relay  0.0 wake  0.1 duo   0.0 | PAINTs 97.4 cells/PAINT 0.83 cells/bomb 3.32 bombShare 30.7% | stunned  1.1% corr 21.1% (map 28.5%) | cov 81.7% leadCh  6.7 decided t71.1 lead@25/50/75/90  51/ 49/ 58/ 76%
+   ROLES cells painter 63.8% attacker 36.2% | new-cell gains painter 69.9% | stunsOnPainter/game bomb 0.02 dash 1.20 | stunsOnAttacker bomb 0.22 dash 0.08 | painterStunned  1.4% of turns, episodes/game 1.24 avgLen 1.13 avgMaxStreak 0.86 lockGames(>=6)  0.0% | kit/game dash 3.51 tackles 1.28 barrier 0.12 swap 0.30 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 14.62 | painterWasted 17.3% | aStunned  0.9%
+L2 mirror R-strong-idle team0 win 56.0% (draws 32/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-idle win  50.0% marg  +0.0% |m|  6.3% close  59% | steal 76.3% bombs  0.0 stunE  0.0 stunF 0.0 relay  0.0 wake  0.0 duo   0.0 | PAINTs 100.0 cells/PAINT 0.57 cells/bomb 0.00 bombShare  0.0% | stunned  0.0% corr 15.6% (map 28.5%) | cov 41.2% leadCh  0.7 decided t17.9 lead@25/50/75/90  50/ 57/ 66/ 68%
+   ROLES cells painter 93.6% attacker  6.4% | new-cell gains painter 100.0% | stunsOnPainter/game bomb 0.00 dash 0.00 | stunsOnAttacker bomb 0.00 dash 0.00 | painterStunned  0.0% of turns, episodes/game 0.00 avgLen 0.00 avgMaxStreak 0.00 lockGames(>=6)  0.0% | kit/game dash 0.00 tackles 0.00 barrier 0.00 swap 0.00 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 0.00 | painterWasted 42.9% | aStunned  0.0%
+
+### mirror styles L3
+L3 mirror R-strong-boss team0 win 50.5% (draws 3/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-boss win  50.0% marg  +0.0% |m|  9.2% close  39% | steal 71.9% bombs 24.6 stunE  0.9 stunF 0.8 relay  0.0 wake  1.1 duo   0.0 | PAINTs 187.8 cells/PAINT 0.82 cells/bomb 3.34 bombShare 34.8% | stunned  2.4% corr 15.3% (map 21.0%) | cov 83.0% leadCh  7.3 decided t64.3 lead@25/50/75/90  54/ 57/ 70/ 80%
+   ROLES cells painter 61.4% attacker 38.6% | new-cell gains painter 65.5% | stunsOnPainter/game bomb 0.34 dash 5.77 | stunsOnAttacker bomb 0.59 dash 0.32 | painterStunned  3.2% of turns, episodes/game 5.68 avgLen 1.14 avgMaxStreak 1.56 lockGames(>=6)  0.0% | kit/game dash 16.67 tackles 6.09 barrier 0.80 swap 0.86 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 29.94 | painterWasted 18.0% | aStunned  1.6%
+L3 mirror R-strong-hunter team0 win 43.0% (draws 4/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-hunter win  50.0% marg  +0.0% |m|  8.1% close  42% | steal 70.0% bombs 19.0 stunE  1.1 stunF 0.7 relay  0.0 wake  1.7 duo   0.0 | PAINTs 187.6 cells/PAINT 0.81 cells/bomb 3.22 bombShare 28.7% | stunned  3.6% corr 16.6% (map 21.0%) | cov 81.0% leadCh  6.7 decided t69.6 lead@25/50/75/90  50/ 52/ 70/ 75%
+   ROLES cells painter 66.7% attacker 33.3% | new-cell gains painter 72.0% | stunsOnPainter/game bomb 0.50 dash 5.81 | stunsOnAttacker bomb 0.61 dash 5.63 | painterStunned  3.3% of turns, episodes/game 5.63 avgLen 1.18 avgMaxStreak 1.57 lockGames(>=6)  0.0% | kit/game dash 24.14 tackles 11.44 barrier 0.71 swap 0.96 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 31.88 | painterWasted 18.7% | aStunned  3.9%
+L3 mirror R-strong-terr team0 win 48.5% (draws 1/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-terr win  50.0% marg  +0.0% |m|  8.1% close  32% | steal 73.2% bombs 25.2 stunE  0.7 stunF 0.9 relay  0.0 wake  0.6 duo   0.0 | PAINTs 191.8 cells/PAINT 0.82 cells/bomb 3.45 bombShare 35.6% | stunned  2.0% corr 15.1% (map 21.0%) | cov 82.7% leadCh  8.2 decided t74.3 lead@25/50/75/90  55/ 59/ 70/ 71%
+   ROLES cells painter 62.0% attacker 38.0% | new-cell gains painter 64.7% | stunsOnPainter/game bomb 0.13 dash 3.94 | stunsOnAttacker bomb 0.54 dash 0.26 | painterStunned  2.2% of turns, episodes/game 3.89 avgLen 1.11 avgMaxStreak 1.36 lockGames(>=6)  0.0% | kit/game dash 12.15 tackles 4.19 barrier 0.67 swap 0.96 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 34.40 | painterWasted 17.7% | aStunned  1.8%
+L3 mirror R-strong-guard team0 win 55.0% (draws 2/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-guard win  50.0% marg  +0.0% |m| 11.5% close  27% | steal 70.0% bombs 22.5 stunE  1.1 stunF 0.9 relay  0.0 wake  1.7 duo   0.0 | PAINTs 192.4 cells/PAINT 0.79 cells/bomb 3.29 bombShare 32.9% | stunned  1.9% corr 16.7% (map 21.0%) | cov 83.2% leadCh  6.7 decided t63.8 lead@25/50/75/90  55/ 60/ 65/ 80%
+   ROLES cells painter 67.7% attacker 32.3% | new-cell gains painter 68.8% | stunsOnPainter/game bomb 0.34 dash 3.42 | stunsOnAttacker bomb 0.74 dash 0.47 | painterStunned  2.1% of turns, episodes/game 3.39 avgLen 1.25 avgMaxStreak 1.52 lockGames(>=6)  0.0% | kit/game dash 9.67 tackles 3.88 barrier 1.00 swap 0.60 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 32.30 | painterWasted 21.4% | aStunned  1.8%
+L3 mirror R-strong-weak team0 win 47.5% (draws 3/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-weak win  50.0% marg  +0.0% |m|  9.4% close  31% | steal 71.4% bombs 21.2 stunE  0.7 stunF 0.5 relay  0.0 wake  0.4 duo   0.0 | PAINTs 194.9 cells/PAINT 0.83 cells/bomb 3.38 bombShare 30.7% | stunned  1.3% corr 14.6% (map 21.0%) | cov 84.2% leadCh  7.7 decided t69.3 lead@25/50/75/90  55/ 64/ 67/ 78%
+   ROLES cells painter 65.5% attacker 34.5% | new-cell gains painter 70.1% | stunsOnPainter/game bomb 0.17 dash 2.12 | stunsOnAttacker bomb 0.50 dash 0.17 | painterStunned  1.5% of turns, episodes/game 2.30 avgLen 1.29 avgMaxStreak 1.40 lockGames(>=6)  0.5% | kit/game dash 6.89 tackles 2.28 barrier 0.38 swap 0.65 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 25.60 | painterWasted 17.1% | aStunned  1.2%
+L3 mirror R-strong-idle team0 win 46.0% (draws 6/100) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-idle win  50.0% marg  +0.0% |m|  8.3% close  47% | steal 67.7% bombs  0.0 stunE  0.0 stunF 0.0 relay  0.0 wake  0.0 duo   0.0 | PAINTs 200.0 cells/PAINT 0.68 cells/bomb 0.00 bombShare  0.0% | stunned  0.0% corr 12.2% (map 21.0%) | cov 59.9% leadCh  1.7 decided t42.8 lead@25/50/75/90  51/ 69/ 77/ 85%
+   ROLES cells painter 95.8% attacker  4.2% | new-cell gains painter 100.0% | stunsOnPainter/game bomb 0.00 dash 0.00 | stunsOnAttacker bomb 0.00 dash 0.00 | painterStunned  0.0% of turns, episodes/game 0.00 avgLen 0.00 avgMaxStreak 0.00 lockGames(>=6)  0.0% | kit/game dash 0.00 tackles 0.00 barrier 0.00 swap 0.00 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 0.00 | painterWasted 31.6% | aStunned  0.0%
+
+### T3 -Droles=pa -Ddash.cancel=true -Dcd.dash=3 -Ddash.range=4 -Dcd.swap=6 -Dcd.barrier=6 -Dbarrier.turns=8 L2
+league 2, 60 seeds x 2 sides per pair (row win % vs column) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+         R-strong-bossR-strong-hunterR-strong-terrR-strong-guardR-strong-idleR-weak-bossR-strong-weak      avg
+R-strong-boss        -       63       33       70       98       80       73     69.4
+R-strong-hunter       37        -       27       58       99       81       66     61.2
+R-strong-terr       68       73        -       75       98       88       74     79.4
+R-strong-guard       30       42       25        -       85       69       52     50.4
+R-strong-idle        2        1        2       15        -        1        1      3.6
+R-weak-boss       20       19       13       31       99        -       34     35.9
+R-strong-weak       28       34       26       48       99       66        -     50.1
+R-strong-boss win  69.4% marg +11.0% |m| 16.7% close  21% | steal 71.9% bombs 12.1 stunE  0.6 stunF 0.3 relay  0.0 wake  0.5 duo   0.0 | PAINTs 95.8 cells/PAINT 0.81 cells/bomb 3.28 bombShare 33.7% | stunned  1.9% corr 20.4% (map 27.7%) | cov 80.0% leadCh  5.3 decided t54.8 lead@25/50/75/90  63/ 69/ 75/ 82%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 84.5% paintShare 66.3%
+          ROLES cells painter 63.9% attacker 36.1% | new-cell gains painter 66.5% | stunsOnPainter/game bomb 0.13 dash 1.94 | stunsOnAttacker bomb 0.19 dash 0.59 | painterStunned  2.3% of turns, episodes/game 1.97 avgLen 1.16 avgMaxStreak 0.99 lockGames(>=6)  0.0% | kit/game dash 8.98 tackles 3.54 barrier 0.29 swap 0.69 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 18.59 | painterWasted 18.5% | aStunned  1.5%
+R-strong-hunter win  61.2% marg  +7.7% |m| 16.4% close  22% | steal 71.6% bombs 10.6 stunE  0.6 stunF 0.3 relay  0.0 wake  0.2 duo   0.0 | PAINTs 96.2 cells/PAINT 0.82 cells/bomb 3.22 bombShare 30.3% | stunned  1.9% corr 21.0% (map 27.7%) | cov 78.3% leadCh  5.7 decided t55.6 lead@25/50/75/90  63/ 67/ 74/ 81%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 83.7% paintShare 69.7%
+          ROLES cells painter 66.5% attacker 33.5% | new-cell gains painter 70.1% | stunsOnPainter/game bomb 0.09 dash 1.78 | stunsOnAttacker bomb 0.31 dash 0.09 | painterStunned  2.0% of turns, episodes/game 1.78 avgLen 1.14 avgMaxStreak 0.88 lockGames(>=6)  0.0% | kit/game dash 13.51 tackles 6.36 barrier 0.28 swap 0.56 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 19.04 | painterWasted 18.2% | aStunned  1.7%
+R-strong-terr win  79.4% marg +16.0% |m| 18.9% close  20% | steal 73.2% bombs 12.5 stunE  0.4 stunF 0.4 relay  0.0 wake  0.2 duo   0.0 | PAINTs 95.6 cells/PAINT 0.81 cells/bomb 3.43 bombShare 35.6% | stunned  2.2% corr 19.5% (map 27.7%) | cov 79.5% leadCh  5.4 decided t53.0 lead@25/50/75/90  59/ 72/ 78/ 80%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 81.7% paintShare 64.4%
+          ROLES cells painter 59.4% attacker 40.6% | new-cell gains painter 64.5% | stunsOnPainter/game bomb 0.08 dash 2.01 | stunsOnAttacker bomb 0.21 dash 0.54 | painterStunned  2.4% of turns, episodes/game 2.08 avgLen 1.16 avgMaxStreak 1.02 lockGames(>=6)  0.0% | kit/game dash 6.48 tackles 2.49 barrier 0.33 swap 0.68 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 19.65 | painterWasted 18.7% | aStunned  1.9%
+R-strong-guard win  50.4% marg  -0.1% |m| 17.1% close  20% | steal 71.7% bombs 11.3 stunE  0.6 stunF 0.3 relay  0.0 wake  0.9 duo   0.0 | PAINTs 95.9 cells/PAINT 0.77 cells/bomb 3.24 bombShare 33.1% | stunned  2.1% corr 21.1% (map 27.7%) | cov 79.9% leadCh  5.1 decided t55.6 lead@25/50/75/90  61/ 65/ 73/ 82%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 84.2% paintShare 66.9%
+          ROLES cells painter 64.9% attacker 35.1% | new-cell gains painter 68.5% | stunsOnPainter/game bomb 0.17 dash 1.99 | stunsOnAttacker bomb 0.24 dash 1.00 | painterStunned  2.1% of turns, episodes/game 1.89 avgLen 1.13 avgMaxStreak 0.93 lockGames(>=6)  0.0% | kit/game dash 5.52 tackles 2.20 barrier 0.60 swap 0.31 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 19.98 | painterWasted 23.1% | aStunned  2.1%
+R-strong-idle win   3.6% marg -34.9% |m| 36.6% close   2% | steal 77.8% bombs  0.0 stunE  0.0 stunF 0.0 relay  0.0 wake  0.2 duo   0.0 | PAINTs 95.5 cells/PAINT 0.83 cells/bomb 0.00 bombShare  0.0% | stunned  2.1% corr 13.3% (map 27.7%) | cov 74.4% leadCh  0.5 decided t11.8 lead@25/50/75/90  93/ 95/ 96/ 98%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 98.2% paintShare 100.0%
+          ROLES cells painter 97.3% attacker  2.7% | new-cell gains painter 100.0% | stunsOnPainter/game bomb 0.11 dash 2.18 | stunsOnAttacker bomb 0.48 dash 0.38 | painterStunned  2.4% of turns, episodes/game 2.19 avgLen 1.08 avgMaxStreak 0.94 lockGames(>=6)  0.0% | kit/game dash 0.00 tackles 0.00 barrier 0.00 swap 0.00 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 0.00 | painterWasted 17.0% | aStunned  1.7%
+R-weak-boss win  35.9% marg  -3.0% |m| 18.9% close  16% | steal 69.2% bombs 12.2 stunE  0.5 stunF 0.4 relay  0.0 wake  0.6 duo   0.0 | PAINTs 90.8 cells/PAINT 0.76 cells/bomb 3.30 bombShare 36.7% | stunned  3.5% corr 21.1% (map 27.7%) | cov 81.8% leadCh  5.2 decided t50.8 lead@25/50/75/90  62/ 72/ 77/ 85%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 87.0% paintShare 63.3%
+          ROLES cells painter 57.6% attacker 42.4% | new-cell gains painter 63.8% | stunsOnPainter/game bomb 0.61 dash 3.67 | stunsOnAttacker bomb 0.19 dash 0.56 | painterStunned  5.5% of turns, episodes/game 4.19 avgLen 1.32 avgMaxStreak 1.73 lockGames(>=6)  0.0% | kit/game dash 9.12 tackles 3.33 barrier 0.28 swap 1.09 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 18.51 | painterWasted 23.5% | aStunned  1.5%
+R-strong-weak win  50.1% marg  +3.2% |m| 16.1% close  21% | steal 72.8% bombs 10.6 stunE  0.4 stunF 0.2 relay  0.0 wake  0.2 duo   0.0 | PAINTs 95.3 cells/PAINT 0.83 cells/bomb 3.31 bombShare 30.8% | stunned  1.9% corr 20.6% (map 27.7%) | cov 80.6% leadCh  5.4 decided t55.1 lead@25/50/75/90  62/ 66/ 75/ 83%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 84.4% paintShare 69.2%
+          ROLES cells painter 63.5% attacker 36.5% | new-cell gains painter 69.8% | stunsOnPainter/game bomb 0.06 dash 2.15 | stunsOnAttacker bomb 0.20 dash 0.46 | painterStunned  2.5% of turns, episodes/game 2.21 avgLen 1.13 avgMaxStreak 1.01 lockGames(>=6)  0.1% | kit/game dash 3.66 tackles 1.42 barrier 0.13 swap 0.29 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 14.01 | painterWasted 17.1% | aStunned  1.4%
+L2 mirror R-strong-boss team0 win 48.3% (draws 12/120) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-boss win  50.0% marg  +0.0% |m|  9.5% close  33% | steal 73.7% bombs 12.1 stunE  0.4 stunF 0.2 relay  0.0 wake  0.4 duo   0.0 | PAINTs 93.2 cells/PAINT 0.81 cells/bomb 3.26 bombShare 34.3% | stunned  2.3% corr 20.4% (map 28.2%) | cov 80.3% leadCh  7.4 decided t72.6 lead@25/50/75/90  40/ 47/ 64/ 73%
+   amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 79.3% paintShare 65.7%
+   ROLES cells painter 61.2% attacker 38.8% | new-cell gains painter 65.9% | stunsOnPainter/game bomb 0.17 dash 3.20 | stunsOnAttacker bomb 0.21 dash 0.18 | painterStunned  3.6% of turns, episodes/game 3.16 avgLen 1.13 avgMaxStreak 1.11 lockGames(>=6)  0.0% | kit/game dash 8.97 tackles 3.38 barrier 0.25 swap 0.54 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 16.80 | painterWasted 19.1% | aStunned  1.1%
+
+### T3 -Droles=pa -Ddash.cancel=true -Dcd.dash=3 -Ddash.range=4 -Dcd.swap=6 -Dcd.barrier=6 -Dbarrier.turns=8 L3
+league 3, 60 seeds x 2 sides per pair (row win % vs column) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+         R-strong-bossR-strong-hunterR-strong-terrR-strong-guardR-strong-idleR-weak-bossR-strong-weak      avg
+R-strong-boss        -       55       43       76      100       91       71     72.6
+R-strong-hunter       45        -       23       65       99       84       64     63.3
+R-strong-terr       58       77        -       86      100       94       85     83.3
+R-strong-guard       24       35       14        -       86       75       31     44.1
+R-strong-idle        0        1        0       14        -        2        1      2.9
+R-weak-boss        9       16        6       25       98        -       31     30.9
+R-strong-weak       29       36       15       69       99       69        -     52.9
+R-strong-boss win  72.6% marg +11.4% |m| 15.5% close  26% | steal 69.9% bombs 24.3 stunE  1.3 stunF 0.8 relay  0.0 wake  1.0 duo   0.0 | PAINTs 192.1 cells/PAINT 0.80 cells/bomb 3.31 bombShare 34.2% | stunned  2.1% corr 16.3% (map 22.0%) | cov 81.5% leadCh  5.4 decided t50.5 lead@25/50/75/90  63/ 71/ 80/ 86%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 86.5% paintShare 65.8%
+          ROLES cells painter 64.2% attacker 35.8% | new-cell gains painter 66.3% | stunsOnPainter/game bomb 0.22 dash 3.64 | stunsOnAttacker bomb 0.53 dash 1.16 | painterStunned  2.1% of turns, episodes/game 3.66 avgLen 1.17 avgMaxStreak 1.33 lockGames(>=6)  0.0% | kit/game dash 17.34 tackles 6.79 barrier 0.73 swap 1.06 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 34.69 | painterWasted 19.6% | aStunned  2.0%
+R-strong-hunter win  63.3% marg  +7.7% |m| 14.3% close  28% | steal 69.7% bombs 21.3 stunE  1.4 stunF 0.9 relay  0.0 wake  0.9 duo   0.0 | PAINTs 192.5 cells/PAINT 0.81 cells/bomb 3.22 bombShare 30.5% | stunned  1.9% corr 16.7% (map 22.0%) | cov 80.8% leadCh  5.6 decided t52.3 lead@25/50/75/90  62/ 71/ 76/ 87%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 87.9% paintShare 69.5%
+          ROLES cells painter 68.0% attacker 32.0% | new-cell gains painter 70.2% | stunsOnPainter/game bomb 0.18 dash 3.46 | stunsOnAttacker bomb 0.68 dash 0.19 | painterStunned  2.0% of turns, episodes/game 3.48 avgLen 1.16 avgMaxStreak 1.28 lockGames(>=6)  0.1% | kit/game dash 27.26 tackles 13.09 barrier 0.73 swap 0.92 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 35.16 | painterWasted 18.7% | aStunned  1.9%
+R-strong-terr win  83.3% marg +15.1% |m| 17.7% close  21% | steal 70.5% bombs 25.1 stunE  1.0 stunF 1.0 relay  0.0 wake  0.8 duo   0.0 | PAINTs 191.4 cells/PAINT 0.81 cells/bomb 3.44 bombShare 35.8% | stunned  2.3% corr 15.6% (map 22.0%) | cov 81.8% leadCh  5.5 decided t46.9 lead@25/50/75/90  67/ 76/ 81/ 89%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 90.3% paintShare 64.2%
+          ROLES cells painter 61.3% attacker 38.7% | new-cell gains painter 64.4% | stunsOnPainter/game bomb 0.20 dash 3.99 | stunsOnAttacker bomb 0.61 dash 1.18 | painterStunned  2.3% of turns, episodes/game 4.02 avgLen 1.15 avgMaxStreak 1.32 lockGames(>=6)  0.0% | kit/game dash 13.13 tackles 5.10 barrier 0.78 swap 1.20 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 39.40 | painterWasted 18.8% | aStunned  2.3%
+R-strong-guard win  44.1% marg  -0.3% |m| 14.6% close  24% | steal 69.9% bombs 22.5 stunE  1.4 stunF 0.9 relay  0.0 wake  2.0 duo   0.0 | PAINTs 191.6 cells/PAINT 0.79 cells/bomb 3.27 bombShare 32.8% | stunned  2.3% corr 16.3% (map 22.0%) | cov 81.6% leadCh  5.2 decided t51.1 lead@25/50/75/90  59/ 69/ 80/ 88%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 89.2% paintShare 67.2%
+          ROLES cells painter 66.3% attacker 33.7% | new-cell gains painter 69.0% | stunsOnPainter/game bomb 0.34 dash 3.85 | stunsOnAttacker bomb 0.62 dash 1.94 | painterStunned  2.3% of turns, episodes/game 3.88 avgLen 1.19 avgMaxStreak 1.42 lockGames(>=6)  0.0% | kit/game dash 10.82 tackles 4.20 barrier 1.21 swap 0.65 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 34.23 | painterWasted 21.4% | aStunned  2.2%
+R-strong-idle win   2.9% marg -33.3% |m| 33.8% close   3% | steal 73.6% bombs  0.0 stunE  0.0 stunF 0.0 relay  0.0 wake  0.5 duo   0.0 | PAINTs 190.5 cells/PAINT 0.84 cells/bomb 0.00 bombShare  0.0% | stunned  2.2% corr 12.6% (map 22.0%) | cov 77.6% leadCh  0.4 decided t 8.8 lead@25/50/75/90  95/ 96/ 97/ 99%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 98.9% paintShare 100.0%
+          ROLES cells painter 97.9% attacker  2.1% | new-cell gains painter 100.0% | stunsOnPainter/game bomb 0.31 dash 4.54 | stunsOnAttacker bomb 1.05 dash 0.89 | painterStunned  2.5% of turns, episodes/game 4.47 avgLen 1.13 avgMaxStreak 1.35 lockGames(>=6)  0.3% | kit/game dash 0.00 tackles 0.00 barrier 0.00 swap 0.00 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 0.00 | painterWasted 15.9% | aStunned  1.9%
+R-weak-boss win  30.9% marg  -4.6% |m| 17.1% close  18% | steal 68.4% bombs 24.3 stunE  1.1 stunF 1.1 relay  0.0 wake  1.7 duo   0.0 | PAINTs 182.3 cells/PAINT 0.74 cells/bomb 3.31 bombShare 37.4% | stunned  3.7% corr 17.2% (map 22.0%) | cov 81.8% leadCh  4.9 decided t45.0 lead@25/50/75/90  64/ 73/ 83/ 91%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 92.0% paintShare 62.6%
+          ROLES cells painter 58.3% attacker 41.7% | new-cell gains painter 63.1% | stunsOnPainter/game bomb 1.31 dash 6.93 | stunsOnAttacker bomb 0.53 dash 1.23 | painterStunned  5.4% of turns, episodes/game 8.05 avgLen 1.34 avgMaxStreak 2.36 lockGames(>=6)  0.3% | kit/game dash 16.62 tackles 6.13 barrier 0.81 swap 2.15 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 31.12 | painterWasted 26.2% | aStunned  1.9%
+R-strong-weak win  52.9% marg  +4.1% |m| 14.4% close  26% | steal 70.4% bombs 21.0 stunE  1.0 stunF 0.5 relay  0.0 wake  0.6 duo   0.0 | PAINTs 190.9 cells/PAINT 0.82 cells/bomb 3.35 bombShare 31.0% | stunned  1.9% corr 15.5% (map 22.0%) | cov 82.0% leadCh  5.7 decided t52.0 lead@25/50/75/90  63/ 70/ 79/ 86%
+          amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 87.4% paintShare 69.0%
+          ROLES cells painter 63.9% attacker 36.1% | new-cell gains painter 69.7% | stunsOnPainter/game bomb 0.21 dash 4.23 | stunsOnAttacker bomb 0.44 dash 0.95 | painterStunned  2.5% of turns, episodes/game 4.26 avgLen 1.16 avgMaxStreak 1.39 lockGames(>=6)  0.0% | kit/game dash 7.51 tackles 2.88 barrier 0.36 swap 0.56 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 25.37 | painterWasted 17.8% | aStunned  1.4%
+L3 mirror R-strong-boss team0 win 48.8% (draws 3/120) [roles pa/A2 kit=dash,barrier,swap cdB7 cdD3 cdBar6 cdS6 barT8 stunD1 cancel]
+   R-strong-boss win  50.0% marg  +0.0% |m|  9.5% close  37% | steal 71.8% bombs 24.6 stunE  0.9 stunF 0.8 relay  0.0 wake  1.2 duo   0.0 | PAINTs 187.6 cells/PAINT 0.82 cells/bomb 3.34 bombShare 34.8% | stunned  2.5% corr 15.2% (map 20.9%) | cov 83.0% leadCh  7.0 decided t63.6 lead@25/50/75/90  53/ 58/ 70/ 78%
+   amp/game 0.00 chargedBlasts/game 0.00 chargedPaint  0.0% of team paint ( 0.0% of bomb paint) repeatAmp  0.0% lead90wins 79.0% paintShare 65.2%
+   ROLES cells painter 61.5% attacker 38.5% | new-cell gains painter 65.5% | stunsOnPainter/game bomb 0.34 dash 5.85 | stunsOnAttacker bomb 0.60 dash 0.36 | painterStunned  3.3% of turns, episodes/game 5.79 avgLen 1.14 avgMaxStreak 1.56 lockGames(>=6)  0.0% | kit/game dash 16.80 tackles 6.21 barrier 0.82 swap 0.89 | boxedPainterTurns 0.00 (withBarrier 0.00) | campTurns 30.43 | painterWasted 17.8% | aStunned  1.7%

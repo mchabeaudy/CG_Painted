@@ -25,12 +25,41 @@ final class LabRules {
     static final int MAX_CHARGE = STACK ? 2 : 1;
     static final int COOLDOWN = Integer.getInteger("amp.cooldown", Rules.BOMB_COOLDOWN);
 
+    /**
+     * Roles variant (exp4): -Droles=pa|pb (painter auto-paints; pa: not while stunned, pb: even stunned),
+     * -Dkit=dash,barrier,swap (attacker kit, default all; "none"), -Dattpaint=true (A1: attackers may PAINT),
+     * -Dcd.dash=5 -Dcd.barrier=8 -Dcd.swap=10 -Dbarrier.turns=5 -Ddash.range=3 -Ddash.stun=1.
+     */
+    static final String ROLES = System.getProperty("roles", "off");
+    static final boolean ROLES_ON = !ROLES.equals("off");
+    static final String KIT = System.getProperty("kit", "dash,barrier,swap");
+    static final boolean ATT_PAINT = Boolean.getBoolean("attpaint");
+
+    static RuleOptions.Roles roles() {
+        if (!ROLES_ON) {
+            return RuleOptions.Roles.OFF;
+        }
+        return new RuleOptions.Roles(true, ROLES.equals("pb"), ATT_PAINT, KIT.contains("dash"), KIT.contains("barrier"),
+                KIT.contains("swap"), Integer.getInteger("cd.dash", 5), Integer.getInteger("cd.barrier", 8),
+                Integer.getInteger("cd.swap", 10), Integer.getInteger("barrier.turns", 5),
+                Integer.getInteger("dash.range", 3), Integer.getInteger("dash.stun", 1), Boolean.getBoolean("dash.cancel"));
+    }
+
+    static final RuleOptions.Roles ROLE_OPTS = roles();
+
     static RuleOptions options() {
         return new RuleOptions(AMP, MANUAL_RELAY, SQUARE ? RuleOptions.ChargedShape.SQUARE : RuleOptions.ChargedShape.PLUS,
-                STACK, COOLDOWN);
+                STACK, COOLDOWN, ROLE_OPTS);
     }
 
     static String describe() {
+        if (ROLES_ON) {
+            return "roles " + ROLES + (ATT_PAINT ? "/A1" : "/A2") + " kit=" + KIT + " cdB" + COOLDOWN + " cdD"
+                    + Integer.getInteger("cd.dash", 5) + " cdBar" + Integer.getInteger("cd.barrier", 8) + " cdS"
+                    + Integer.getInteger("cd.swap", 10) + " barT" + Integer.getInteger("barrier.turns", 5) + " stunD"
+                    + Integer.getInteger("dash.stun", 1)
+                    + (Boolean.getBoolean("dash.cancel") ? " cancel" : "");
+        }
         return AMP ? AMP_MODE + (SQUARE ? " square" : " plus") + (STACK ? " stack" : "") + " cd" + COOLDOWN
                 : "rules cd" + COOLDOWN;
     }

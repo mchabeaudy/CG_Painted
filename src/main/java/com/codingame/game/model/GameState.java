@@ -40,6 +40,7 @@ public class GameState {
     private final PaintPhase paintPhase;
     private final List<Crash> pendingCrashes = new ArrayList<>();
     private int nextBombId;
+    private RolePhase rolePhase;
     private RuleOptions options = RuleOptions.DEFAULT;
 
     /** A game on a left/right mirrored map (see the other constructor). */
@@ -71,6 +72,19 @@ public class GameState {
     /** Experimental rule variants (balance lab only); the game always uses the defaults. */
     public void setOptions(RuleOptions options) {
         this.options = options;
+        this.rolePhase = options.roles.enabled ? new RolePhase(board, options.roles, portals) : null;
+    }
+
+    /** Roles variant (lab): removes the active barriers (call before the final score is read). */
+    public void clearBarriers() {
+        if (rolePhase != null) {
+            rolePhase.clearBarriers();
+        }
+    }
+
+    /** Roles variant (lab): kit statistics of the last turn played. */
+    public RoleReport roleReport() {
+        return rolePhase == null ? null : rolePhase.report;
     }
 
     // ------------------------------------------------------------------ queries
@@ -156,16 +170,42 @@ public class GameState {
         List<Crash> crashes = takeCrashes();
         Cell[][] before = board.snapshot();
 
+        Set<Integer> tackled = Set.of();
+        if (rolePhase != null) {
+            rolePhase.report = new RoleReport();
+            rolePhase.filterCommands(robots);
+        }
         Orders orders = Orders.of(robots);                                          // 1. stunned robots
         MovementPhase.Outcome movement = movementPhase.play(robots, orders);       // 2. movement
         List<PortalJump> jumps = portalPhase.play(movement.walked(), robots);      // 3. portals
-        List<PaintPhase.Claim> paintClaims = paintPhase.claims(orders);            // 4. paint claims
+        if (rolePhase != null) {                                                   // 3b. roles: dash, swap, barrier
+            tackled = rolePhase.dash(robots, orders);
+            rolePhase.swap(robots, orders);
+            rolePhase.barrier(robots, orders, bombs);
+        }
+        List<PaintPhase.Claim> paintClaims = paintPhase.claims(orders, robots, options.roles, tackled); // 4. paint claims
         // 5. rolling bombs. Unlike the other phases, which keep only the board, a BombPhase holds the
         // state of one turn (stopped bombs, relayers, hit robots), so a new one is built every turn.
-        BombPhase.Outcome bombResult = new BombPhase(board, robots, bombs, orders, this::addBomb, options)
-                .play();
+        BombPhase bombPhase = new BombPhase(board, robots, bombs, orders, this::addBomb, options);
+        bombPhase.markHit(tackled);
+        BombPhase.Outcome bombResult = bombPhase.play();
         Set<Point> changed = applyPaint(paintClaims, bombResult.blasts());          // 6. painting
+        Set<Integer> bombHit = Set.copyOf(bombResult.hitRobotIds());
         TimerPhase.updateTimers(robots, orders, bombResult, options.bombCooldown);                       // 7. timers
+        if (rolePhase != null) {
+            RuleOptions.Roles ro = options.roles;
+            for (Robot robot : robots) {
+                int id = robot.getId();
+                robot.setKitCooldowns(
+                        rolePhase.report.dashUsers.contains(id) ? ro.dashCooldown : Math.max(0, robot.getDashCooldown() - 1),
+                        rolePhase.report.barrierUsers.contains(id) ? ro.barrierCooldown : Math.max(0, robot.getBarrierCooldown() - 1),
+                        rolePhase.report.swapUsers.contains(id) ? ro.swapCooldown : Math.max(0, robot.getSwapCooldown() - 1));
+                if (tackled.contains(id) && !bombHit.contains(id)) {
+                    robot.setStun(Math.max(robot.getStun(), ro.dashStun));
+                }
+            }
+            rolePhase.tick();
+        }
         List<WakeUp> wakeUps = TimerPhase.wakeUp(robots);                           // 8. wake-up
 
         List<PaintEvent> paints = paintClaims.stream().map(c -> c.toEvent(changed, board))
