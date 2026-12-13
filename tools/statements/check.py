@@ -1,5 +1,7 @@
 import sys
 from html.parser import HTMLParser
+import re
+BASE='https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/'
 VOID={'br','img','hr','input','meta','link'}
 class P(HTMLParser):
     def __init__(s): super().__init__(); s.stack=[]; s.err=[]
@@ -11,4 +13,6 @@ class P(HTMLParser):
         s.stack.pop()
 for f in sys.argv[1:]:
     p=P(); p.feed(open(f,encoding='utf-8').read()); p.close()
+    txt=open(f,encoding='utf-8').read()
+    p.err+=['bad image src %s'%u for u in re.findall(r'<img[^>]*?src="([^"]*)"',txt) if '/' in u and not u.startswith(BASE)]
     print(f.split('config/')[-1], 'OK' if not p.err and not p.stack else (p.err[:3], p.stack[:3]))

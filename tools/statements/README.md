@@ -4,9 +4,14 @@
 `stub.txt` from a single source, so rule changes are made once for all leagues and languages.
 
 ```bash
-python3 tools/statements/gen.py .     # regenerate from the repository root
-python3 tools/statements/check.py config/*/*.html   # check that every HTML file has balanced tags
+python3 tools/statements/gen.py .     # regenerate from the repository root (needs Pillow)
+python3 tools/statements/check.py config/*/*.html   # balanced tags, and every <img> must use the assets base URL
 ```
 
-`make_legend.py` (Pillow) draws the legend and diagram sprites from the viewer art (tinted like `Palette`); `gen.py`
-imports it and inlines them as base64 data URIs (CodinGame does not serve images next to the statement).
+Images: CodinGame strips data URIs and does not serve files next to the statement. `make_legend.py` (Pillow)
+draws the sprites from the viewer art (tinted like `Palette`); `gen.py` composes them into complete 2x PNGs
+(one per diagram, one legend per league and language, labels drawn with Liberation Sans) in `statement-assets/`
+and the HTML references them with absolute URLs (`ASSETS_URL` in `gen.py`, raw.githubusercontent.com, main branch).
+`statement-assets/` is tracked and gen.py deletes stale PNGs: commit it with the HTML. The images only appear on
+CodinGame once pushed to `main`. To preview before pushing, replace `ASSETS_URL` by `file://.../statement-assets/`
+in a copy of the HTML, never in the committed files.

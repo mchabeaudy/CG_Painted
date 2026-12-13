@@ -3,8 +3,6 @@
 
 Source of truth for the rules: docs/DESIGN.md. Usage: python3 tools/statements/gen.py .
 """
-import base64
-import io
 import os
 import re
 import sys
@@ -56,7 +54,7 @@ def act(s):
 
 # ---------------------------------------------------------------- diagrams
 
-# Cells are the images drawn by make_legend.py, inlined as data URIs: the viewer art, so that diagrams and
+# Cells are the images drawn by make_legend.py, composed into the PNGs of statement-assets/: the viewer art, so that diagrams and
 # legend look like the game.
 CELLS = {
     '.': 'neutral', '#': 'wall',
@@ -73,6 +71,10 @@ CELLS = {
 
 
 _IMGS = None
+ASSETS_URL = 'https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/'
+ASSETS_DIR = os.path.join(ROOT, 'statement-assets')
+FONT_DIR = '/usr/share/fonts/truetype/liberation/'     # Liberation Sans (Arial metrics)
+_written = set()
 
 
 def sprites():
@@ -84,19 +86,14 @@ def sprites():
     return _IMGS
 
 
-def uri(im):
-    """Inline data URI (CodinGame does not serve images next to the statement), quantized to stay small."""
-    buf = io.BytesIO()
-    im.quantize(colors=96, method=Image.FASTOCTREE).save(buf, 'PNG', optimize=True)
-    return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
-
-
-def img(name, size):
-    """Icon inlined at 2x (retina) and displayed at size x size."""
-    im = sprites()[name].resize((size * 2, size * 2), Image.LANCZOS)
-    return ('<img src="%s" width="%d" height="%d" alt="" style="display: inline-block; vertical-align: middle; '
-            'margin: 0 7px 0 0; padding: 0; border: 0; max-width: none; width: %dpx; height: %dpx;">'
-            % (uri(im), size, size, size, size))
+def asset(im, name, alt, margin='8px 0 2px 0'):
+    """Saves the 2x image under statement-assets/ (quantized) and returns the <img> displayed at 1x."""
+    os.makedirs(ASSETS_DIR, exist_ok=True)
+    im.quantize(colors=96, method=Image.FASTOCTREE).save(os.path.join(ASSETS_DIR, name + '.png'), 'PNG',
+                                                         optimize=True)
+    _written.add(name + '.png')
+    return '<img src="%s%s.png" width="%d" height="%d" alt="%s">' % (ASSETS_URL, name, im.width // 2, im.height // 2,
+                                                                     alt)
 
 
 def diagram_image(before, after, size):
@@ -128,43 +125,50 @@ def diagram_image(before, after, size):
     return out
 
 
-def example(before, after, caption, size=38):
+def example(name, before, after, caption, size=38):
     im = diagram_image(before, after, size)
-    return ('<div style="text-align: center; margin: 8px 0 2px 0;">'
-            '<img src="%s" width="%d" height="%d" alt="" style="display: inline-block; margin: 0; padding: 0; '
-            'border: 0; max-width: none; width: %dpx; height: %dpx;">'
-            '<div style="font-size: 12px; line-height: 16px; font-style: italic; margin-top: 4px;">%s</div></div>'
-            % (uri(im), im.width // 2, im.height // 2, im.width // 2, im.height // 2, caption))
+    return ('<div style="text-align: center">%s<div style="font-size: 12px; font-style: italic;">%s</div></div>'
+            % (asset(im, 'diagram_' + name, name.upper().replace('_', ' ') + ' diagram'), caption))
 
 
 def legend():
-    def row(items):
-        cells = ''.join('<span style="display: inline-block; width: 24%%; white-space: nowrap; margin: 4px 0; '
-                        'vertical-align: middle;">%s<span style="vertical-align: middle; font-size: 13px;">%s</span>'
-                        '</span>' % (img(n, 36), l) for n, l in items)
-        return '<div style="margin: 0; padding: 0 0 0 10px; white-space: nowrap;">%s</div>' % cells
-
+    from PIL import ImageFont
+    f = ImageFont.truetype(FONT_DIR + 'LiberationSans-Regular.ttf', 24)
+    fi = ImageFont.truetype(FONT_DIR + 'LiberationSans-Italic.ttf', 22)
     rows = [
-        row([('painter-n', t('your painter', 'votre peintre')),
-             ('attacker-n', t('your attacker', 'votre attaquant')),
-             ('painter-en', t('enemy painter', 'peintre ennemi')),
-             ('attacker-en', t('enemy attacker', 'attaquant ennemi'))]),
-        row([('paint-0', t('your paint', 'votre peinture')),
-             ('paint-1', t('enemy paint', 'peinture ennemie')),
-             ('neutral', t('neutral', 'neutre')),
-             ('wall', t('wall', 'mur'))]),
-    ]
+        [('painter-n', t('your painter', 'votre peintre')),
+         ('attacker-n', t('your attacker', 'votre attaquant')),
+         ('painter-en', t('enemy painter', 'peintre ennemi')),
+         ('attacker-en', t('enemy attacker', 'attaquant ennemi'))],
+        [('paint-0', t('your paint', 'votre peinture')),
+         ('paint-1', t('enemy paint', 'peinture ennemie')),
+         ('neutral', t('neutral', 'neutre')),
+         ('wall', t('wall', 'mur'))]]
     if L >= 2:
-        rows.append(row([('portal', t('portal', 'portail')),
-                         ('bomb', t('bomb (arrow = direction)', 'bombe (flèche = direction)'))]).replace(
-            'width: 24%', 'width: 24%', 1))
-    note = t('Spiked ring = attacker, plain disc = painter. Allies wear a close shade of the team colour.',
-             'Anneau à pointes = attaquant, disque simple = peintre. Les alliés ont une teinte proche de la '
-             'couleur d\'équipe.')
-    return ('<div id="legend" style="margin: 8px 0 4px 0; padding: 6px 0 6px 0; box-sizing: border-box; '
-            'border: 1px solid rgba(131, 136, 145, .5); border-radius: 8px; background: rgba(0, 0, 0, .18);">'
-            '%s<div style="font-size: 11px; font-style: italic; text-align: center; margin-top: 2px; '
-            'color: #9aa0aa;">%s</div></div>' % (''.join(rows), note))
+        rows.append([('portal', t('portal', 'portail')),
+                     ('bomb', t('bomb (arrow = direction)', 'bombe (flèche = direction)'))])
+    notes = [t('Spiked ring = attacker, plain disc = painter.', 'Anneau à pointes = attaquant, disque simple = peintre.'),
+             t('Allies wear a close shade of the team colour.',
+               'Les alliés ont une teinte proche de la couleur d\'équipe.')]
+    W, ICON, ROW = 1200, 72, 88          # 2x pixels: displayed 600 wide
+    H = 20 + len(rows) * ROW + 16 + len(notes) * 32 + 8
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([1, 1, W - 2, H - 2], radius=16, fill=(0, 0, 0, 60), outline=(131, 136, 145, 150), width=2)
+    sp = sprites()
+    for r, items in enumerate(rows):
+        col = (W - 20) // 4 if len(items) == 4 else (W - 20) // 2
+        y = 14 + r * ROW
+        for k, (n, label) in enumerate(items):
+            x = 22 + k * col
+            im.alpha_composite(sp[n].resize((ICON, ICON), Image.LANCZOS), (x, y))
+            d.text((x + ICON + 12, y + ICON // 2), label, font=f, fill=(215, 219, 226, 255), anchor='lm')
+    y = 20 + len(rows) * ROW + 12
+    for line in notes:
+        d.text((W // 2, y + 12), line, font=fi, fill=(154, 160, 170, 255), anchor='mm')
+        y += 32
+    return '<div style="text-align: center">%s</div>' % asset(
+        im, 'legend_l%d_%s' % (1 if L == 1 else 2, lang), t('Legend of the images', 'Légende des images'))
 
 
 # ---------------------------------------------------------------- top of the statement
@@ -270,7 +274,7 @@ def roles_section():
           'sur laquelle vous passez devient la vôtre. Couvrez un maximum de terrain et fuyez les attaquants '
           'ennemis.'),
         painter_cmds,
-        example(['bP..'], ['bbP.'], t('%s: the new square is painted' % ('MOVE RIGHT'),
+        example('move', ['bP..'], ['bbP.'], t('%s: the new square is painted' % ('MOVE RIGHT'),
                                       '%s : la nouvelle case est peinte' % 'MOVE RIGHT')))
     attacker = role_box(
         ATTACKER_COLOR, t('ATTACKER', 'ATTAQUANT'), 1,
@@ -280,7 +284,7 @@ def roles_section():
           '<b>Ne peint jamais.</b> Chasse le peintre ennemi pour l\'empêcher de peindre%s.'
           % (', arrose la carte de bombes et peut secourir votre peintre' if L >= 2 else '')),
         attacker_cmds,
-        example(['S..p'], ['..Sp'], t('DASH RIGHT: tackles the enemy painter!', 'DASH RIGHT : plaque le peintre '
+        example('dash', ['S..p'], ['..Sp'], t('DASH RIGHT: tackles the enemy painter!', 'DASH RIGHT : plaque le peintre '
                                                                               'ennemi !')))
     return '''<!-- ROLES -->
 <div class="statement-section statement-rules">
@@ -424,7 +428,7 @@ def rules_section():
               'Explosion : un <b>cône en T</b> pointant vers le lanceur est peint à la couleur du propriétaire de '
               'la bombe, et les robots sur la case d\'impact sont <b>étourdis pendant %s tours</b>.' % c(3)),
         ]))
-        bomb.append(example(['....#', 'K>>>#', '....#'], ['..b.#', '..bX#', '..b.#'],
+        bomb.append(example('bomb', ['....#', 'K>>>#', '....#'], ['..b.#', '..bX#', '..b.#'],
                             t('The bomb rolls right (its path is marked) and hits the wall. It explodes on the '
                               'last square (yellow star = impact): that square and the 3 squares behind it, '
                               'a T, are painted in your colour.',
@@ -441,7 +445,7 @@ def rules_section():
             t('Use it to pull a stunned painter out of a bomb\'s path, or to send it to a fresh area.',
               'Utile pour sortir un peintre étourdi du chemin d\'une bombe, ou l\'envoyer vers une zone vierge.'),
         ]))
-        bomb.append(example(['P..A'], ['A..P'], t('The painter paints its new square.',
+        bomb.append(example('swap', ['P..A'], ['A..P'], t('The painter paints its new square.',
                                                   'Le peintre peint sa nouvelle case.'), 44))
         out.append(new(2, '\n'.join(bomb)))
 
@@ -927,3 +931,9 @@ for L in LEAGUES:
             write(os.path.join(d, 'welcome_%s.html' % lang), welcome())
     write(os.path.join(d, 'stub.txt'), stub_text(WIDTHS[L][1], L))
 write(os.path.join(ROOT, 'config', 'stub.txt'), stub_text(WIDTHS[3][1], 3))
+
+# purge assets no longer produced
+if os.path.isdir(ASSETS_DIR):
+    for fn in os.listdir(ASSETS_DIR):
+        if fn.endswith('.png') and fn not in _written:
+            os.remove(os.path.join(ASSETS_DIR, fn))

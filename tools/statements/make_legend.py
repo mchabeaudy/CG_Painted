@@ -3,7 +3,7 @@
 
 They are the viewer sprites (src/main/resources/view/assets) composed like the viewer does: ground, paint tinted
 with Palette.PLAYER, walls, robots on their base (Palette.ROBOT tint, Palette.PLAYER_DARK base), bombs, portals.
-Not run by hand: gen.py imports make() and inlines the images (data URIs) in the statements. Needs Pillow.
+Not run by hand: gen.py imports make() and composes the PNGs of statement-assets/. Needs Pillow.
 """
 import os
 import sys
