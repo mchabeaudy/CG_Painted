@@ -36,14 +36,14 @@ import java.util.concurrent.Future;
  *   Lab rr level seeds bot,bot,...     round robin, every pair on every seed, both sides
  *   Lab mirror level seeds bot,...     identical bots on both teams: side fairness and game shape
  *   Lab bots                           list the bot names
- * Bots: random, R-&lt;strong|weak painter&gt;-&lt;boss|hunter|terr|guard|weak|idle attacker&gt;[-nodash|-noswap|-nobomb]
+ * Bots: boss1, boss2, boss3 (the generated bosses of config/level*, run in-process), random, R-&lt;strong|weak painter&gt;-&lt;boss|hunter|terr|guard|weak|idle attacker&gt;[-nodash|-noswap|-nobomb]
  *   (see {@link RoleBot}).
  * -Dlab.threads=N, -Dlab.width=a-b -Dlab.height=a-b override the map size range of the league.
  * </pre>
  */
 public final class Lab {
 
-    static final String[] ALL = {"random", "R-strong-boss", "R-strong-hunter", "R-strong-terr", "R-strong-guard",
+    static final String[] ALL = {"boss1", "boss2", "boss3", "random", "R-strong-boss", "R-strong-hunter", "R-strong-terr", "R-strong-guard",
             "R-strong-weak", "R-strong-idle", "R-weak-boss", "R-strong-boss-nodash", "R-strong-boss-noswap"};
 
     private Lab() {
@@ -53,6 +53,9 @@ public final class Lab {
     static LabBot bot(String name, int level, long seed) {
         if (name.equals("random")) {
             return new RandomLabBot(seed, level);
+        }
+        if (name.matches("boss[1-3]")) {
+            return new BossLabBot(name.charAt(4) - '0');
         }
         String[] p = name.split("-");
         if (p.length < 3 || !p[0].equals("R")) {
