@@ -22,6 +22,8 @@ final class View {
     int[][] robots;
     /** id, owner (relative), x, y, dir index (LRUD), fuse, charge (lab amplifier variant, else 0). */
     int[][] bombs;
+    /** Crates variant (lab protocol): hit points of the crate on each square, 0 when none. */
+    int[] crateHp;
 
     void init(List<String> lines) {
         myId = Integer.parseInt(lines.get(0).trim());
@@ -68,6 +70,14 @@ final class View {
             String[] p = lines.get(i++).trim().split("\\s+");
             for (int j = 0; j < Math.min(7, p.length); j++) { // 7th field: charge (lab amplifier variant)
                 bombs[b][j] = j == 4 ? DIR_CHARS.indexOf(p[j].charAt(0)) : Integer.parseInt(p[j]);
+            }
+        }
+        crateHp = new int[cells];
+        if (i < lines.size()) { // crates variant: count, then "x y hp" lines
+            int cc = Integer.parseInt(lines.get(i++).trim());
+            for (int c = 0; c < cc; c++) {
+                int[] q = ints(lines.get(i++));
+                crateHp[q[1] * width + q[0]] = q[2];
             }
         }
     }

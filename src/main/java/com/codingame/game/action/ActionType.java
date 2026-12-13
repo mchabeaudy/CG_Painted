@@ -12,7 +12,9 @@ public enum ActionType {
     /** Lab only (roles variant, RuleOptions.Roles): never available in a real league. */
     DASH(99, "DASH <direction>"),
     BARRIER(99, "BARRIER <direction>"),
-    SWAP(99, "SWAP");
+    SWAP(99, "SWAP"),
+    /** Lab only (roles variant with crates): attacker hits the adjacent crate. */
+    HIT(99, "HIT <direction>");
 
     private final int firstLeague;
     private final String syntax;

@@ -79,7 +79,18 @@ public class GameState {
     public void clearBarriers() {
         if (rolePhase != null) {
             rolePhase.clearBarriers();
+            rolePhase.clearCrates();
         }
+    }
+
+    /** Crates variant (lab): puts a crate on a free walkable square. */
+    public void placeCrate(Point p, int hp) {
+        rolePhase.placeCrate(p, hp);
+    }
+
+    /** Crates variant (lab): crates as {x, y, hp}. */
+    public List<int[]> crates() {
+        return rolePhase == null ? List.of() : rolePhase.crateList();
     }
 
     /** Roles variant (lab): kit statistics of the last turn played. */
@@ -174,6 +185,7 @@ public class GameState {
         if (rolePhase != null) {
             rolePhase.report = new RoleReport();
             rolePhase.filterCommands(robots);
+            rolePhase.crateActions(robots, bombs);
         }
         Orders orders = Orders.of(robots);                                          // 1. stunned robots
         MovementPhase.Outcome movement = movementPhase.play(robots, orders);       // 2. movement
@@ -189,6 +201,9 @@ public class GameState {
         BombPhase bombPhase = new BombPhase(board, robots, bombs, orders, this::addBomb, options);
         bombPhase.markHit(tackled);
         BombPhase.Outcome bombResult = bombPhase.play();
+        if (rolePhase != null) {
+            rolePhase.bombHits(bombResult.blasts());
+        }
         Set<Point> changed = applyPaint(paintClaims, bombResult.blasts());          // 6. painting
         Set<Integer> bombHit = Set.copyOf(bombResult.hitRobotIds());
         TimerPhase.updateTimers(robots, orders, bombResult, options.bombCooldown);                       // 7. timers

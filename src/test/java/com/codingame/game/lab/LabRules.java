@@ -35,6 +35,16 @@ final class LabRules {
     static final String KIT = System.getProperty("kit", "dash,barrier,swap");
     static final boolean ATT_PAINT = Boolean.getBoolean("attpaint");
 
+    /** Crates variant (exp5): -Dcrates=N crates at the start (symmetric pairs), -Dcrate.hp=3, -Dcrate.push=false to disable pushes. */
+    static final int CRATES = Integer.getInteger("crates", 0);
+    static final int CRATE_HP = Integer.getInteger("crate.hp", 3);
+    /** Share of the free squares that must stay reachable from the spawns when crates are placed (1 = no pocket sealed). */
+    static final double CRATE_CONNECTED = Double.parseDouble(System.getProperty("crate.connected", "1"));
+    /** A crate must lengthen the spawn-to-spawn walk by this much (or seal a pocket) to be placed. */
+    static final int CRATE_DETOUR = Integer.getInteger("crate.detour", 0);
+    static final boolean CRATE_MOUTH = !"false".equals(System.getProperty("crate.mouth"));
+    static final boolean CRATE_PUSH = !"false".equals(System.getProperty("crate.push"));
+
     static RuleOptions.Roles roles() {
         if (!ROLES_ON) {
             return RuleOptions.Roles.OFF;
@@ -42,7 +52,8 @@ final class LabRules {
         return new RuleOptions.Roles(true, ROLES.equals("pb"), ATT_PAINT, KIT.contains("dash"), KIT.contains("barrier"),
                 KIT.contains("swap"), Integer.getInteger("cd.dash", 5), Integer.getInteger("cd.barrier", 8),
                 Integer.getInteger("cd.swap", 10), Integer.getInteger("barrier.turns", 5),
-                Integer.getInteger("dash.range", 3), Integer.getInteger("dash.stun", 1), Boolean.getBoolean("dash.cancel"));
+                Integer.getInteger("dash.range", 3), Integer.getInteger("dash.stun", 1), Boolean.getBoolean("dash.cancel"),
+                new RuleOptions.Roles.Crates(CRATES > 0, CRATE_HP, CRATE_PUSH));
     }
 
     static final RuleOptions.Roles ROLE_OPTS = roles();
@@ -58,7 +69,8 @@ final class LabRules {
                     + Integer.getInteger("cd.dash", 5) + " cdBar" + Integer.getInteger("cd.barrier", 8) + " cdS"
                     + Integer.getInteger("cd.swap", 10) + " barT" + Integer.getInteger("barrier.turns", 5) + " stunD"
                     + Integer.getInteger("dash.stun", 1)
-                    + (Boolean.getBoolean("dash.cancel") ? " cancel" : "");
+                    + (Boolean.getBoolean("dash.cancel") ? " cancel" : "")
+                    + (CRATES > 0 ? " crates" + CRATES + "/hp" + CRATE_HP + (CRATE_PUSH ? "" : "/nopush") + (CRATE_CONNECTED < 1 ? "/conn" + CRATE_CONNECTED : "") : "");
         }
         return AMP ? AMP_MODE + (SQUARE ? " square" : " plus") + (STACK ? " stack" : "") + " cd" + COOLDOWN
                 : "rules cd" + COOLDOWN;

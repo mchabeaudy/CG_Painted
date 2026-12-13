@@ -53,12 +53,14 @@ public final class ActionParser {
             case BOMB:
                 return parseBomb(words);
             case DASH:
+            case HIT:
             case BARRIER: {
                 Direction direction = words.length < 2 ? null : Direction.fromString(words[1]).orElse(null);
                 if (direction == null) {
                     throw new InvalidAction(type + " must be followed by a direction (UP, DOWN, LEFT, RIGHT)");
                 }
                 return type == ActionType.DASH ? Action.dash(direction, message(words, 2))
+                        : type == ActionType.HIT ? Action.hit(direction, message(words, 2))
                         : Action.barrier(direction, message(words, 2));
             }
             case SWAP:

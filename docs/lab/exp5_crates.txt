@@ -1,0 +1,170 @@
+EXPERIMENT 5 - "CRATES" (destructible / pushable blocks on top of the roles variant T3), lab-only rule variant
+(RuleOptions.Roles.Crates; default game unchanged, mvn verify green 196 tests, Lab validate L1/L2/L3 0 mismatches, CratesVariantTest = 4 unit tests)
+
+Rules tested (on roles T3: painters players 0/1 auto-paint P-a, attackers A2, BOMB cd7, DASH cd3 range 4 stun 1 + tackle cancels paint, SWAP cd6; BARRIER removed,
+ crates replace it; one run keeps barrier + crates):
+ CRATE: HP h (2-4 tested), N at the start (symmetric pairs by the map symmetry, so both teams get the same), stands on a square like a wall (robots and bombs are blocked;
+   the paint under it is hidden until it moves or dies; restored at the end of the game), destroyed -> square free, no paint.
+ PUSH : an ATTACKER whose MOVE enters a crate pushes it 1 square if the square behind is free (no wall, crate, robot, bomb, portal); simultaneous pushes on the same crate, or on the
+   same target square: nobody moves; the pusher then walks into the vacated square through the normal movement rules (push-and-follow, 1 square per turn). Painters cannot push.
+ HIT dir (attacker only, replaces its turn): -1 HP to the adjacent crate. A bomb exploding against a crate (cause WALL) -1 HP. A DASH into a crate -1 HP and stops.
+ Placement (lab, CratePlacer): corridor squares (2 opposite free neighbours) and "mouths" (3+ neighbours next to a corridor square), >= 3 from every spawn, never on a portal,
+   free squares must stay connected (default) or >= 85% reachable from the spawns (-Dcrate.connected=0.85 = sealed pockets that need opening).
+ Protocol (lab only): crate squares are '#' in the board rows (as in a real protocol) + 3 trailing lines "n", then "x y hp" per crate; new command HIT (league 99).
+Code: model/RuleOptions.Roles.Crates, RolePhase (crateActions, bombHits, dash), RoleReport, GameState (placeCrate, crates), ActionType/Action/ActionParser HIT;
+ lab: CratePlacer, LabRules (-Dcrates=N -Dcrate.hp -Dcrate.push -Dcrate.connected), RoleBot (crate-aware), RoleStats/Lab.Agg (crate line), CratesVariantTest.
+Bots (RoleBot): crates are walls for painters and for the generic pathfinding. Attacker, each turn, when next to a crate, picks the best of:
+   HIT the crate when opening it gains the own painters more reachable value than the enemy painters (break value / hp);
+   PUSH it to shield the own painter (lands on the line enemy attacker -> painter or on a bomb path) or to deny the enemy painter (reach loss of enemy - 2 x reach loss of own);
+   and walks toward crates that block its painters. Style weights (shield/deny/break): boss 1/1/1, hunter .6/1.5/.7, terr .3/.4/.5, guard 2/1/1.5.
+   Mods: -nocrate (never HIT/push, plays as without crates), -cplus (crate values x3 and lower threshold = usage upper bound probe).
+ Maps (odd widths): L2 13-15 x 8-10, L3 17-21 x 12-14. 100 seeds x 2 sides per pair. SE of a win rate ~3.5 per pair, ~1.5 for averages of 12 pairs, ~1.2 for 8 pairs.
+
+Columns below: win[boss/hunter/terr/guard] = avg win% in a round robin of the 4 attacker styles (strong painter) | cov = coverage | close = games within 5% | |m| = avg |margin|
+ | lch = lead changes | l90 = leader at turn 90 wins % | per game, over both teams: push = pushes, hit = HIT damage, bomb/dash = damage by bombs / dashes, destr = crates destroyed,
+ left = crates still standing at the end | split = % of turns where the free squares are not connected, conf = % of painter turns with the painter's region < 60% of the map,
+ boxed = turns/game with a painter with all 4 neighbours blocked and a crate among them.
+
+=============== CONCLUSIONS
+
+RECOMMENDATION: DO NOT ADOPT crates (keep them out of the real game). Roles T3 with DASH + SWAP (+ optional BARRIER) stays the proposal.
+- Usage is tiny and gives nothing: at N=8 HP3 the crate-aware bots push 0.27 (L2) / 0.43 (L3) crates and deal 0.39 / 0.99 HIT damage per game, destroying 0.12 / 0.31 crates
+  (heavy users "cplus": push 0.6-0.9, hit 0.9-2.1, destroyed 0.3-0.7); bombs hit crates ~0.00 times (bots never aim at them), dashes 0.25. 7 of 8 crates are still standing at the end.
+- Win-rate gain of using crates (crate-aware vs the same bot ignoring them, 100 seeds x 2 sides, N=8 HP3): L2 boss/hunter/terr/guard 50/50/51/49, L3 53/53/48/48
+  = 50.3 average (SE 1.2): zero. Heavy use (cplus) vs ignoring: 50/53/48/48 and 49/48/48/52 = 49.5; cplus vs plain: L2 47/50/49/52, L3 45/46/45/46 (more crate play is
+  slightly negative at L3: it costs turns). Same with BARRIER kept next to the crates (58/47/68/28 L2, 61/43/74/22 L3) and with pushes disabled (60/45/68/27, 61/44/74/22).
+- Attacker style spread: no change. Baseline without barrier L2 59/44/69/28 (boss/hunter/terr/guard), L3 62/41/75/23; with N=8 HP3 L2 58/46/68/27, L3 61/44/74/21;
+  heavy users L3 60/46/73/21. "terr" (pure territory bomber) still dominates (68-76), guard still last (18-29, N=12/16 at L3 even lower 18-21); hunter +2..+5 is within noise.
+  Crates make guard/hunter NOT more rewarding: shielding needs an aligned ready enemy shooter (rare, same as BARRIER: 0.3-0.7 uses/game), denying/opening needs chokepoints
+  that loopy generated maps rarely have.
+- Tuning: N 4/8/12/16 and HP 2/3/4 all give the same win rates within noise (+-3). Destroyed/game falls with HP (L2 N=8: 0.19 / 0.12 / 0.09; L3: 0.44 / 0.31 / 0.24); the
+  count mainly costs coverage: L2 73% (no crates) -> 69 / 67 / 66 / 65 for N = 4 / 8 / 12 / 16, L3 77 -> 75 / 73 / 72 / 71 (crates hide squares and add obstacles). If ever
+  retried: N=8, HP 3 (HP 2 destroys more but nothing rewards it).
+- Game shape (N=8 HP3 vs no crates, same kit): close 28 vs 30 (L2), 31 vs 30 (L3); lead changes 6.1 vs 6.1 / 6.2 vs 6.5; leader at 90 wins 81 vs 78 (L2), 84 vs 83 (L3);
+  avg |margin| 12.7 vs 11.2 (L2), 11.6 vs 10.6 (L3) = slightly more decided games (less paint, same noise).
+- Degenerate uses: none observed. Connected placement: map split (free squares disconnected) 1-2% of turns, painter confined (<60% of the map) 0.1-0.3% of painter turns,
+  painter boxed by a crate 0.01-0.08 turns/game (no sealed corridor, no walled painter, no stun-lock like pattern). Sealed pockets (-Dcrate.connected=0.85): 46-59% of the
+  turns have a sealed pocket, nobody opens it (hits 0.3-2.2/game), confined 0.1-0.6%, boxed 0.0-0.14 turns/game, win rates unchanged (58/44/69/29 L2, 62/46/71/21 L3).
+  The risks are theoretical (a painter can never push, so only an attacker can seal or free it) but the bots are too weak/too simple to show them: a smarter "cage" bot
+  would be needed to know. Complexity cost is real: new command HIT, push conflict rules, hidden paint under crates, crate state in the protocol.
+- Crates vs BARRIER: both ~0 effect (barrier kit 0.27 / 0.71 uses per game L2 / L3, baseline with vs without barrier 58/41/71/30 vs 59/44/69/28 L2, 60/40/73/26 vs 62/41/75/23 L3).
+  Crates are a heavier mechanism (state, pushes, HP) for the same ~0 gain: if one of them must go, keep neither or keep BARRIER (simpler, 1 command already implemented).
+- Caveat: result is for scripted bots (crate heuristic = reach-value of own/enemy painters + shield lanes). A stronger planner might find uses (cages, bomb backstops), but
+  nothing in the numbers suggests crates would rebalance the styles or add lead changes.
+
+
+=============== SWEEP: crate count x HP (kit dash+swap, barrier removed; strong painter, styles rr, 100 seeds x 2 sides)
+
+--- L2 (13-15x8-10)
+L2_base_barrier        win[b/h/t/g]=58/41/71/30 cov73 close28 |m|11.4 lch6.2 l90 79 | push 0.00 hit 0.00 bomb 0.00 dash 0.00 destr 0.00 left 0.0 | split0 conf0.0 boxed0.00
+L2_base_nobarrier      win[b/h/t/g]=59/44/69/28 cov73 close30 |m|11.2 lch6.1 l90 78 | push 0.00 hit 0.00 bomb 0.00 dash 0.00 destr 0.00 left 0.0 | split0 conf0.0 boxed0.00
+L2_c4_hp2              win[b/h/t/g]=56/45/70/29 cov69 close28 |m|12.7 lch6.0 l90 81 | push 0.14 hit 0.21 bomb 0.00 dash 0.14 destr 0.12 left 3.6 | split1 conf0.1 boxed0.00
+L2_c4_hp3              win[b/h/t/g]=56/44/70/29 cov69 close28 |m|12.8 lch6.0 l90 81 | push 0.15 hit 0.23 bomb 0.00 dash 0.15 destr 0.07 left 3.7 | split1 conf0.1 boxed0.00
+L2_c4_hp4              win[b/h/t/g]=57/45/70/28 cov69 close27 |m|12.8 lch6.0 l90 81 | push 0.14 hit 0.24 bomb 0.00 dash 0.14 destr 0.05 left 3.8 | split1 conf0.1 boxed0.01
+L2_c8_hp2              win[b/h/t/g]=58/47/69/26 cov67 close28 |m|12.9 lch6.1 l90 81 | push 0.25 hit 0.34 bomb 0.00 dash 0.24 destr 0.19 left 6.6 | split1 conf0.1 boxed0.07
+L2_c8_hp3              win[b/h/t/g]=58/46/68/27 cov67 close28 |m|12.7 lch6.1 l90 81 | push 0.27 hit 0.39 bomb 0.00 dash 0.24 destr 0.12 left 6.8 | split1 conf0.1 boxed0.07
+L2_c8_hp4              win[b/h/t/g]=59/48/69/23 cov67 close28 |m|12.9 lch6.0 l90 80 | push 0.27 hit 0.40 bomb 0.00 dash 0.24 destr 0.09 left 6.8 | split1 conf0.1 boxed0.08
+L2_c12_hp2             win[b/h/t/g]=60/47/65/28 cov66 close28 |m|12.5 lch6.1 l90 80 | push 0.24 hit 0.33 bomb 0.00 dash 0.27 destr 0.19 left 8.7 | split1 conf0.2 boxed0.07
+L2_c12_hp3             win[b/h/t/g]=60/46/65/29 cov66 close28 |m|12.6 lch6.1 l90 80 | push 0.27 hit 0.39 bomb 0.00 dash 0.28 destr 0.12 left 8.8 | split1 conf0.2 boxed0.07
+L2_c12_hp4             win[b/h/t/g]=62/46/65/27 cov66 close29 |m|12.6 lch6.1 l90 80 | push 0.27 hit 0.40 bomb 0.00 dash 0.27 destr 0.09 left 8.9 | split1 conf0.2 boxed0.08
+L2_c16_hp2             win[b/h/t/g]=60/47/66/28 cov65 close28 |m|12.4 lch6.1 l90 81 | push 0.24 hit 0.32 bomb 0.00 dash 0.30 destr 0.18 left 9.7 | split2 conf0.3 boxed0.07
+L2_c16_hp3             win[b/h/t/g]=60/47/65/28 cov65 close29 |m|12.3 lch6.1 l90 81 | push 0.26 hit 0.36 bomb 0.00 dash 0.31 destr 0.11 left 9.9 | split2 conf0.3 boxed0.07
+L2_c16_hp4             win[b/h/t/g]=61/47/64/28 cov65 close30 |m|12.3 lch6.1 l90 80 | push 0.28 hit 0.36 bomb 0.00 dash 0.30 destr 0.08 left 9.9 | split2 conf0.3 boxed0.08
+
+--- L3 (17-21x12-14)
+L3_base_barrier        win[b/h/t/g]=60/40/73/26 cov77 close32 |m|10.6 lch6.4 l90 82 | push 0.00 hit 0.00 bomb 0.00 dash 0.00 destr 0.00 left 0.0 | split0 conf0.0 boxed0.00
+L3_base_nobarrier      win[b/h/t/g]=62/41/75/23 cov77 close30 |m|10.6 lch6.5 l90 83 | push 0.00 hit 0.00 bomb 0.00 dash 0.00 destr 0.00 left 0.0 | split0 conf0.0 boxed0.00
+L3_c4_hp2              win[b/h/t/g]=60/46/74/20 cov75 close31 |m|11.2 lch6.4 l90 84 | push 0.25 hit 0.55 bomb 0.00 dash 0.14 destr 0.28 left 3.4 | split0 conf0.0 boxed0.01
+L3_c4_hp3              win[b/h/t/g]=59/45/73/23 cov75 close33 |m|11.0 lch6.4 l90 84 | push 0.27 hit 0.62 bomb 0.00 dash 0.14 destr 0.19 left 3.6 | split0 conf0.0 boxed0.01
+L3_c4_hp4              win[b/h/t/g]=60/47/72/22 cov75 close32 |m|11.1 lch6.3 l90 86 | push 0.29 hit 0.64 bomb 0.00 dash 0.14 destr 0.14 left 3.7 | split1 conf0.0 boxed0.01
+L3_c8_hp2              win[b/h/t/g]=61/43/74/22 cov73 close33 |m|11.2 lch6.3 l90 83 | push 0.38 hit 0.86 bomb 0.00 dash 0.23 destr 0.44 left 7.0 | split2 conf0.1 boxed0.00
+L3_c8_hp3              win[b/h/t/g]=61/44/74/21 cov73 close31 |m|11.6 lch6.2 l90 84 | push 0.43 hit 0.99 bomb 0.00 dash 0.25 destr 0.31 left 7.2 | split2 conf0.1 boxed0.01
+L3_c8_hp4              win[b/h/t/g]=59/43/76/21 cov73 close31 |m|11.5 lch6.2 l90 83 | push 0.46 hit 1.08 bomb 0.00 dash 0.25 destr 0.24 left 7.4 | split2 conf0.1 boxed0.01
+L3_c12_hp2             win[b/h/t/g]=62/45/72/21 cov72 close32 |m|11.2 lch6.3 l90 85 | push 0.46 hit 0.98 bomb 0.00 dash 0.33 destr 0.52 left 10.2 | split1 conf0.0 boxed0.03
+L3_c12_hp3             win[b/h/t/g]=63/42/76/19 cov72 close30 |m|11.7 lch6.2 l90 87 | push 0.54 hit 1.11 bomb 0.00 dash 0.36 destr 0.35 left 10.6 | split2 conf0.1 boxed0.01
+L3_c12_hp4             win[b/h/t/g]=60/47/75/18 cov71 close28 |m|11.9 lch6.2 l90 87 | push 0.56 hit 1.15 bomb 0.00 dash 0.36 destr 0.26 left 10.7 | split2 conf0.1 boxed0.02
+L3_c16_hp2             win[b/h/t/g]=61/46/74/19 cov71 close30 |m|11.4 lch6.1 l90 85 | push 0.45 hit 1.04 bomb 0.00 dash 0.40 destr 0.55 left 12.9 | split1 conf0.1 boxed0.03
+L3_c16_hp3             win[b/h/t/g]=60/44/76/20 cov71 close29 |m|11.8 lch6.0 l90 85 | push 0.52 hit 1.14 bomb 0.00 dash 0.42 destr 0.36 left 13.2 | split2 conf0.2 boxed0.02
+L3_c16_hp4             win[b/h/t/g]=60/45/75/20 cov71 close30 |m|11.9 lch6.1 l90 86 | push 0.55 hit 1.23 bomb 0.00 dash 0.44 destr 0.27 left 13.4 | split2 conf0.1 boxed0.00
+
+
+=============== VARIANTS at N=8 HP3 (L2 then L3): sealed pockets (connected 0.85), pockets + cplus bots, cplus bots N=8/12, kit+BARRIER+crates, pushes disabled (hit/bomb/dash only)
+
+--- L2
+L2_pocket_c8           win[b/h/t/g]=58/44/69/29 cov66 close26 |m|13.1 lch5.8 l90 82 | push 0.24 hit 0.34 bomb 0.00 dash 0.27 destr 0.11 left 7.3 | split59 conf0.1 boxed0.07
+L2_pocket_cplus_c8     win[b/h/t/g]=60/45/69/26 cov66 close28 |m|12.6 lch5.9 l90 81 | push 0.49 hit 1.21 bomb 0.00 dash 0.23 destr 0.39 left 6.7 | split56 conf0.5 boxed0.14
+L2_cplus_c8            win[b/h/t/g]=61/48/68/24 cov67 close28 |m|12.8 lch6.1 l90 82 | push 0.61 hit 0.89 bomb 0.00 dash 0.23 destr 0.28 left 6.5 | split2 conf0.5 boxed0.15
+L2_cplus_c12           win[b/h/t/g]=60/45/67/28 cov66 close28 |m|12.5 lch6.0 l90 81 | push 0.62 hit 0.86 bomb 0.00 dash 0.27 destr 0.27 left 8.5 | split2 conf0.3 boxed0.12
+L2_barrier_plus_c8     win[b/h/t/g]=56/47/68/28 cov67 close28 |m|12.7 lch6.1 l90 80 | push 0.27 hit 0.40 bomb 0.00 dash 0.24 destr 0.13 left 6.8 | split2 conf0.4 boxed0.07
+L2_nopush_c8           win[b/h/t/g]=60/45/68/27 cov67 close28 |m|12.9 lch6.0 l90 81 | push 0.00 hit 0.41 bomb 0.00 dash 0.23 destr 0.13 left 6.7 | split0 conf0.0 boxed0.00
+
+--- L3
+L3_pocket_c8           win[b/h/t/g]=62/46/71/21 cov73 close31 |m|11.6 lch6.1 l90 83 | push 0.38 hit 0.91 bomb 0.00 dash 0.27 destr 0.29 left 7.4 | split51 conf0.1 boxed0.01
+L3_pocket_cplus_c8     win[b/h/t/g]=61/45/73/21 cov74 close31 |m|10.8 lch6.4 l90 82 | push 0.70 hit 2.25 bomb 0.00 dash 0.23 destr 0.72 left 6.5 | split46 conf0.1 boxed0.01
+L3_cplus_c8            win[b/h/t/g]=60/46/73/21 cov73 close32 |m|11.0 lch6.5 l90 84 | push 0.76 hit 2.08 bomb 0.00 dash 0.23 destr 0.66 left 6.6 | split2 conf0.2 boxed0.00
+L3_cplus_c12           win[b/h/t/g]=58/47/72/23 cov72 close30 |m|11.5 lch6.2 l90 86 | push 0.92 hit 2.45 bomb 0.01 dash 0.31 destr 0.78 left 9.7 | split3 conf0.1 boxed0.11
+L3_barrier_plus_c8     win[b/h/t/g]=61/43/74/22 cov73 close30 |m|11.6 lch6.3 l90 84 | push 0.45 hit 0.99 bomb 0.00 dash 0.26 destr 0.31 left 7.2 | split2 conf0.2 boxed0.01
+L3_nopush_c8           win[b/h/t/g]=61/44/74/22 cov73 close32 |m|11.2 lch6.2 l90 85 | push 0.00 hit 1.07 bomb 0.00 dash 0.25 destr 0.34 left 7.2 | split0 conf0.0 boxed0.00
+
+
+=============== ABLATION (win% of row vs column, 100 seeds x 2 sides, N=8 HP3; plain = crate-aware bot, cplus = heavy user, nocrate = ignores crates)
+
+L2 boss
+R-strong-boss        -       53       50     51.5
+R-strong-boss-cplus       47        -       50     48.5
+R-strong-boss-nocrate       50       50        -     50.0
+   plain: CRATES/game pushes  0.28 dmg: hit 0.33 bomb 0.00 dash 0.29 destroyed 0.11 left@end 6.74 wastedHit 0.00 | mapSplit  2.2% of turns, painterConfined(<60%
+   cplus: CRATES/game pushes  0.76 dmg: hit 0.96 bomb 0.00 dash 0.25 destroyed 0.31 left@end 6.64 wastedHit 0.00 | mapSplit  2.6% of turns, painterConfined(<60%
+   nocrate: CRATES/game pushes  0.00 dmg: hit 0.00 bomb 0.00 dash 0.25 destroyed 0.00 left@end 6.79 wastedHit 0.00 | mapSplit  1.7% of turns, painterConfined(<60%
+L2 hunter
+R-strong-hunter        -       51       50     50.1
+R-strong-hunter-cplus       50        -       53     51.1
+R-strong-hunter-nocrate       50       47        -     48.8
+   plain: CRATES/game pushes  0.33 dmg: hit 0.13 bomb 0.00 dash 0.19 destroyed 0.04 left@end 6.89 wastedHit 0.00 | mapSplit  2.1% of turns, painterConfined(<60%
+   cplus: CRATES/game pushes  0.71 dmg: hit 0.50 bomb 0.00 dash 0.23 destroyed 0.14 left@end 6.85 wastedHit 0.00 | mapSplit  2.2% of turns, painterConfined(<60%
+   nocrate: CRATES/game pushes  0.00 dmg: hit 0.00 bomb 0.00 dash 0.20 destroyed 0.01 left@end 6.91 wastedHit 0.00 | mapSplit  1.9% of turns, painterConfined(<60%
+L2 terr
+R-strong-terr        -       51       51     50.8
+R-strong-terr-cplus       49        -       48     48.8
+R-strong-terr-nocrate       49       52        -     50.5
+   plain: CRATES/game pushes  0.09 dmg: hit 0.17 bomb 0.00 dash 0.21 destroyed 0.06 left@end 6.85 wastedHit 0.00 | mapSplit  0.6% of turns, painterConfined(<60%
+   cplus: CRATES/game pushes  0.36 dmg: hit 0.51 bomb 0.00 dash 0.19 destroyed 0.17 left@end 6.80 wastedHit 0.00 | mapSplit  1.2% of turns, painterConfined(<60%
+   nocrate: CRATES/game pushes  0.00 dmg: hit 0.00 bomb 0.00 dash 0.23 destroyed 0.01 left@end 6.89 wastedHit 0.00 | mapSplit  0.9% of turns, painterConfined(<60%
+L2 guard
+R-strong-guard        -       48       49     48.3
+R-strong-guard-cplus       52        -       48     49.9
+R-strong-guard-nocrate       52       52        -     51.9
+   plain: CRATES/game pushes  0.28 dmg: hit 0.75 bomb 0.00 dash 0.12 destroyed 0.21 left@end 6.58 wastedHit 0.00 | mapSplit  1.3% of turns, painterConfined(<60%
+   cplus: CRATES/game pushes  0.58 dmg: hit 1.55 bomb 0.00 dash 0.10 destroyed 0.46 left@end 6.46 wastedHit 0.00 | mapSplit  1.4% of turns, painterConfined(<60%
+   nocrate: CRATES/game pushes  0.00 dmg: hit 0.00 bomb 0.00 dash 0.11 destroyed 0.00 left@end 6.62 wastedHit 0.00 | mapSplit  1.3% of turns, painterConfined(<60%
+L3 boss
+R-strong-boss        -       55       53     53.8
+R-strong-boss-cplus       45        -       49     47.0
+R-strong-boss-nocrate       48       51        -     49.3
+   plain: CRATES/game pushes  0.47 dmg: hit 0.96 bomb 0.01 dash 0.32 destroyed 0.31 left@end 7.26 wastedHit 0.00 | mapSplit  1.0% of turns, painterConfined(<60%
+   cplus: CRATES/game pushes  0.92 dmg: hit 2.09 bomb 0.00 dash 0.30 destroyed 0.65 left@end 7.07 wastedHit 0.00 | mapSplit  1.2% of turns, painterConfined(<60%
+   nocrate: CRATES/game pushes  0.00 dmg: hit 0.00 bomb 0.01 dash 0.37 destroyed 0.00 left@end 7.35 wastedHit 0.00 | mapSplit  0.7% of turns, painterConfined(<60%
+L3 hunter
+R-strong-hunter        -       54       53     53.5
+R-strong-hunter-cplus       46        -       48     47.0
+R-strong-hunter-nocrate       47       52        -     49.5
+   plain: CRATES/game pushes  0.69 dmg: hit 0.57 bomb 0.00 dash 0.28 destroyed 0.18 left@end 7.46 wastedHit 0.01 | mapSplit  1.7% of turns, painterConfined(<60%
+   cplus: CRATES/game pushes  0.96 dmg: hit 1.39 bomb 0.00 dash 0.30 destroyed 0.44 left@end 7.32 wastedHit 0.01 | mapSplit  1.7% of turns, painterConfined(<60%
+   nocrate: CRATES/game pushes  0.00 dmg: hit 0.00 bomb 0.00 dash 0.28 destroyed 0.01 left@end 7.53 wastedHit 0.00 | mapSplit  1.5% of turns, painterConfined(<60%
+L3 terr
+R-strong-terr        -       55       48     51.6
+R-strong-terr-cplus       45        -       48     46.3
+R-strong-terr-nocrate       52       53        -     52.1
+   plain: CRATES/game pushes  0.23 dmg: hit 0.52 bomb 0.00 dash 0.24 destroyed 0.17 left@end 7.46 wastedHit 0.00 | mapSplit  1.1% of turns, painterConfined(<60%
+   cplus: CRATES/game pushes  0.69 dmg: hit 1.48 bomb 0.00 dash 0.25 destroyed 0.47 left@end 7.31 wastedHit 0.00 | mapSplit  1.4% of turns, painterConfined(<60%
+   nocrate: CRATES/game pushes  0.00 dmg: hit 0.00 bomb 0.00 dash 0.22 destroyed 0.00 left@end 7.54 wastedHit 0.00 | mapSplit  1.0% of turns, painterConfined(<60%
+L3 guard
+R-strong-guard        -       55       48     51.4
+R-strong-guard-cplus       46        -       52     48.8
+R-strong-guard-nocrate       52       48        -     49.9
+   plain: CRATES/game pushes  0.40 dmg: hit 1.81 bomb 0.00 dash 0.17 destroyed 0.58 left@end 6.73 wastedHit 0.01 | mapSplit  1.1% of turns, painterConfined(<60%
+   cplus: CRATES/game pushes  0.62 dmg: hit 3.61 bomb 0.00 dash 0.18 destroyed 1.15 left@end 6.46 wastedHit 0.03 | mapSplit  1.0% of turns, painterConfined(<60%
+   nocrate: CRATES/game pushes  0.00 dmg: hit 0.00 bomb 0.01 dash 0.17 destroyed 0.02 left@end 6.91 wastedHit 0.02 | mapSplit  0.5% of turns, painterConfined(<60%
+
+=============== RAW (full lab output of the N x HP sweep is reproducible with):
+ java -Droles=pa -Dcd.dash=3 -Ddash.range=4 -Ddash.stun=1 -Ddash.cancel=true -Dcd.barrier=6 -Dbarrier.turns=8 -Dcd.swap=6 -Dkit=dash,swap -Dcrates=N -Dcrate.hp=H -Dlab.width=13-15 -Dlab.height=8-10 Lab rr 2 100 R-strong-boss,R-strong-hunter,R-strong-terr,R-strong-guard

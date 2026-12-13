@@ -29,6 +29,26 @@ public final class RuleOptions {
 
         public static final Roles OFF = new Roles(false, false, false, false, false, false, 5, 8, 10, 5, 3, 1, false);
 
+        /**
+         * Crates (exp5, lab only, needs roles): destructible, pushable blocks. A crate occupies a square like a wall
+         * (robots and bombs are blocked), has {@link #hp} hit points; an attacker MOVE into it pushes it one square when
+         * the square behind is free, HIT dir, a bomb exploding against it and a DASH into it each remove one hit point.
+         */
+        public static final class Crates {
+            public static final Crates OFF = new Crates(false, 3, true);
+
+            public final boolean enabled;
+            public final int hp;
+            /** Attackers may push (when false crates only block and break). */
+            public final boolean push;
+
+            public Crates(boolean enabled, int hp, boolean push) {
+                this.enabled = enabled;
+                this.hp = hp;
+                this.push = push;
+            }
+        }
+
         public final boolean enabled;
         /** P-b: a stunned painter still paints its square (P-a: it does not). */
         public final boolean stunnedPaints;
@@ -46,10 +66,19 @@ public final class RuleOptions {
         public final int dashStun;
         /** A tackled painter does not paint this turn either (the stun starts at once). */
         public final boolean tackleCancels;
+        public final Crates crates;
 
         public Roles(boolean enabled, boolean stunnedPaints, boolean attackerPaints, boolean dash, boolean barrier,
                 boolean swap, int dashCooldown, int barrierCooldown, int swapCooldown, int barrierTurns,
                 int dashRange, int dashStun, boolean tackleCancels) {
+            this(enabled, stunnedPaints, attackerPaints, dash, barrier, swap, dashCooldown, barrierCooldown,
+                    swapCooldown, barrierTurns, dashRange, dashStun, tackleCancels, Crates.OFF);
+        }
+
+        public Roles(boolean enabled, boolean stunnedPaints, boolean attackerPaints, boolean dash, boolean barrier,
+                boolean swap, int dashCooldown, int barrierCooldown, int swapCooldown, int barrierTurns,
+                int dashRange, int dashStun, boolean tackleCancels, Crates crates) {
+            this.crates = crates;
             this.tackleCancels = tackleCancels;
             this.dashStun = dashStun;
             this.enabled = enabled;

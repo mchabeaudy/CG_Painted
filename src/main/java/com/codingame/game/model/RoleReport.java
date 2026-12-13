@@ -18,4 +18,10 @@ public final class RoleReport {
     public final Set<Integer> swapUsers = new HashSet<>();
     public final Set<Integer> barrierUsers = new HashSet<>();
     public final Set<Integer> tackled = new LinkedHashSet<>();
+    /** Crates (exp5): {robotId, fromX, fromY, toX, toY} for every push. */
+    public final List<int[]> pushes = new ArrayList<>();
+    /** Crates (exp5): {team of the damager, source (0 HIT, 1 bomb, 2 dash), x, y, destroyed 0/1}. */
+    public final List<int[]> crateDamage = new ArrayList<>();
+    /** Crates (exp5): HIT or blocked-push attempts: HIT commands obeyed with no crate in front (wasted). */
+    public int wastedHits;
 }

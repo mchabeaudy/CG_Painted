@@ -55,6 +55,10 @@ import java.util.function.Supplier;
  * -Droles=pa|pb [-Dattpaint=true] [-Dkit=dash,barrier,swap|none] [-Dcd.dash=N -Dcd.barrier=N -Dcd.swap=N
  *   -Dbarrier.turns=N -Ddash.range=N -Ddash.stun=N -Ddash.cancel=true]: roles variant (RuleOptions.Roles,
  *   docs/lab/exp4_roles.txt); bots R-&lt;strong|weak&gt;-&lt;boss|hunter|terr|guard|weak|idle&gt;[-nodash|-nobarrier|-noswap|-nobomb].
+ * -Dcrates=N [-Dcrate.hp=3 -Dcrate.push=false -Dcrate.connected=0.85 -Dcrate.mouth=false -Dcrate.detour=N] (with -Droles, and
+ *   normally -Dkit=dash,swap): crates variant (RuleOptions.Roles.Crates, CratePlacer, docs/lab/exp5_crates.txt); bots
+ *   R-...-nocrate (ignores crates) and R-...-cplus (values crates 3x); crate positions go to the bots as 3 trailing
+ *   lines per turn (count, then "x y hp").
  * </pre>
  */
 public final class Lab {
@@ -295,6 +299,9 @@ public final class Lab {
             }
         }
         g.corridorShare = corridors / (double) g.paintable;
+        if (LabRules.CRATES > 0) {
+            CratePlacer.place(state, map, LabRules.CRATES, LabRules.CRATE_HP, seed);
+        }
         LabBot[] bots = new LabBot[Rules.PLAYER_COUNT];
         for (int p = 0; p < Rules.PLAYER_COUNT; p++) {
             bots[p] = bot(Rules.team(p) == 0 ? name0 : name1, level, seed * 31 + p).get();
@@ -311,7 +318,7 @@ public final class Lab {
         int leader = 0;
         for (int turn = 1; turn <= Rules.MAX_TURNS; turn++) {
             for (int p = 0; p < Rules.PLAYER_COUNT; p++) {
-                List<String> out = bots[p].turn(withRoles(state, withCharges(state, GameSetup.turnInput(state, p, turn))));
+                List<String> out = bots[p].turn(withCrates(state, withRoles(state, withCharges(state, GameSetup.turnInput(state, p, turn)))));
                 List<Robot> mine = state.robotsOf(p);
                 for (int i = 0; i < k; i++) {
                     try {
@@ -448,6 +455,18 @@ public final class Lab {
         return out;
     }
 
+    /** Crates variant (lab protocol): appends "n" then n lines "x y hp" after the bomb lines. */
+    static List<String> withCrates(GameState state, List<String> lines) {
+        if (LabRules.CRATES <= 0) {
+            return lines;
+        }
+        List<String> out = new ArrayList<>(lines);
+        List<int[]> crates = state.crates();
+        out.add(Integer.toString(crates.size()));
+        crates.forEach(c -> out.add(c[0] + " " + c[1] + " " + c[2]));
+        return out;
+    }
+
     /** Amplifier variant: appends each bomb's charge to its input line (the protocol of the variant). */
     static List<String> withCharges(GameState state, List<String> lines) {
         if (!LabRules.AMP || state.getBombs().isEmpty()) {
@@ -474,12 +493,26 @@ public final class Lab {
 
         static final String[] XN = {"pTurns", "pStunTurns", "episodes", "maxStun", "lock", "pStunBomb", "pStunDash",
                 "aStunBomb", "aStunDash", "dash", "tackle", "barrier", "swap", "boxed", "boxedBar", "camp", "pPaints",
-                "pWasted", "aTurns", "aStunTurns"};
+                "pWasted", "aTurns", "aStunTurns",
+                "push", "hit", "dmgHit", "dmgBomb", "dmgDash", "destroyed", "crateEnd", "confP", "split", "boxedCrate",
+                "wastedHit", "crateTurns"};
         static final int PTURNS = 0, PSTUN_TURNS = 1, EPIS = 2, MAXSTUN = 3, LOCK = 4, PSTUN_BOMB = 5, PSTUN_DASH = 6,
                 ASTUN_BOMB = 7, ASTUN_DASH = 8, DASH = 9, TACKLE = 10, BARRIER = 11, SWAP = 12, BOXED = 13,
-                BOXED_BAR = 14, CAMP = 15, PPAINTS = 16, PWASTED = 17, ATURNS = 18, ASTUN_TURNS = 19;
+                BOXED_BAR = 14, CAMP = 15, PPAINTS = 16, PWASTED = 17, ATURNS = 18, ASTUN_TURNS = 19,
+                PUSH = 20, HIT = 21, DMG_HIT = 22, DMG_BOMB = 23, DMG_DASH = 24, DESTROYED = 25, CRATE_END = 26,
+                CONF_P = 27, SPLIT = 28, BOXED_CRATE = 29, WASTED_HIT = 30, CRATE_TURNS = 31;
         double[] x = new double[XN.length];
         double painterCells, attackerCells, painterGains, attackerGains;
+
+        String crateLine() {
+            double n = games;
+            return String.format(Locale.ROOT,
+                    "CRATES/game pushes %5.2f dmg: hit %4.2f bomb %4.2f dash %4.2f destroyed %4.2f left@end %4.2f wastedHit %4.2f"
+                            + " | mapSplit %4.1f%% of turns, painterConfined(<60%% of map) %4.1f%% of painter turns, boxedPainter(crate) %5.2f turns/game",
+                    x[PUSH] / n, x[DMG_HIT] / n, x[DMG_BOMB] / n, x[DMG_DASH] / n, x[DESTROYED] / n, x[CRATE_END] / n,
+                    x[WASTED_HIT] / n, 100 * x[SPLIT] / Math.max(1, x[CRATE_TURNS]),
+                    100 * x[CONF_P] / Math.max(1, x[PTURNS]), x[BOXED_CRATE] / n);
+        }
 
         String roleLine() {
             double n = games;
@@ -644,7 +677,8 @@ public final class Lab {
                     System.out.println(row.append(String.format(Locale.ROOT, "%9.1f", sum / (names.length - 1))));
                 }
                 per.forEach((n, a) -> System.out.println(a.line(n) + "\n          " + a.ampLine()
-                        + (LabRules.ROLES_ON ? "\n          " + a.roleLine() : "")));
+                        + (LabRules.ROLES_ON ? "\n          " + a.roleLine() : "")
+                        + (LabRules.CRATES > 0 ? "\n          " + a.crateLine() : "")));
                 break;
             }
             case "mirror": {
@@ -667,6 +701,9 @@ public final class Lab {
                     System.out.println("   " + all.ampLine());
                     if (LabRules.ROLES_ON) {
                         System.out.println("   " + all.roleLine());
+                    }
+                    if (LabRules.CRATES > 0) {
+                        System.out.println("   " + all.crateLine());
                     }
                 }
                 break;

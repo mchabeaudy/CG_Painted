@@ -21,6 +21,9 @@ final class RoleBot extends ParamBot {
     int role;
     double[] pot, risk;
     double wBomb, wHunt, wGuard, wWake, bombMin, hitScale, dashMin;
+    /** Crates variant: weights of shielding the painter lane, denying the enemy painter, breaking crates around the own painter. */
+    double wShield = 1, wDeny = 1, wBreak = 1;
+    double[] breakVal;
 
     RoleBot(Config cfg, String painterType, String style, Set<String> mods) {
         super(cfg);
@@ -37,12 +40,15 @@ final class RoleBot extends ParamBot {
         switch (style) {
             case "hunter":
                 wBomb = 0.4; wHunt = 1.6; wGuard = 0; wWake = 0.3; bombMin = 3.5; hitScale = 1.6; dashMin = 2;
+                wShield = 0.6; wDeny = 1.5; wBreak = 0.7;
                 break;
             case "terr":
                 wBomb = 1.4; wHunt = 0.15; wGuard = 0; wWake = 0.5; bombMin = 1.5; hitScale = 0.3; dashMin = 6;
+                wShield = 0.3; wDeny = 0.4; wBreak = 0.5;
                 break;
             case "guard":
                 wBomb = 0.5; wHunt = 0.25; wGuard = 1.6; wWake = 1.3; bombMin = 2.5; hitScale = 1; dashMin = 3;
+                wShield = 2.0; wDeny = 1.0; wBreak = 1.5;
                 break;
             default:
         }
@@ -59,6 +65,7 @@ final class RoleBot extends ParamBot {
     public List<String> turn(List<String> lines) {
         pot = null;
         risk = null;
+        breakVal = null;
         return super.turn(lines);
     }
 
@@ -350,6 +357,159 @@ final class RoleBot extends ParamBot {
         return list;
     }
 
+    // ------------------------------------------------------------------ crates (exp5)
+
+    static final double DISC = Double.parseDouble(System.getProperty("crate.disc", "0.85"));
+    static final double SCALE = Double.parseDouble(System.getProperty("crate.scale", "3"));
+
+    /** Mod cplus: attackers value crates three times more (usage upper bound probe). */
+    double mult() {
+        return mods.contains("cplus") ? 3 : 1;
+    }
+
+    boolean crateOn() {
+        return LabRules.CRATES > 0 && !mods.contains("nocrate");
+    }
+
+    /** Discounted value of the squares reachable on foot from a square (walls given, robots ignored). */
+    double reach(int from, boolean[] w) {
+        int[] dist = new int[cells];
+        Arrays.fill(dist, -1);
+        int[] queue = new int[cells];
+        int qh = 0, qt = 0;
+        queue[qt++] = from;
+        dist[from] = 0;
+        double sum = 0;
+        while (qh < qt) {
+            int c = queue[qh++];
+            sum += val[c] * Math.pow(DISC, dist[c]);
+            for (int d = 0; d < 4; d++) {
+                int nx = c % width + DX[d], ny = c / width + DY[d];
+                if (!inside(nx, ny) || w[ny * width + nx]) {
+                    continue;
+                }
+                int n = ny * width + nx;
+                if (dist[n] < 0) {
+                    dist[n] = dist[c] + 1;
+                    queue[qt++] = n;
+                }
+            }
+        }
+        return sum;
+    }
+
+    List<Integer> painterCells(boolean own) {
+        List<Integer> list = new ArrayList<>();
+        for (int[] o : robots) {
+            if (isPainter(o) && (o[1] <= 1) == own) {
+                list.add(cellOf(o));
+            }
+        }
+        return list;
+    }
+
+    /** Per crate square: value of opening it for the own painters (reach gained) minus the value for the enemy painters. */
+    void computeBreakVals() {
+        breakVal = new double[cells];
+        List<Integer> own = painterCells(true), enemy = painterCells(false);
+        for (int c = 0; c < cells; c++) {
+            if (v.crateHp[c] <= 0) {
+                continue;
+            }
+            boolean[] w = wall.clone();
+            w[c] = false;
+            double gainOwn = 0, gainEnemy = 0;
+            for (int p : own) {
+                gainOwn += reach(p, w) - reach(p, wall);
+            }
+            for (int p : enemy) {
+                gainEnemy += reach(p, w) - reach(p, wall);
+            }
+            breakVal[c] = SCALE * mult() * (gainOwn - 0.5 * gainEnemy);
+            if (Boolean.getBoolean("crate.debug")) { System.err.println("DBG t" + v.turn + " crate " + c % width + "," + c / width + " own " + gainOwn + " en " + gainEnemy); }
+        }
+    }
+
+    boolean bombAt(int c) {
+        for (int[] b : bombs) {
+            if (b[3] * width + b[2] == c) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** HIT / push decision of an attacker next to a crate, null when nothing is worth the turn. */
+    String crateAction(int cur, List<Integer> ownPainters, List<Integer> enemyPainters, List<Integer> enemyAtt) {
+        if (breakVal == null) {
+            computeBreakVals();
+        }
+        double best = mods.contains("cplus") ? 0.8 : 1.5;
+        String cmd = null;
+        for (int d = 0; d < 4; d++) {
+            int nx = cur % width + DX[d], ny = cur / width + DY[d];
+            if (!inside(nx, ny)) {
+                continue;
+            }
+            int c = ny * width + nx;
+            if (v.crateHp[c] <= 0) {
+                continue;
+            }
+            // break it
+            double hv = wBreak * breakVal[c] / v.crateHp[c];
+            if (hv > best) {
+                best = hv;
+                cmd = "HIT " + DIRS[d];
+            }
+            // push it
+            int bx = nx + DX[d], by = ny + DY[d];
+            if (!inside(bx, by) || wall[by * width + bx] || occupant[by * width + bx] >= 0
+                    || portalExit[by * width + bx] >= 0 || bombAt(by * width + bx) || reserved[by * width + bx]) {
+                continue;
+            }
+            int behind = by * width + bx;
+            double shield = 0;
+            for (int pi : ownPainters) {
+                int pc = cellOf(robots[pi]);
+                for (int ei : enemyAtt) {
+                    int[] e = robots[ei];
+                    if (e[4] > 0 || e[5] > 1) {
+                        continue;
+                    }
+                    List<Integer> bt = between(cellOf(e), pc);
+                    if (bt != null && bt.contains(behind) && bt.size() <= 8) {
+                        shield = 6;
+                    }
+                }
+                for (int[] b : bombs) {
+                    if (b[1] >= 2) {
+                        List<Integer> path = bombPath(b, 8);
+                        int at = path.indexOf(pc);
+                        if (at >= 0 && path.indexOf(behind) >= 0 && path.indexOf(behind) < at) {
+                            shield = 6;
+                        }
+                    }
+                }
+            }
+            boolean[] w2 = wall.clone();
+            w2[c] = false;
+            w2[behind] = true;
+            double lossE = 0, lossO = 0;
+            for (int p : painterCells(false)) {
+                lossE += reach(p, wall) - reach(p, w2);
+            }
+            for (int p : painterCells(true)) {
+                lossO += reach(p, wall) - reach(p, w2);
+            }
+            double pv = wShield * shield + wDeny * SCALE * mult() * (lossE - 2 * lossO);
+            if (pv > best) {
+                best = pv;
+                cmd = "MOVE " + DIRS[d];
+            }
+        }
+        return cmd;
+    }
+
     String attacker(int r) {
         int[] me = robots[r];
         int cur = me[3] * width + me[2];
@@ -440,6 +600,20 @@ final class RoleBot extends ParamBot {
             if (bestD >= 0 && bestV >= dashMin) {
                 reserved[cur] = true;
                 return "DASH " + DIRS[bestD];
+            }
+        }
+        // 2b. crates: push / hit
+        if (crateOn()) {
+            String cc = crateAction(cur, ownPainters, enemyPainters, enemyAtt);
+            if (cc != null) {
+                reserved[cur] = true;
+                if (cc.startsWith("MOVE")) {
+                    int d = Arrays.asList(DIRS).indexOf(cc.substring(5));
+                    int c1 = step(cur, d);
+                    reserved[c1] = true;
+                    reserved[c1 + DX[d] + DY[d] * width] = true;
+                }
+                return cc;
             }
         }
         // 3. barrier in front of the painter's lane
@@ -552,6 +726,17 @@ final class RoleBot extends ParamBot {
             }
             if (LabRules.ATT_PAINT) {
                 gain += val[c] * 0.8;
+            }
+            if (crateOn()) { // walk next to a crate that blocks the own painter
+                if (breakVal == null) {
+                    computeBreakVals();
+                }
+                for (int d = 0; d < 4; d++) {
+                    int nx = c % width + DX[d], ny = c / width + DY[d];
+                    if (inside(nx, ny) && v.crateHp[ny * width + nx] > 0 && c != cur) {
+                        gain += wBreak * Math.min(5, Math.max(0, breakVal[ny * width + nx] - 2)) * 0.5;
+                    }
+                }
             }
             g[c] = gain;
         }

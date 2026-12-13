@@ -62,6 +62,10 @@ public final class Action {
         return new Action(ActionType.BARRIER, direction, null, Rules.NO_FUSE, message);
     }
 
+    static Action hit(Direction direction, String message) {
+        return new Action(ActionType.HIT, direction, null, Rules.NO_FUSE, message);
+    }
+
     static Action swap(String message) {
         return new Action(ActionType.SWAP, null, null, Rules.NO_FUSE, message);
     }
