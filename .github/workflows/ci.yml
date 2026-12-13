@@ -28,7 +28,7 @@ jobs:
           done
 
       - name: Build and run tests (unit tests + full game simulations)
-        run: mvn -B -ntp verify
+        run: mvn -B -ntp -Dpainted.perf=true verify
 
       - name: Upload test reports
         if: failure()

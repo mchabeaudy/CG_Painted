@@ -3,6 +3,7 @@ package com.codingame.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.codingame.game.model.Rules;
 import com.codingame.gameengine.runner.MultiplayerGameRunner;
@@ -143,8 +144,13 @@ class SimulationTest {
         assertEquals(0, arenaSeries(1, "beginner", "boss1").errors);
     }
 
+    /**
+     * Wall-clock check, only with {@code -Dpainted.perf=true} (GitHub CI): on a loaded build machine,
+     * such as CodinGame's own build, timings are meaningless and would fail the build.
+     */
     @Test
     void lastLeagueBossAnswersQuickly() {
+        assumeTrue(Boolean.getBoolean("painted.perf"), "timing check disabled (run with -Dpainted.perf=true)");
         // biggest maps, one game at a time; the limit is 50 ms, keep a safety margin
         double max = BossArena.maxTurnTime(2, Arrays.asList(agent("boss" + League.LEAGUE_COUNT)));
         System.out.println("last league boss max turn time: " + max + " ms");

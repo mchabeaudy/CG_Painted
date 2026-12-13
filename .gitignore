@@ -18,3 +18,5 @@ hs_err_pid*
 /out/
 /tmp/
 /scratch/
+__pycache__/
+*.pyc
