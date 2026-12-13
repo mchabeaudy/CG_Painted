@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Draws the small images of the statement legend and diagrams (config/levelN/g-*.png) with the viewer art.
+"""Draws the small images of the statement legend and diagrams with the viewer art.
 
 They are the viewer sprites (src/main/resources/view/assets) composed like the viewer does: ground, paint tinted
 with Palette.PLAYER, walls, robots on their base (Palette.ROBOT tint, Palette.PLAYER_DARK base), bombs, portals.
-Usage: python3 tools/statements/make_legend.py .      (needs Pillow)
+Not run by hand: gen.py imports make() and inlines the images (data URIs) in the statements. Needs Pillow.
 """
 import os
 import sys
@@ -104,12 +104,31 @@ def bomb(im, owner, arrow='r'):
 
 
 def star(im):
-    d = ImageDraw.Draw(im)
-    c = S // 2
+    """Explosion burst marking the impact square (yellow star with a dark outline)."""
     import math
-    for k in range(6):
-        a = k * math.pi / 3
-        d.line([c, c, c + 14 * math.cos(a), c + 14 * math.sin(a)], fill=(255, 255, 255, 255), width=5)
+    big = Image.new('RGBA', (S * 4, S * 4), (0, 0, 0, 0))
+    c = S * 2
+    pts = []
+    for k in range(16):
+        r = S * 4 * (0.44 if k % 2 == 0 else 0.23)
+        a = k * math.pi / 8 - math.pi / 2
+        pts.append((c + r * math.cos(a), c + r * math.sin(a)))
+    d = ImageDraw.Draw(big)
+    d.polygon(pts, fill=(255, 226, 90, 255), outline=(40, 20, 0, 255))
+    d.line(pts + [pts[0]], fill=(40, 20, 0, 255), width=10)
+    inner = [(c + (x - c) * 0.45, c + (y - c) * 0.45) for x, y in pts]
+    d.polygon(inner, fill=(255, 255, 235, 255))
+    over(im, big.resize((S, S), Image.LANCZOS))
+
+
+def trail(im):
+    """Faint chevron showing the path of a rolling bomb."""
+    big = Image.new('RGBA', (S * 4, S * 4), (0, 0, 0, 0))
+    c = S * 2
+    t = S * 4
+    ImageDraw.Draw(big).polygon([(c + t // 8, c), (c - t // 12, c - t // 6), (c - t // 12, c + t // 6)],
+                                fill=(255, 255, 255, 120))
+    over(im, big.resize((S, S), Image.LANCZOS))
 
 
 def make():
@@ -147,17 +166,7 @@ def make():
     im = floor(0)
     star(im)
     out['impact'] = im
+    im = floor()
+    trail(im)
+    out['trail'] = im
     return out
-
-
-# images used in each league
-COMMON = ['neutral', 'paint-0', 'paint-1', 'wall', 'painter-0', 'attacker-0', 'painter-1', 'attacker-1',
-          'painter-n', 'attacker-n', 'painter-en', 'attacker-en']
-USED = {1: COMMON, 2: COMMON + ['bomb', 'portal', 'impact'], 3: COMMON + ['bomb', 'portal', 'impact']}
-
-if __name__ == '__main__':
-    imgs = make()
-    for level, names in USED.items():
-        for n in names:
-            imgs[n].save(os.path.join(ROOT, 'config', 'level%d' % level, 'g-%s.png' % n), optimize=True)
-    print('wrote', sum(len(v) for v in USED.values()), 'images')

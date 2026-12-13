@@ -3,9 +3,13 @@
 
 Source of truth for the rules: docs/DESIGN.md. Usage: python3 tools/statements/gen.py .
 """
+import base64
+import io
 import os
 import re
 import sys
+
+from PIL import Image, ImageDraw
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 
@@ -52,7 +56,7 @@ def act(s):
 
 # ---------------------------------------------------------------- diagrams
 
-# Cells are the images drawn by make_legend.py (config/levelN/g-*.png): the viewer art, so that diagrams and
+# Cells are the images drawn by make_legend.py, inlined as data URIs: the viewer art, so that diagrams and
 # legend look like the game.
 CELLS = {
     '.': 'neutral', '#': 'wall',
@@ -61,76 +65,106 @@ CELLS = {
     'A': 'attacker-0',           # your attacker
     'p': 'painter-1',            # enemy painter
     'a': 'attacker-1',           # enemy attacker
-    'K': 'bomb',                 # rolling bomb (pointing right)
+    'K': 'bomb', '>': 'trail',                 # rolling bomb (pointing right)
     'X': 'impact',               # impact square of an explosion
     'S': 'attacker-n',           # robot standing on a neutral square
     'n': 'painter-n',
 }
 
 
-def img(name, size=26, extra=''):
-    return '<img src="g-%s.png" width="%d" height="%d" alt="" style="display: block;%s">' % (name, size, size, extra)
+_IMGS = None
 
 
-def grid(rows):
-    out = ['<table style="border-collapse: collapse; display: inline-table; margin: 4px 8px; '
-           'vertical-align: middle;">']
-    for row in rows:
-        out.append('<tr>')
-        for ch in row:
-            out.append('<td style="padding: 0; border: 0;">%s</td>' % img(CELLS[ch]))
-        out.append('</tr>')
-    out.append('</table>')
-    return ''.join(out)
+def sprites():
+    global _IMGS
+    if _IMGS is None:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import make_legend
+        _IMGS = make_legend.make()
+    return _IMGS
 
 
-def example(before, after, caption):
-    arrow = '<span style="font-size: 20px; vertical-align: middle;">&rarr;</span>'
-    return ('<div style="text-align: center; margin: 6px 0 2px 0;">%s%s%s'
-            '<div style="font-size: 12px; font-style: italic; margin-top: 2px;">%s</div></div>'
-            % (grid(before), arrow, grid(after), caption))
+def uri(im):
+    """Inline data URI (CodinGame does not serve images next to the statement), quantized to stay small."""
+    buf = io.BytesIO()
+    im.quantize(colors=96, method=Image.FASTOCTREE).save(buf, 'PNG', optimize=True)
+    return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
+
+
+def img(name, size):
+    """Icon inlined at 2x (retina) and displayed at size x size."""
+    im = sprites()[name].resize((size * 2, size * 2), Image.LANCZOS)
+    return ('<img src="%s" width="%d" height="%d" alt="" style="display: inline-block; vertical-align: middle; '
+            'margin: 0 7px 0 0; padding: 0; border: 0; max-width: none; width: %dpx; height: %dpx;">'
+            % (uri(im), size, size, size, size))
+
+
+def diagram_image(before, after, size):
+    """One single image: before grid, big arrow, after grid. Nothing can wrap or be restyled.
+    Drawn at 2x for retina screens: `size` is the displayed tile size."""
+    size *= 2
+    imgs = sprites()
+    tile = {k: v.resize((size, size), Image.LANCZOS) for k, v in imgs.items()}
+    gap = size * 3 // 4
+
+    def draw_grid(rows):
+        w, h = len(rows[0]) * size, len(rows) * size
+        im = Image.new('RGBA', (w + 4, h + 4), (0, 0, 0, 0))
+        ImageDraw.Draw(im).rectangle([0, 0, w + 3, h + 3], fill=(0, 0, 0, 150))
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                im.alpha_composite(tile[CELLS[ch]], (2 + x * size, 2 + y * size))
+        return im
+
+    a, b = draw_grid(before), draw_grid(after)
+    H = max(a.height, b.height)
+    out = Image.new('RGBA', (a.width + gap + b.width, H), (0, 0, 0, 0))
+    out.alpha_composite(a, (0, (H - a.height) // 2))
+    out.alpha_composite(b, (a.width + gap, (H - b.height) // 2))
+    d = ImageDraw.Draw(out)
+    cx, cy, s = a.width + gap // 2, H // 2, size // 4
+    d.polygon([(cx - s - 8, cy - 8), (cx, cy - 8), (cx, cy - s - 8), (cx + s + 8, cy), (cx, cy + s + 8), (cx, cy + 8),
+               (cx - s - 8, cy + 8)], fill=(215, 219, 226, 255))
+    return out
+
+
+def example(before, after, caption, size=38):
+    im = diagram_image(before, after, size)
+    return ('<div style="text-align: center; margin: 8px 0 2px 0;">'
+            '<img src="%s" width="%d" height="%d" alt="" style="display: inline-block; margin: 0; padding: 0; '
+            'border: 0; max-width: none; width: %dpx; height: %dpx;">'
+            '<div style="font-size: 12px; line-height: 16px; font-style: italic; margin-top: 4px;">%s</div></div>'
+            % (uri(im), im.width // 2, im.height // 2, im.width // 2, im.height // 2, caption))
 
 
 def legend():
-    def item(name, label):
-        return ('<td style="padding: 3px 4px 3px 10px; width: 44px;">%s</td>'
-                '<td style="padding: 3px 12px 3px 0; font-size: 13px; line-height: 15px;">%s</td>'
-                % (img(name, 40), label))
+    def row(items):
+        cells = ''.join('<span style="display: inline-block; width: 24%%; white-space: nowrap; margin: 4px 0; '
+                        'vertical-align: middle;">%s<span style="vertical-align: middle; font-size: 13px;">%s</span>'
+                        '</span>' % (img(n, 36), l) for n, l in items)
+        return '<div style="margin: 0; padding: 0 0 0 10px; white-space: nowrap;">%s</div>' % cells
 
-    def group(title, items):
-        rows = ''.join('<tr>%s</tr>' % item(n, l) for n, l in items)
-        return ('<td style="vertical-align: top; padding: 0 6px;">'
-                '<div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #838891; '
-                'padding: 0 0 2px 10px;">%s</div>'
-                '<table style="border-collapse: collapse;">%s</table></td>' % (title, rows))
-
-    robots = [
-        ('painter-n', t('your painter', 'votre peintre')),
-        ('attacker-n', t('your attacker', 'votre attaquant')),
-        ('painter-en', t('enemy painter', 'peintre ennemi')),
-        ('attacker-en', t('enemy attacker', 'attaquant ennemi')),
+    rows = [
+        row([('painter-n', t('your painter', 'votre peintre')),
+             ('attacker-n', t('your attacker', 'votre attaquant')),
+             ('painter-en', t('enemy painter', 'peintre ennemi')),
+             ('attacker-en', t('enemy attacker', 'attaquant ennemi'))]),
+        row([('paint-0', t('your paint', 'votre peinture')),
+             ('paint-1', t('enemy paint', 'peinture ennemie')),
+             ('neutral', t('neutral', 'neutre')),
+             ('wall', t('wall', 'mur'))]),
     ]
-    squares = [
-        ('paint-0', t('your team\'s paint', 'peinture de votre équipe')),
-        ('paint-1', t('enemy paint', 'peinture ennemie')),
-        ('neutral', t('neutral square', 'case neutre')),
-        ('wall', t('wall', 'mur')),
-    ]
-    groups = [group(t('ROBOTS', 'ROBOTS'), robots), group(t('SQUARES', 'CASES'), squares)]
     if L >= 2:
-        groups.append(group(t('LEAGUE 2', 'LIGUE 2'), [
-            ('portal', t('portal (teleports to its twin)', 'portail (téléporte vers son jumeau)')),
-            ('bomb', t('rolling bomb, the arrow shows its direction', 'bombe roulante, la flèche donne sa direction')),
-        ]))
-    note = t('Allies wear close shades of the same colour (teams: blue vs orange); a ring with spikes marks an '
-             'attacker, a plain disc a painter.',
-             'Les alliés portent des teintes proches (équipes : bleu contre orange) ; un anneau à pointes '
-             'marque un attaquant, un disque simple un peintre.')
-    return ('<div id="legend" style="margin: 10px auto 4px auto; padding: 8px 6px 6px 6px; max-width: 640px; '
+        rows.append(row([('portal', t('portal', 'portail')),
+                         ('bomb', t('bomb (arrow = direction)', 'bombe (flèche = direction)'))]).replace(
+            'width: 24%', 'width: 24%', 1))
+    note = t('Spiked ring = attacker, plain disc = painter. Allies wear a close shade of the team colour.',
+             'Anneau à pointes = attaquant, disque simple = peintre. Les alliés ont une teinte proche de la '
+             'couleur d\'équipe.')
+    return ('<div id="legend" style="margin: 8px 0 4px 0; padding: 6px 0 6px 0; box-sizing: border-box; '
             'border: 1px solid rgba(131, 136, 145, .5); border-radius: 8px; background: rgba(0, 0, 0, .18);">'
-            '<table style="border-collapse: collapse; margin: 0 auto;"><tr>%s</tr></table>'
-            '<div style="font-size: 11px; font-style: italic; text-align: center; margin-top: 4px; '
-            'color: #9aa0aa;">%s</div></div>' % (''.join(groups), note))
+            '%s<div style="font-size: 11px; font-style: italic; text-align: center; margin-top: 2px; '
+            'color: #9aa0aa;">%s</div></div>' % (''.join(rows), note))
 
 
 # ---------------------------------------------------------------- top of the statement
@@ -390,9 +424,13 @@ def rules_section():
               'Explosion : un <b>cône en T</b> pointant vers le lanceur est peint à la couleur du propriétaire de '
               'la bombe, et les robots sur la case d\'impact sont <b>étourdis pendant %s tours</b>.' % c(3)),
         ]))
-        bomb.append(example(['....#', 'K...#', '....#'], ['..b.#', '..bX#', '..b.#'],
-                            t('A bomb rolling right hits the wall: 4 squares are painted, impact in X.',
-                              'Une bombe roulant vers la droite touche le mur : 4 cases sont peintes, impact en X.')))
+        bomb.append(example(['....#', 'K>>>#', '....#'], ['..b.#', '..bX#', '..b.#'],
+                            t('The bomb rolls right (its path is marked) and hits the wall. It explodes on the '
+                              'last square (yellow star = impact): that square and the 3 squares behind it, '
+                              'a T, are painted in your colour.',
+                              'La bombe roule vers la droite (son chemin est marqué) et touche le mur. Elle '
+                              'explose sur la dernière case (étoile jaune = impact) : cette case et les 3 cases '
+                              'derrière elle, en T, sont peintes à votre couleur.'), 44))
         bomb.append(H3 % t('SWAP (attacker)', 'SWAP (attaquant)'))
         bomb.append(ul([
             t('%s: your attacker and %s exchange places, wherever they are (walls do not matter). Cooldown: %s '
@@ -404,7 +442,7 @@ def rules_section():
               'Utile pour sortir un peintre étourdi du chemin d\'une bombe, ou l\'envoyer vers une zone vierge.'),
         ]))
         bomb.append(example(['P..A'], ['A..P'], t('The painter paints its new square.',
-                                                  'Le peintre peint sa nouvelle case.')))
+                                                  'Le peintre peint sa nouvelle case.'), 44))
         out.append(new(2, '\n'.join(bomb)))
 
     # Stun, knocked out
