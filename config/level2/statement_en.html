@@ -88,12 +88,12 @@ Map styles: Arena, Maze, Caves, Rooms, Lanes, Islands. There is always a long st
 <ul>
 <li><action>DASH</action> <var>dir</var> slides the robot in a straight line, up to <const>4</const> squares, one square at a time. It stops before a wall, the map edge or <b>any robot</b>.</li>
 <li>If the robot it stops against is an <b>enemy</b>, it is <b>tackled</b>: <i>knocked out</i> this turn (see below) and <b>stunned for <const>1</const> turn</b>.</li>
-<li>A tackled painter does not paint on the turn of the tackle <b>and</b> loses its next turn: a tackle costs it two squares of paint. Cooldown: <const>3</const> turns (one dash every <const>4</const> turns).</li>
+<li>A tackled painter does not paint on the turn of the tackle <b>and</b> loses its next turn: a tackle costs it two squares of paint. Cooldown: <const>2</const> turns (one dash every <const>3</const> turns).</li>
 </ul>
 <div class="statement-new-league-rule">
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">BOMB and stun (attacker)</h3>
 <ul>
-<li><action>BOMB</action> <var>dir</var> puts a bomb on the robot's square (the robot does not move). The bomb starts rolling on the <b>next</b> turn, <const>2</const> squares per turn, in a straight line. Cooldown: <const>7</const> turns (one bomb every <const>8</const> turns).</li>
+<li><action>BOMB</action> <var>dir</var> puts a bomb on the robot's square (the robot does not move). The bomb starts rolling on the <b>next</b> turn, <const>2</const> squares per turn, in a straight line. Cooldown: <const>8</const> turns (one bomb every <const>9</const> turns).</li>
 <li>Optional <var>fuse</var> (integer &ge; <const>1</const>): the bomb explodes after rolling that many squares.</li>
 <li>It <b>explodes</b> against a wall or the edge, on <b>any robot</b> it reaches (even yours), against another bomb, or when its fuse runs out. An <b>enemy</b> walking onto it also sets it off.</li>
 <li>Explosion: a <b>T-shaped cone</b> pointing back towards the thrower is painted in the bomb owner's colour, and robots on the impact square are <b>stunned for <const>3</const> turns</b>.</li>

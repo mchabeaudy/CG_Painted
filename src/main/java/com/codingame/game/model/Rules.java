@@ -11,11 +11,11 @@ public final class Rules {
     public static final int TEAM_COUNT = 2;
     public static final int MAX_TURNS = 100;
     /** Cooldown given to a robot that just launched a bomb. */
-    public static final int BOMB_COOLDOWN = 7;
+    public static final int BOMB_COOLDOWN = 8;
     /** Stun given to the robots on the impact square of an explosion. */
     public static final int STUN_DURATION = 3;
     /** Cooldown given to a robot that just dashed. */
-    public static final int DASH_COOLDOWN = 3;
+    public static final int DASH_COOLDOWN = 2;
     /** Most squares a dash covers. */
     public static final int DASH_RANGE = 4;
     /** Stun given to an enemy robot tackled by a dash. */

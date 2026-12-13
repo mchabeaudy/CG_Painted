@@ -26,7 +26,8 @@ import java.util.Set;
  * mirrored painters wanting the same square would otherwise stay stuck). "weak": greedy, one step.</li>
  * <li>Attacker styles: boss (bombs from spots, tackles enemy painters, swaps to rescue / relocate its
  * painter), hunter (chases the enemy painter), terr (territory bomber), guard (stays around its painter),
- * weak (boss with 50% random moves), idle (never acts). Mods: nodash, noswap, nobomb.</li>
+ * weak (boss with 50% random moves), idle (never acts). Mods: nodash, noswap, nobomb, nofuse (bombs roll
+ * until they hit a wall or a robot).</li>
  * </ul>
  *
  * BOMB and SWAP are only used from league 2.
@@ -444,7 +445,9 @@ final class RoleBot implements LabBot {
                     for (int q : cone(p, d)) {
                         value += val[q];
                     }
-                    if (value > bombValue[c]) {
+                    int ax = p % width + DX[d], ay = p / width + DY[d];
+                    boolean end = stop || !inside(ax, ay) || wall[ay * width + ax] || n == MAX_LANE;
+                    if (value > bombValue[c] && (end || !mods.contains("nofuse"))) {
                         bombValue[c] = value;
                         bombDir[c] = d;
                         bombFuse[c] = n;
@@ -458,7 +461,7 @@ final class RoleBot implements LabBot {
     }
 
     String bombCommand(int c) {
-        return "BOMB " + DIRS[bombDir[c]] + " " + bombFuse[c];
+        return "BOMB " + DIRS[bombDir[c]] + (mods.contains("nofuse") ? "" : " " + bombFuse[c]);
     }
 
     /** Reserves the cone of a planned bomb so that the next robot does not repeat it. */

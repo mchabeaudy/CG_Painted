@@ -35,9 +35,12 @@ import java.util.concurrent.Future;
  * Usage:
  *   Lab rr level seeds bot,bot,...     round robin, every pair on every seed, both sides
  *   Lab mirror level seeds bot,...     identical bots on both teams: side fairness and game shape
+ *   Lab vs level seeds ref,bot,...     the first bot against each of the others, both sides
  *   Lab bots                           list the bot names
- * Bots: boss1, boss2, boss3 (the generated bosses of config/level*, run in-process), random, R-&lt;strong|weak painter&gt;-&lt;boss|hunter|terr|guard|weak|idle attacker&gt;[-nodash|-noswap|-nobomb]
- *   (see {@link RoleBot}).
+ * Bots: boss1, boss2, boss3 (the generated bosses of config/level*, run in-process), random, R-&lt;strong|weak painter&gt;-&lt;boss|hunter|terr|guard|weak|idle attacker&gt;[-nodash|-noswap|-nobomb|-nofuse]
+ *   (see {@link RoleBot}), idle (WAIT only), minimal ({@link MinimalLabBot}). A team name "A+B" gives bot A to the painter seat and bot B to the attacker
+ *   seat (e.g. boss3+idle, boss1+boss3).
+ *   -Dlab.matrix=true also prints the win rate of every pairing. The last line is the seat fairness (team 0 win rate).
  * -Dlab.threads=N, -Dlab.width=a-b -Dlab.height=a-b override the map size range of the league.
  * </pre>
  */
@@ -51,6 +54,12 @@ public final class Lab {
 
     /** A new bot of the given name for one player of one game. */
     static LabBot bot(String name, int level, long seed) {
+        if (name.equals("idle")) {
+            return new IdleLabBot();
+        }
+        if (name.equals("minimal")) {
+            return new MinimalLabBot(level);
+        }
         if (name.equals("random")) {
             return new RandomLabBot(seed, level);
         }
@@ -86,6 +95,19 @@ public final class Lab {
         /** Turns the team's painter robots could not paint (stunned at the start or knocked out). */
         int[] painterLost = new int[2];
         int[] painterTurns = new int[2];
+        int[] dashes = new int[2];
+        /** Tackles of enemy painter robots (tackles counts every enemy robot). */
+        int[] painterTackles = new int[2];
+        /** Bomb hits on enemy painter robots. */
+        int[] painterBombHits = new int[2];
+        int[] fuseBombs = new int[2];
+        /** Longest run of consecutive turns a painter robot of the team could not paint, and number of runs. */
+        int[] painterMaxStreak = new int[2];
+        int[] painterEpisodes = new int[2];
+        /** Time spent in the bots of the team (nanoseconds, both players) and the slowest single turn. */
+        long[] nanos = new long[2];
+        long[] maxNanos = new long[2];
+        int[] streak = new int[64];
 
         int winner() {
             return Integer.compare(scores[0], scores[1]);
@@ -118,13 +140,18 @@ public final class Lab {
         g.paintable = state.getBoard().paintableCount();
         LabBot[] bots = new LabBot[Rules.PLAYER_COUNT];
         for (int p = 0; p < Rules.PLAYER_COUNT; p++) {
-            bots[p] = bot(Rules.team(p) == 0 ? name0 : name1, level, seed * 31 + p);
+            bots[p] = bot(seatBot(Rules.team(p) == 0 ? name0 : name1, p), level, seed * 31 + p);
             bots[p].init(GameSetup.initialInput(state, p, k));
         }
         int leader = 0;
         for (int turn = 1; turn <= Rules.MAX_TURNS; turn++) {
             for (int p = 0; p < Rules.PLAYER_COUNT; p++) {
-                List<String> out = bots[p].turn(GameSetup.turnInput(state, p, turn));
+                List<String> in = GameSetup.turnInput(state, p, turn);
+                long t0 = System.nanoTime();
+                List<String> out = bots[p].turn(in);
+                long dt = System.nanoTime() - t0;
+                g.nanos[Rules.team(p)] += dt;
+                g.maxNanos[Rules.team(p)] = Math.max(g.maxNanos[Rules.team(p)], turn > 1 ? dt : 0);
                 List<Robot> mine = state.robotsOf(p);
                 for (int i = 0; i < k; i++) {
                     try {
@@ -150,6 +177,15 @@ public final class Lab {
         return g;
     }
 
+    /** Bot of a seat: a team name "A+B" gives A to the painter seat and B to the attacker seat. */
+    static String seatBot(String teamName, int player) {
+        int plus = teamName.indexOf('+');
+        if (plus < 0) {
+            return teamName;
+        }
+        return Role.of(player) == Role.PAINTER ? teamName.substring(0, plus) : teamName.substring(plus + 1);
+    }
+
     private static void record(Game g, GameState state, TurnResult r) {
         for (Robot robot : state.getRobots()) {
             if (robot.isPainter()) {
@@ -159,17 +195,35 @@ public final class Lab {
         java.util.Set<Integer> painted = new HashSet<>();
         r.getPaints().forEach(p -> painted.add(p.getRobotId()));
         for (Robot robot : state.getRobots()) {
-            if (robot.isPainter() && !painted.contains(robot.getId())) {
-                g.painterLost[robot.getTeam()]++;
+            if (!robot.isPainter()) {
+                continue;
+            }
+            int team = robot.getTeam();
+            if (!painted.contains(robot.getId())) {
+                g.painterLost[team]++;
+                if (g.streak[robot.getId()]++ == 0) {
+                    g.painterEpisodes[team]++;
+                }
+                g.painterMaxStreak[team] = Math.max(g.painterMaxStreak[team], g.streak[robot.getId()]);
+            } else {
+                g.streak[robot.getId()] = 0;
             }
         }
-        r.getLaunches().forEach(l -> g.bombs[Rules.team(l.getPlayer())]++);
+        r.getLaunches().forEach(l -> {
+            g.bombs[Rules.team(l.getPlayer())]++;
+            g.fuseBombs[Rules.team(l.getPlayer())] += l.getFuse() > 0 ? 1 : 0;
+        });
         r.getSwaps().forEach(s -> g.swaps[state.getRobot(s.getAttackerRobotId()).getTeam()]++);
-        r.getTackledRobotIds().forEach(id -> g.tackles[1 - state.getRobot(id).getTeam()]++);
+        r.getDashes().forEach(d -> g.dashes[state.getRobot(d.getRobotId()).getTeam()]++);
+        r.getTackledRobotIds().forEach(id -> {
+            g.tackles[1 - state.getRobot(id).getTeam()]++;
+            g.painterTackles[1 - state.getRobot(id).getTeam()] += state.getRobot(id).isPainter() ? 1 : 0;
+        });
         for (Explosion e : r.getExplosions()) {
             for (int id : e.getStunnedRobotIds()) {
                 if (!Rules.sameTeam(state.getRobot(id).getOwner(), e.getPlayer())) {
                     g.enemyStuns[Rules.team(e.getPlayer())]++;
+                    g.painterBombHits[Rules.team(e.getPlayer())] += state.getRobot(id).isPainter() ? 1 : 0;
                 }
             }
         }
@@ -192,7 +246,8 @@ public final class Lab {
     static final class Agg {
 
         double games, wins, absMargin, close, coverage, leadChanges, leader90Wins, leader90Games, gains, steals,
-                painterGains, bombs, tackles, swaps, enemyStuns, painterLost, painterTurns;
+                painterGains, bombs, tackles, swaps, enemyStuns, painterLost, painterTurns, dashes, painterTackles,
+                painterBombHits, fuseBombs, maxStreak, episodes, enemyLost, enemyTurns, ms, maxMs, team0Games, team0Wins;
 
         void add(Game g, int team) {
             int o = 1 - team;
@@ -217,6 +272,28 @@ public final class Lab {
             enemyStuns += g.enemyStuns[team];
             painterLost += g.painterLost[team];
             painterTurns += g.painterTurns[team];
+            dashes += g.dashes[team];
+            painterTackles += g.painterTackles[team];
+            painterBombHits += g.painterBombHits[team];
+            fuseBombs += g.fuseBombs[team];
+            maxStreak += g.painterMaxStreak[team];
+            episodes += g.painterEpisodes[team];
+            enemyLost += g.painterLost[o];
+            enemyTurns += g.painterTurns[o];
+            ms += g.nanos[team] / 1e6 / 2 / Rules.MAX_TURNS;
+            maxMs = Math.max(maxMs, g.maxNanos[team] / 1e6);
+        }
+
+        /** Second line: action usage, painter downtime and bot timing. */
+        String line2() {
+            double n = Math.max(1, games);
+            return String.format(Locale.ROOT,
+                    "    dashes %4.1f (tackle %3.0f%%, on painter %4.1f) bombs %4.1f (fuse %3.0f%%, %4.2f sq/bomb, hit painter %4.2f)"
+                            + " | own painter down %4.1f%% maxStreak %4.2f episodes %4.1f | enemy painter down %4.1f%% | bot %5.2f ms/turn max %4.0f ms",
+                    dashes / n, 100 * tackles / Math.max(1, dashes), painterTackles / n, bombs / n,
+                    100 * fuseBombs / Math.max(1, bombs), (gains - painterGains) / Math.max(1, bombs), painterBombHits / n,
+                    100 * painterLost / Math.max(1, painterTurns), maxStreak / n, episodes / n,
+                    100 * enemyLost / Math.max(1, enemyTurns), ms / n, maxMs);
         }
 
         String line() {
@@ -277,12 +354,26 @@ public final class Lab {
                     pairs.add(new String[] {names.get(i), names.get(j)});
                 }
             }
+        } else if (mode.equals("vs")) {
+            names.subList(1, names.size()).forEach(n -> pairs.add(new String[] {names.get(0), n}));
         } else {
             throw new IllegalArgumentException("unknown mode " + mode);
         }
         Map<String, Agg> byBot = new LinkedHashMap<>();
         Map<String, Agg> team0 = new LinkedHashMap<>();
-        for (Game g : run(level, seeds, pairs)) {
+        Map<String, double[]> matrix = new LinkedHashMap<>();
+        double[] seat = new double[3];
+        List<Game> games = run(level, seeds, pairs);
+        for (Game g : games) {
+            seat[0]++;
+            seat[1] += g.winner() > 0 ? 1 : g.winner() == 0 ? 0.5 : 0;
+            seat[2] += g.winner() == 0 ? 1 : 0;
+            for (int team = 0; team < 2; team++) {
+                double[] cell = matrix.computeIfAbsent(g.names[team] + " vs " + g.names[1 - team], x -> new double[2]);
+                cell[0]++;
+                int outcome = team == 0 ? g.winner() : -g.winner();
+                cell[1] += outcome > 0 ? 1 : outcome == 0 ? 0.5 : 0;
+            }
             for (int team = 0; team < 2; team++) {
                 byBot.computeIfAbsent(g.names[team], x -> new Agg()).add(g, team);
             }
@@ -291,9 +382,15 @@ public final class Lab {
             }
         }
         if (mode.equals("mirror")) {
-            team0.forEach((n, a) -> System.out.printf(Locale.ROOT, "L%d mirror %-24s team 0: %s%n", level, n, a.line()));
+            team0.forEach((n, a) -> System.out.printf(Locale.ROOT, "L%d mirror %-24s team 0: %s%n%s%n", level, n, a.line(),
+                    a.line2()));
         } else {
-            byBot.forEach((n, a) -> System.out.printf(Locale.ROOT, "L%d %-24s %s%n", level, n, a.line()));
+            byBot.forEach((n, a) -> System.out.printf(Locale.ROOT, "L%d %-24s %s%n%s%n", level, n, a.line(), a.line2()));
+            if (Boolean.getBoolean("lab.matrix")) {
+                matrix.forEach((k, c) -> System.out.printf(Locale.ROOT, "L%d   %-40s %5.1f%%%n", level, k, 100 * c[1] / c[0]));
+            }
         }
+        System.out.printf(Locale.ROOT, "L%d seat: team 0 wins %.1f%% of %d games (draws %.1f%%)%n", level,
+                100 * seat[1] / seat[0], (int) seat[0], 100 * seat[2] / seat[0]);
     }
 }

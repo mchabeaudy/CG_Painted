@@ -15,6 +15,7 @@ draws as half; "mirror" runs give team 1 the symmetric image of team 0 (fairness
 | 3 | Automatic relay + charged bomb ("amplifier") | Rejected |
 | 4 | Roles: painter (auto-paint, no bomb) + attacker (BOMB, DASH, BARRIER, SWAP) | **Adopted** (BOMB + DASH + SWAP) |
 | 5 | Destructible / pushable crates (replacing BARRIER) | Rejected |
+| 6 | Balance review of the real game + complexity evaluation | BOMB cooldown 7 → 8, DASH cooldown 3 → 2 **adopted** |
 
 ## 1–2. Baseline (exp1.txt, exp2.txt)
 - Engine fairness: perfect (900 mirror games, 900 draws) once `MOVE x y` ties were made team-relative.
@@ -43,3 +44,21 @@ that turn; SWAP cooldown 6; BARRIER cooldown 6 / 8 turns.
 ## 5. Crates (exp5_crates.txt) — rejected
 HP 3, pushable by attackers, `HIT`, bombs and DASH damage them. Used < 1 time per game, 50% win rate when used
 (no gain), attacker style spread unchanged, costs 4–8 points of coverage. No degenerate use either.
+
+## 6. Balance review and complexity (exp6_balance_complexity.txt)
+Real rules, bosses boss1-3 + RoleBot styles + a "first hour" `MinimalLabBot`, 100-200 seeds × both sides, L1-L3.
+- Healthy: seat fairness 46.5-50.8%; both seats matter (idle painter loses 100%, idle attacker 95-100% in L2/L3);
+  skill in both seats (weak painter 11-23%, weak attacker 22%); no stun-lock (painter downtime 4-8%, streaks ≤ 3);
+  coverage L2 70-73%, L3 75-78%; boss ladder progressive; bots ≤ 2 ms / turn.
+- Kit value (boss style without it vs with it): BOMB essential (2%), fuse 33-42%, SWAP 43-45% (rare but
+  decisive), DASH 44-48% before / 33-34% after the tweak.
+- Territory bombing dominated (terr 79-81%, hunter 55-57%, guard 39-41%). Sweep of every constant plus
+  push-back and tackle-splash rules: only BOMB_COOLDOWN and DASH_COOLDOWN move it. **Adopted 8 / 2**: style
+  spread 43 → 27 points (L2), 51 → 40 (L3), hunter vs terr 29 → 44% / 24 → 39%, league 1 idle attacker 31 → 21%;
+  costs 11% fewer bombs, painter downtime +2 points. Proposal (not applied): a tackled painter's + of 5
+  squares takes the tackler's colour → hunter = terr (46%). The bodyguard style stays weak (no tool).
+- League 1: least suspense (1-1.5 lead changes, leader at 90 wins 90-95%), coverage 63-66% between strong bots,
+  not fixed by map size; a natural first bot beats boss1 only 12% (its painter walks into tackles).
+- Complexity: 17 concepts (L1 9, L2 +7, L3 +1); statements 1383 / 1720 / 1741 words (long for a wood league,
+  normal for L2/L3). Verdict: L1 slightly too complex (statement + boss), L2 right, L3 right. Top
+  simplifications: trim L1 (knock-out, tie order, turn order → L2), drop bomb-vs-bomb collisions, drop the trap.

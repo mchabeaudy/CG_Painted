@@ -13,6 +13,8 @@ LEAGUES = (1, 2, 3)
 ROBOTS = {1: 1, 2: 1, 3: 2}                        # robots per player
 WIDTHS = {1: (11, 13), 2: (13, 15), 3: (17, 21)}   # odd widths
 HEIGHTS = {1: (7, 9), 2: (8, 10), 3: (12, 14)}
+DASH_COOLDOWN = 2                               # Rules.DASH_COOLDOWN (docs/lab/exp6)
+BOMB_COOLDOWN = 8                               # Rules.BOMB_COOLDOWN (docs/lab/exp6)
 
 PAINTER_COLOR = '#2bb3a3'
 ATTACKER_COLOR = '#ee5a5a'
@@ -324,9 +326,9 @@ def rules_section():
           'Si le robot contre lequel il s\'arrête est un <b>ennemi</b>, celui-ci est <b>plaqué</b> : '
           '<i>mis K.O.</i> ce tour-ci (voir plus bas) et <b>étourdi pendant %s tour</b>.' % c(1)),
         t('A tackled painter does not paint on the turn of the tackle <b>and</b> loses its next turn: a tackle costs '
-          'it two squares of paint. Cooldown: %s turns (one dash every %s turns).' % (c(3), c(4)),
+          'it two squares of paint. Cooldown: %s turns (one dash every %s turns).' % (c(DASH_COOLDOWN), c(DASH_COOLDOWN + 1)),
           'Un peintre plaqué ne peint pas le tour du plaquage <b>et</b> perd son tour suivant : un plaquage lui '
-          'coûte deux cases de peinture. Recharge : %s tours (un dash tous les %s tours).' % (c(3), c(4))),
+          'coûte deux cases de peinture. Recharge : %s tours (un dash tous les %s tours).' % (c(DASH_COOLDOWN), c(DASH_COOLDOWN + 1))),
     ]))
     if L >= 2:
         bomb = []
@@ -334,10 +336,10 @@ def rules_section():
         bomb.append(ul([
             t('%s puts a bomb on the robot\'s square (the robot does not move). The bomb starts rolling on the '
               '<b>next</b> turn, %s squares per turn, in a straight line. Cooldown: %s turns (one bomb every %s turns).'
-              % (act('BOMB') + ' <var>dir</var>', c(2), c(7), c(8)),
+              % (act('BOMB') + ' <var>dir</var>', c(2), c(BOMB_COOLDOWN), c(BOMB_COOLDOWN + 1)),
               '%s pose une bombe sur la case du robot (le robot ne bouge pas). La bombe commence à rouler au tour '
               '<b>suivant</b>, de %s cases par tour, en ligne droite. Recharge : %s tours (une bombe tous les %s tours).'
-              % (act('BOMB') + ' <var>dir</var>', c(2), c(7), c(8))),
+              % (act('BOMB') + ' <var>dir</var>', c(2), c(BOMB_COOLDOWN), c(BOMB_COOLDOWN + 1))),
             t('Optional <var>fuse</var> (integer &ge; %s): the bomb explodes after rolling that many squares.' % c(1),
               '<var>fuse</var> (mèche) optionnelle (entier &ge; %s) : la bombe explose après avoir roulé ce nombre '
               'de cases.' % c(1)),

@@ -45,9 +45,10 @@ and its next turn). League 2 gives the attacker its paint weapon (bombs) and the
 
 ## 3. Turn resolution
 
-Constants (`Rules`): `MAX_TURNS = 100`, `BOMB_COOLDOWN = 7`, `STUN_DURATION = 3`, `BOMB_SPEED = 2`
-(squares per turn), `MIN_FUSE = 1`, `NO_FUSE = -1`, `DASH_COOLDOWN = 3`, `DASH_RANGE = 4`,
-`TACKLE_STUN = 1`, `SWAP_COOLDOWN = 6`.
+Constants (`Rules`): `MAX_TURNS = 100`, `BOMB_COOLDOWN = 8`, `STUN_DURATION = 3`, `BOMB_SPEED = 2`
+(squares per turn), `MIN_FUSE = 1`, `NO_FUSE = -1`, `DASH_COOLDOWN = 2`, `DASH_RANGE = 4`,
+`TACKLE_STUN = 1`, `SWAP_COOLDOWN = 6`. Bomb cooldown 8 and dash cooldown 2 (were 7 and 3) come from
+docs/lab/exp6: they make painter hunting competitive with pure territory bombing.
 
 Before the turn is resolved the referee sends its input to every player still in the game, reads
 every output, and removes the robots of the players that crashed this turn. If a whole team is
@@ -117,7 +118,7 @@ out, the game ends there. Then, in this order (`GameState.playTurn`, one phase c
 
 **Knocked out**: a robot tackled (step 4) or hit by an explosion (step 6) is knocked out for the
 rest of the turn: it does not swap, launch or paint. A cooldown c set on turn t reads c on turn t+1
-and 0 on turn t+c+1 (bomb every 8 turns, dash every 4, swap every 7). A robot hit by a bomb on turn
+and 0 on turn t+c+1 (bomb every 9 turns, dash every 3, swap every 7). A robot hit by a bomb on turn
 t ignores its commands on turns t+1 to t+3, a tackled robot on turn t+1.
 
 **Ally mechanics, what was kept and why.** The only ally action is `SWAP` (rescue a stunned painter
@@ -139,8 +140,8 @@ spaces are tolerated, any text after the parameters is a message displayed above
 | `WAIT` | all | 1 | nothing |
 | `MOVE UP\|DOWN\|LEFT\|RIGHT` | all | 1 | move one square |
 | `MOVE x y` | all | 1 | one step along a shortest path to (x,y). Walls are obstacles, robots are ignored, portals are used. If (x,y) is a wall, outside the board, unreachable or the robot's square: no move |
-| `DASH UP\|DOWN\|LEFT\|RIGHT` | attackers | 1 | slide up to 4 squares, tackle the enemy robot it stops against (cooldown 3) |
-| `BOMB UP\|DOWN\|LEFT\|RIGHT [n]` | attackers | 2 | launch a rolling bomb (whole turn, no move; cooldown 7). Optional fuse n ≥ 1: the bomb explodes after rolling n squares |
+| `DASH UP\|DOWN\|LEFT\|RIGHT` | attackers | 1 | slide up to 4 squares, tackle the enemy robot it stops against (cooldown 2) |
+| `BOMB UP\|DOWN\|LEFT\|RIGHT [n]` | attackers | 2 | launch a rolling bomb (whole turn, no move; cooldown 8). Optional fuse n ≥ 1: the bomb explodes after rolling n squares |
 | `SWAP` | attackers | 2 | exchange squares with the closest painter robot of the team (cooldown 6) |
 
 Painters paint automatically: there is no paint command. Ties between shortest paths of `MOVE x y`
@@ -270,7 +271,7 @@ colour changes.
 | `view/*` | viewer (section 7) |
 | `tools/bosses` | `Boss.template.java` → `config/levelN/Boss.java` (`gen_bosses.py`). One engine, three levels, each boss plays both roles: boss1 (greedy painter, DASH attacker), boss2 (+ 4-turn lookahead painter, BOMB with fuse, SWAP, bomb dodging), boss3 (6-turn lookahead, painters split the board, attackers split bombing / hunting). Seat-neutral: team 1 maps grid, robots, bombs, portals and commands through the map symmetry detected at turn 1, and robots / bombs are sorted by relative owner (a boss against itself draws every game). The lab runs them in-process (`Lab ... boss1,boss2,boss3`, `lab/BossLabBot`) |
 | `tools/statements` | `gen.py` writes every statement, welcome page and stub from one source (not yet updated for the roles) |
-| `src/test/.../lab` | balance lab (`Lab rr / mirror`, generated bosses via `BossLabBot`, `RoleBot`, `RandomLabBot`); results of past experiments in docs/lab |
+| `src/test/.../lab` | balance lab (`Lab rr / mirror / vs`, team names `A+B` per seat, generated bosses via `BossLabBot`, `RoleBot`, `MinimalLabBot`, `IdleLabBot`, `RandomLabBot`); results of past experiments in docs/lab |
 
 To add a rule: add its constant to `Rules`, put the logic in the phase class of its step (or a new
 phase called from `GameState.playTurn`), report what happened through an event in `TurnResult`,
