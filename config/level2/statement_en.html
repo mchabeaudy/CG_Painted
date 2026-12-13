@@ -179,7 +179,7 @@ Map styles: Arena, Maze, Caves, Rooms, Lanes, Islands. There is always a long st
 <li><var>owner</var> and <var>bombOwner</var> are <b>relative to you</b>: <const>0</const> you, <const>1</const> your ally, <const>2</const> the enemy with <b>your role</b> (player <var>myId</var> xor <const>1</const>), <const>3</const> the enemy with your ally's role. So owners <const>0</const> and <const>2</const> have your role, owners <const>1</const> and <const>3</const> the other one.</li>
 <li><var>robotId</var>: player <var>p</var> owns ids <var>p</var>&times;<var>robotsPerPlayer</var> to <var>p</var>&times;<var>robotsPerPlayer</var> + <var>robotsPerPlayer</var> &minus; 1. Output one line per robot of yours, in increasing id.</li>
 <li><var>stun</var>: turns the robot still ignores its commands. <var>bombCooldown</var>, <var>dashCooldown</var>, <var>swapCooldown</var>: turns before the action is ready (<const>0</const> = ready). A cooldown is always <const>0</const> when the role or league does not have the action.</li>
-<li><var>bombId</var>: bombs are numbered in launch order. <var>bombDirection</var>: <b>U</b>, <b>D</b>, <b>L</b> or <b>R</b>. <var>fuse</var>: squares left to roll, <const>-1</const> if none. A bomb launched last turn is listed on its launcher's square, before it moves.</li>
+<li><var>bombId</var>: bombs are numbered in launch order. <var>bombDirection</var>: <b>U</b>, <b>D</b>, <b>L</b> or <b>R</b>. <var>fuse</var>: squares left to roll, <const>-1</const> if none <b>or if the bomb belongs to the other team</b> (enemy fuses are hidden). A bomb launched last turn is listed on its launcher's square, before it moves.</li>
 </ul>
 </div>
 </div>

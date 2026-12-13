@@ -47,7 +47,7 @@ bombOwner: same as owner
 bombX: x of the bomb
 bombY: y of the bomb
 bombDirection: U, D, L or R
-fuse: number of squares the bomb can still roll before exploding, -1 if it has no fuse
+fuse: number of squares the bomb can still roll before exploding, -1 if it has no fuse or belongs to the other team
 
 OUTPUT
 One line per robot you own, in increasing id. PAINTER: WAIT | MOVE UP|DOWN|LEFT|RIGHT | MOVE x y. ATTACKER: WAIT | MOVE UP|DOWN|LEFT|RIGHT | MOVE x y | DASH UP|DOWN|LEFT|RIGHT | BOMB UP|DOWN|LEFT|RIGHT [fuse] | SWAP. Text after the command is displayed.

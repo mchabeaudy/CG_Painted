@@ -37,6 +37,17 @@ class InputEncodingTest {
     }
 
     @Test
+    void enemyBombFuseIsHidden() {
+        GameState state = state("a...");
+        Bomb bomb = state.addBomb(3, Point.of(1, 0), Direction.RIGHT, 5);
+        for (int reader = 0; reader < Rules.PLAYER_COUNT; reader++) {
+            String[] line = bomb.toInputLine(reader).split(" ");
+            String expected = Rules.sameTeam(reader, 3) ? "5" : String.valueOf(Rules.NO_FUSE);
+            assertEquals(expected, line[line.length - 1], "fuse seen by player " + reader);
+        }
+    }
+
+    @Test
     void robotLineGivesPositionStunAndCooldowns() {
         GameState state = state(
                 "a...",

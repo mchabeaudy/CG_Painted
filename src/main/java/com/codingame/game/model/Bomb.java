@@ -66,9 +66,13 @@ public final class Bomb {
         return fuse == 0;
     }
 
-    /** Input line for the given player: {@code bombId owner x y direction fuse}. */
+    /**
+     * Input line for the given player: {@code bombId owner x y direction fuse}. The fuse of a bomb of the
+     * other team is hidden: it reads {@link Rules#NO_FUSE}, as for a bomb without fuse.
+     */
     public String toInputLine(int reader) {
+        int visibleFuse = Rules.sameTeam(reader, owner) ? fuse : Rules.NO_FUSE;
         return id + " " + Rules.relativeOwner(reader, owner) + " " + position + " " + direction.getLetter() + " "
-                + fuse;
+                + visibleFuse;
     }
 }

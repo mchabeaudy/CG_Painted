@@ -183,7 +183,7 @@ height lines of width chars  '#' wall, '.' neutral, '0' your team's paint, '1' o
 robotCount                   robots on the board (crashed players' robots are removed)
 robotCount lines: robotId owner x y stun bombCooldown dashCooldown swapCooldown
 bombCount
-bombCount lines: bombId owner x y direction fuse      direction U/D/L/R, fuse -1 if none
+bombCount lines: bombId owner x y direction fuse      direction U/D/L/R, fuse -1 if none or enemy bomb (enemy fuses are hidden)
 ```
 
 Robot ids: player p owns `p*k .. p*k+k-1` (k = robots per player). Cooldowns are 0 when the action

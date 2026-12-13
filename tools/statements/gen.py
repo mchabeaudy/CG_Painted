@@ -547,11 +547,13 @@ def technical():
     ]
     if L >= 2:
         details.append(t('<var>bombId</var>: bombs are numbered in launch order. <var>bombDirection</var>: <b>U</b>, '
-                         '<b>D</b>, <b>L</b> or <b>R</b>. <var>fuse</var>: squares left to roll, %s if none. A bomb '
+                         '<b>D</b>, <b>L</b> or <b>R</b>. <var>fuse</var>: squares left to roll, %s if none '
+                         '<b>or if the bomb belongs to the other team</b> (enemy fuses are hidden). A bomb '
                          'launched last turn is listed on its launcher\'s square, before it moves.' % c(-1),
                          '<var>bombId</var> : les bombes sont numérotées dans l\'ordre de lancement. '
                          '<var>bombDirection</var> : <b>U</b>, <b>D</b>, <b>L</b> ou <b>R</b>. <var>fuse</var> : '
-                         'cases restant à rouler, %s si aucune. Une bombe lancée au tour précédent est listée sur '
+                         'cases restant à rouler, %s si aucune <b>ou si la bombe appartient à l\'équipe adverse</b> '
+                         '(la mèche des bombes ennemies est cachée). Une bombe lancée au tour précédent est listée sur '
                          'la case de son lanceur, avant qu\'elle ne bouge.' % c(-1)))
 
     if L == 1:    # no portals, no bombs and one robot per player: the shortest form of the format
@@ -807,7 +809,7 @@ bombOwner: same as owner
 bombX: x of the bomb
 bombY: y of the bomb
 bombDirection: U, D, L or R
-fuse: number of squares the bomb can still roll before exploding, -1 if it has no fuse
+fuse: number of squares the bomb can still roll before exploding, -1 if it has no fuse or belongs to the other team
 
 OUTPUT
 One line per robot you own, in increasing id. PAINTER: %s. ATTACKER: %s. Text after the command is displayed.
