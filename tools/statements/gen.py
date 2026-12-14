@@ -540,11 +540,12 @@ def _rules_bomb():
           'mèche est épuisée. La case où elle explose est la <b>case d\'impact</b>.'),
         t('<b>Trap</b>: a robot of the other team that ends its move, teleport, dash or swap on a bomb sets it '
           'off on the spot, before the bombs roll. Robots of the bomb owner\'s team can stand on it: it rolls '
-          'away (and explodes on them only if a wall blocks it right away).',
+          'away, and explodes on them only if it explodes before leaving their square (blocked by a wall, or '
+          'meeting another bomb).',
           '<b>Piège</b> : un robot de l\'autre équipe qui finit son déplacement, sa téléportation, son dash ou '
           'son échange sur une bombe la fait exploser sur place, avant que les bombes ne roulent. Les robots de '
-          'l\'équipe du propriétaire peuvent s\'y trouver : elle s\'éloigne en roulant (et n\'explose sur eux que '
-          'si un mur la bloque immédiatement).'),
+          'l\'équipe du propriétaire peuvent s\'y trouver : elle s\'éloigne en roulant, et n\'explose sur eux que '
+          'si elle explose avant de quitter leur case (bloquée par un mur, ou en rencontrant une autre bombe).'),
         t('Explosion: a <b>T-shaped cone</b>, made of the impact square and the %s squares immediately behind '
           'it (seen from the bomb\'s direction; walls and squares outside the map are skipped), is painted in '
           'the bomb owner\'s colour, and robots on the impact square are <b>stunned for %s turns</b>.'
@@ -554,9 +555,11 @@ def _rules_bomb():
           'la couleur du propriétaire de la bombe, et les robots sur la case d\'impact sont <b>étourdis pendant '
           '%s tours</b>.' % (c(3), c(3))),
         t('A rolling bomb entering a portal square comes out of the linked portal in the same direction, in the '
-          'same sub-step (it counts as one square).',
+          'same sub-step (it counts as one square). A robot standing on the entrance portal is not hit: the bomb '
+          'goes straight through.',
           'Une bombe qui entre sur un portail ressort du portail lié dans la même direction, dans la même '
-          'sous-étape (cela compte pour une case).'),
+          'sous-étape (cela compte pour une case). Un robot posé sur le portail d\'entrée n\'est pas touché : la '
+          'bombe passe directement.'),
     ]))
     bomb.append(example('bomb', ['....#', 'K>>>#', '....#'], ['..b.#', '..bX#', '..b.#'],
                         t('The bomb rolls right (its path is marked) and hits the wall. It explodes on the '
