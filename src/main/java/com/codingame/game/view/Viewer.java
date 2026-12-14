@@ -40,19 +40,20 @@ import java.util.Set;
  * Draws the game. It only reads the {@link GameState} and the {@link TurnResult} events: all the
  * rules live in the model.
  *
- * <p>Timeline of a turn (fractions of the frame):
+ * <p>A turn plays its phases one after the other, in the order of the rules (the moments are
+ * computed by {@link Timeline#plan}, fractions of the frame; a phase without event takes no time):
  * <pre>
- *   0.00 - 0.20  robots of crashed players glitch, break into pixels and a BUG pops up
- *   0.00 - 0.40  robots walk (or bump)
- *   0.25 - 0.56  portal: shrink and spin into the entrance, pop out of the exit
- *   0.42        painters: the robot squashes, the square splashes and pops in the robot's colour
- *   0.00 - 0.44  dashes and swaps slide the robots (placeholder), a tackled robot flashes
- *   0.45 - 0.85  bombs: sub-step 0 is an instant at 0.45 (trap: a bomb under an enemy robot explodes;
- *                bombs launched this turn drop on their launcher's square and stay there), then two
- *                rolling sub-steps of 0.2 (1 = 0.45-0.65, 2 = 0.65-0.85): bombs on the board roll one
- *                square per sub-step; exploding bombs paint their T cone from the impact outwards and robots hit get stun
- *                stars
- *   0.86 - 1.00  stun stars of robots no longer stunned fade out
+ *   crashes   robots of crashed players glitch, break into pixels and a BUG pops up
+ *   moves     robots walk (or bump)
+ *   portals   shrink and spin into the entrance, pop out of the exit
+ *   dashes    the dasher slides, a tackled robot flashes and is knocked back
+ *   swaps     both robots vanish into a link and reappear on each other's square
+ *   bombs     sub-step 0 is an instant (a bomb under an enemy robot explodes; bombs launched this
+ *             turn drop on their launcher's square and stay there), then {@link Rules#BOMB_SPEED}
+ *             rolling sub-steps: bombs on the board roll one square per sub-step; exploding bombs
+ *             paint their T cone from the impact outwards and robots hit get stun stars
+ *   painters  the robot squashes, the square splashes and pops in the robot's colour
+ *   end       stun stars of robots no longer stunned fade out
  * </pre>
  * Exceptions for continuous motion (see {@link Timeline}): a robot that only walks walks until the end
  * of the frame, and a bomb already rolling rolls at constant speed over the whole frame.
@@ -64,6 +65,12 @@ public class Viewer {
     static final String MESSAGES_TOGGLE = "messages";
 
     private static final int MARGIN = 10;
+    /** A square of a bomb cone is painted before the end of the frame at the latest. */
+    private static final double LAST_PAINT_TIME = 0.99;
+    /** The "NO PAINT" text of a knocked out painter stays this long (fraction of the frame). */
+    private static final double NO_PAINT_DURATION = 0.3;
+    /** Dash start effect: a ring around the starting square. */
+    private static final double DASH_RING_DURATION = 0.18;
     /**
      * Size of the bomb sprite pool per robot. A robot launches at most one bomb every
      * {@link Rules#BOMB_COOLDOWN} + 1 turns and a bomb rolls {@link Rules#BOMB_SPEED} squares per turn
@@ -298,7 +305,7 @@ public class Viewer {
         for (int id : knockedOut) {
             Robot robot = state.getRobot(id);
             if (robot.isPainter() && robotViews.containsKey(id)) {
-                effects.noPaint(grid.center(robot.getPosition()), PAINT_TIME, Math.min(1, PAINT_TIME + 0.3));
+                effects.noPaint(grid.center(robot.getPosition()), PAINT_TIME, Math.min(1, PAINT_TIME + NO_PAINT_DURATION));
             }
         }
     }
@@ -319,7 +326,7 @@ public class Viewer {
                 effects.streak(grid.center(dash.getFrom()), grid.center(dash.getTo()), Palette.PLAYER_LIGHT[owner],
                         DASH_START, DASH_END);
                 effects.ring(grid.center(dash.getFrom()), Palette.PLAYER_LIGHT[owner], DASH_START,
-                        DASH_START + 0.18, 0.2, 1.2);
+                        DASH_START + DASH_RING_DURATION, 0.2, 1.2);
             } else {
                 view.lunge(dash.getDirection(), DASH_START);
             }
@@ -339,7 +346,7 @@ public class Viewer {
             int color = Palette.PLAYER_LIGHT[owner];
             Grid.Pixel a = grid.center(swap.getAttackerFrom());
             Grid.Pixel b = grid.center(swap.getPainterFrom());
-            double mid = SWAP_START + (SWAP_END - SWAP_START) * 0.45;
+            double mid = SWAP_START + (SWAP_END - SWAP_START) * SWAP_VANISH_SHARE;
             robotViews.get(swap.getAttackerRobotId()).swapTo(swap.getPainterFrom(), SWAP_START, SWAP_END);
             robotViews.get(swap.getPainterRobotId()).swapTo(swap.getAttackerFrom(), SWAP_START, SWAP_END);
             effects.link(a, b, color, SWAP_START, SWAP_END);
@@ -416,7 +423,7 @@ public class Viewer {
         effects.explosion(impact, explosion.getPlayer(), time, explosion.getCause() == Explosion.Cause.BOMB);
         // the T cone is painted from the impact outwards
         for (Point p : explosion.getCone()) {
-            double paintTime = Math.min(0.99, time + CONE_STAGGER * distance(p, impact));
+            double paintTime = Math.min(LAST_PAINT_TIME, time + CONE_STAGGER * distance(p, impact));
             schedule.paintAt(p, paintTime);
         }
         for (int id : explosion.getStunnedRobotIds()) {
