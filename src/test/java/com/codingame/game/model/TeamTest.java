@@ -10,7 +10,7 @@ import com.codingame.game.model.event.Crash;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Roles of the seats and crashes. */
+/** Roles of the seats, crashes, and team rules that span several steps. */
 class TeamTest {
 
     @Test

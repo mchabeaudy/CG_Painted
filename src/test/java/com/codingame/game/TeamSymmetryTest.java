@@ -23,11 +23,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Fairness between the two teams: the rules do not depend on player order. Team 0 plays random
- * commands (each robot among those of its role) and team 1 plays their mirror images (player p+1 mirrors player p); the whole game must
- * then stay symmetric (board, robots, bombs), turn after turn, on hundreds of maps.
+ * commands (each robot among those of its role) and team 1 plays their mirror images (player p+1
+ * mirrors player p); the whole game must then stay symmetric (board, robots, bombs), turn after
+ * turn, on hundreds of maps.
  */
 class TeamSymmetryTest {
 
+    /** Keywords drawn by the random commands (repeated ones are drawn more often); MOVETO is MOVE x y. */
     private static final String[] KEYWORDS = {"WAIT", "MOVE", "MOVE", "MOVE", "MOVETO", "DASH", "BOMB", "BOMB",
             "SWAP"};
 
@@ -104,9 +106,11 @@ class TeamSymmetryTest {
             Cell expected = cell.getOwner() < 0 ? cell : Cell.ofPlayer(cell.getOwner() ^ 1);
             assertEquals(expected, image, where + ": square " + p);
         }
+        int robotsPerPlayer = state.getRobots().size() / Rules.PLAYER_COUNT;
         for (Robot robot : state.getRobots()) {
-            Robot image = state.getRobot(robot.getOwner() % 2 == 0 ? robot.getId() + robotsPerPlayer(state)
-                    : robot.getId() - robotsPerPlayer(state));
+            // player p+1 mirrors player p, so robot id + robotsPerPlayer mirrors robot id
+            Robot image = state.getRobot(robot.getTeam() == 0 ? robot.getId() + robotsPerPlayer
+                    : robot.getId() - robotsPerPlayer);
             assertEquals(map.mirror(robot.getPosition()), image.getPosition(), where + ": robot " + robot.getId());
             assertEquals(robot.getStun(), image.getStun(), where + ": stun of robot " + robot.getId());
             assertEquals(robot.getBombCooldown(), image.getBombCooldown(), where + ": bomb cooldown " + robot.getId());
@@ -123,9 +127,5 @@ class TeamSymmetryTest {
             assertEquals(mirror(bomb.getDirection(), map.getSymmetry()), image.getDirection(), where);
             assertEquals(bomb.getFuse(), image.getFuse(), where);
         }
-    }
-
-    private static int robotsPerPlayer(GameState state) {
-        return state.getRobots().size() / Rules.PLAYER_COUNT;
     }
 }

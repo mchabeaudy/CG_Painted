@@ -9,9 +9,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Dash step of the turn, after movement and portals: every robot obeying {@code DASH dir} with a
+ * Step 4 of the turn, after movement and portals: every robot obeying {@code DASH dir} with a
  * dash cooldown of 0 slides up to {@link Rules#DASH_RANGE} squares ({@link Rules#PAINTER_DASH_RANGE} for a
  * painter, whose dash never tackles: an enemy there is only an obstacle) in that direction, one square
  * per sub-step, all dashers at the same time. In each sub-step, with the positions of the robots at
@@ -41,7 +42,7 @@ final class DashPhase {
 
     Outcome play(List<Robot> robots, Orders orders) {
         Map<Robot, Point> starts = new LinkedHashMap<>();
-        Map<Robot, Integer> tackled = new HashMap<>();
+        Map<Robot, Integer> victimIds = new HashMap<>();
         for (Robot robot : orders.robotsOrdering(ActionType.DASH)) {
             if (robot.getDashCooldown() == 0) {
                 starts.put(robot, robot.getPosition());
@@ -49,16 +50,14 @@ final class DashPhase {
             }
         }
         List<Robot> sliding = new ArrayList<>(starts.keySet());
-        for (int step = 0; step < Rules.DASH_RANGE && !sliding.isEmpty(); step++) {
-            final int sub = step;
-            sliding = slideOneSquare(sliding.stream().filter(r -> sub < Rules.dashRange(r.getRole()))
-                    .collect(java.util.stream.Collectors.toList()), robots, tackled);
+        for (int squaresDone = 0; squaresDone < Rules.DASH_RANGE && !sliding.isEmpty(); squaresDone++) {
+            sliding = slideOneSquare(withRangeLeft(sliding, squaresDone), robots, victimIds);
         }
         List<DashEvent> events = new ArrayList<>();
         Set<Integer> dasherIds = new LinkedHashSet<>();
         Set<Integer> tackledIds = new LinkedHashSet<>();
         starts.forEach((robot, from) -> {
-            int victim = tackled.getOrDefault(robot, DashEvent.NO_ROBOT);
+            int victim = victimIds.getOrDefault(robot, DashEvent.NO_ROBOT);
             events.add(new DashEvent(robot.getId(), from, robot.getPosition(), robot.getAction().getDirection(),
                     victim));
             dasherIds.add(robot.getId());
@@ -69,12 +68,18 @@ final class DashPhase {
         return new Outcome(events, dasherIds, tackledIds);
     }
 
+    /** The dashers whose range (it depends on the role) is longer than the squares already covered. */
+    private static List<Robot> withRangeLeft(List<Robot> dashers, int squaresDone) {
+        return dashers.stream().filter(r -> squaresDone < Rules.dashRange(r.getRole())).collect(Collectors.toList());
+    }
+
     /**
      * One sub-step.
      *
+     * @param victimIds filled with the robot each dasher tackles
      * @return the dashers that moved and keep sliding
      */
-    private List<Robot> slideOneSquare(List<Robot> sliding, List<Robot> robots, Map<Robot, Integer> tackled) {
+    private List<Robot> slideOneSquare(List<Robot> sliding, List<Robot> robots, Map<Robot, Integer> victimIds) {
         Map<Point, Robot> occupants = new HashMap<>();
         robots.forEach(r -> occupants.put(r.getPosition(), r));
         Map<Robot, Point> wanted = new LinkedHashMap<>();
@@ -83,7 +88,7 @@ final class DashPhase {
             Robot there = occupants.get(next);
             if (there != null) {
                 if (there.getTeam() != robot.getTeam() && !robot.isPainter()) {
-                    tackled.put(robot, there.getId());
+                    victimIds.put(robot, there.getId());
                 }
             } else if (board.isWalkable(next)) {
                 wanted.put(robot, next);

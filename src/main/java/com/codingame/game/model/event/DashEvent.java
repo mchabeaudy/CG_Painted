@@ -4,8 +4,9 @@ import com.codingame.game.model.Direction;
 import com.codingame.game.model.Point;
 
 /**
- * An attacker dashed: it slid in a straight line from {@code from} to {@code to} (the same square
- * when it was blocked at once). When it stopped against an enemy robot, that robot is tackled.
+ * A robot dashed: it slid in a straight line from {@code from} to {@code to} (the same square when
+ * it was blocked at once). When an attacker stopped against an enemy robot, that robot is tackled
+ * (a painter's dash never tackles).
  */
 public final class DashEvent {
 
@@ -42,7 +43,7 @@ public final class DashEvent {
         return direction;
     }
 
-    /** Number of squares covered (0 to {@code Rules.DASH_RANGE}). */
+    /** Number of squares covered (0 to the dash range of the robot's role). */
     public int getLength() {
         return from.manhattan(to);
     }

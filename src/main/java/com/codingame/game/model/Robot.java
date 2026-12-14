@@ -6,7 +6,7 @@ import com.codingame.game.action.Action;
  * A robot. Player p owns the ids p*k .. p*k+k-1 (k robots per player); its role is the role of its
  * player.
  */
-public class Robot {
+public final class Robot {
 
     private final int id;
     private final int owner;

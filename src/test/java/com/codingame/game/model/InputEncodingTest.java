@@ -81,7 +81,7 @@ class InputEncodingTest {
     }
 
     @Test
-    void teamsAndRelativeOwners() {
+    void teamOfAPlayerIsItsIndexModuloTwo() {
         assertEquals(0, Rules.team(2));
         assertEquals(1, Rules.team(3));
     }

@@ -5,8 +5,8 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Keywords of the robot commands, with the first league in which each one is available and whether
- * painters may use it (attackers may use every command).
+ * Keywords of the robot commands, with the first league in which each one is available to the
+ * attackers, whether painters may use it and from which league (attackers may use every command).
  */
 public enum ActionType {
     WAIT(1, true, 1, "WAIT"),
@@ -16,17 +16,18 @@ public enum ActionType {
     SWAP(2, false, 2, "SWAP");
 
     private final int firstLeague;
-    private final boolean forPainters;
+    private final boolean allowedForPainters;
     private final int painterFirstLeague;
     private final String syntax;
 
-    ActionType(int firstLeague, boolean forPainters, int painterFirstLeague, String syntax) {
-        this.painterFirstLeague = painterFirstLeague;
+    ActionType(int firstLeague, boolean allowedForPainters, int painterFirstLeague, String syntax) {
         this.firstLeague = firstLeague;
-        this.forPainters = forPainters;
+        this.allowedForPainters = allowedForPainters;
+        this.painterFirstLeague = painterFirstLeague;
         this.syntax = syntax;
     }
 
+    /** Available in the league to the attackers (the role that has every command). */
     public boolean isAvailableIn(int league) {
         return league >= firstLeague;
     }
@@ -37,7 +38,7 @@ public enum ActionType {
     }
 
     public boolean isAllowedFor(Role role) {
-        return role == Role.ATTACKER || forPainters;
+        return role == Role.ATTACKER || allowedForPainters;
     }
 
     /** Syntax shown in the error messages, without the optional message. */

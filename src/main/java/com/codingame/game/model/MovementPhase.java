@@ -79,7 +79,7 @@ final class MovementPhase {
      * @param robots every robot of the board
      * @return the destination of the robots that actually move
      */
-    static Map<Robot, Point> resolveConflicts(Map<Robot, Point> wanted, List<Robot> robots) {
+    private static Map<Robot, Point> resolveConflicts(Map<Robot, Point> wanted, List<Robot> robots) {
         Map<Robot, Point> moving = new LinkedHashMap<>(wanted);
         Map<Point, Robot> occupants = new HashMap<>();
         robots.forEach(r -> occupants.put(r.getPosition(), r));
