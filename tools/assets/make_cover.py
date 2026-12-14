@@ -132,10 +132,6 @@ def main():
     # 2590x1457 source: the action (stunned robots, bomb) is in the upper middle, the blue lower left is quiet.
     make('cover_1920x1080.png', (1920, 1080), (0, 0, 2590, 1457), 230, 58, ('left', 96, 80),
          dict(left=(0.93, 0.7), bottom=(0.9, 0.55)), out)
-    make('banner_1920x480.png', (1920, 480), (0, 0, 2590, 648), 170, 36, ('left', 80, 46),
-         dict(left=(0.92, 0.62), bottom=(0.5, 0.45)), out)
-    make('thumb_1024x1024.png', (1024, 1024), (640, 0, 2097, 1457), 150, 38, ('center', 0, 44),
-         dict(bottom=(0.93, 0.5)), out)
 
 
 if __name__ == '__main__':
