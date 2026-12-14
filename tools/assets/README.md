@@ -13,3 +13,14 @@ python3 tools/assets/make_assets.py src/main/resources/view/assets
 
 The other files of `src/main/resources/view/assets` are not generated: `background.png`, `logo.png`, the portals `tp-01.png` / `tp-02.png` and the bitmap font
 `font/americanCaptain.*`. `config/level2/wall.png` and `tp.png` are the images of the league 2 welcome page.
+
+## Covers
+
+`make_cover.py` builds the CodinGame cover images into `covers/` (`cover_1920x1080.png` 16:9 main cover,
+`banner_1920x480.png`, `thumb_1024x1024.png`) from `cover_source.jpg`, a board crop of the real viewer (league 3
+`demo.js` replay, turn 44, Playwright screenshot at deviceScaleFactor 4, HUD cropped). The title and tagline use the
+game bitmap font `americanCaptain` over a dark gradient.
+
+```
+python3 tools/assets/make_cover.py [output_dir]
+```
