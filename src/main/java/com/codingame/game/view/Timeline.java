@@ -42,6 +42,7 @@ final class Timeline {
     /** Rolling speed of a bomb that does not explode: one square every this fraction of the frame. */
     private static final double ROLL_PACE = 1.0 / Rules.BOMB_SPEED;
 
+    // The moments below are rewritten by plan() for every turn; these values are only defaults.
     /** Walks of the robots that also do something else this turn end. */
     static double MOVE_END = 0.35;
 
@@ -57,6 +58,8 @@ final class Timeline {
     /** Swaps: the two robots vanish into the link at the start and reappear at the end. */
     static double SWAP_START = 0.5;
     static double SWAP_END = 0.64;
+    /** The robots vanish into the link during this part of a swap, and reappear after it. */
+    static final double SWAP_VANISH_SHARE = 0.45;
 
     /** Bomb phase: launches, then {@code BOMB_SPEED} sub-steps of {@link #BOMB_STEP} each. */
     static double BOMB_START = 0.64;
@@ -66,7 +69,7 @@ final class Timeline {
     static double PAINT_TIME = 0.8;
 
     /** End of the turn: stun stars of robots that are no longer stunned fade out. */
-    static final double WAKE = 0.92;
+    static final double STUN_END = 0.92;
 
     /** A crashed robot has glitched until then, then breaks into pixels. */
     static final double DISINTEGRATE_TIME = 0.15;
