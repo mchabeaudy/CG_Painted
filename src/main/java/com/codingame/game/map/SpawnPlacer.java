@@ -2,7 +2,9 @@ package com.codingame.game.map;
 
 import com.codingame.game.model.Point;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /**
@@ -10,6 +12,15 @@ import java.util.Random;
  * pairs. Works on a connected grid.
  */
 public final class SpawnPlacer {
+
+    /** Shortest run (entry or exit) a portal needs for bombs to be rolled through it. */
+    static final int MIN_RUN = 3;
+
+    /** Number of best-scored squares among which a portal is drawn. */
+    private static final int TOP = 4;
+
+    /** Two portals (and a portal and the other's exit) are at least this far apart (Manhattan). */
+    private static final int MIN_PORTAL_GAP = 4;
 
     private SpawnPlacer() {
     }
@@ -110,9 +121,6 @@ public final class SpawnPlacer {
         return n;
     }
 
-    /** Shortest run (entry or exit) a portal needs for bombs to be rolled through it. */
-    static final int MIN_RUN = 3;
-
     /**
      * Interest of a portal square for rolling bombs, or -1 when no entry direction works. A bomb
      * rolled in direction d enters p (needs a free run of at least {@link #MIN_RUN} behind p) and
@@ -147,9 +155,6 @@ public final class SpawnPlacer {
         return best + (corridor ? 3 : 0) + 16 * centrality;
     }
 
-    /** Candidates kept for the random pick of a portal. */
-    private static final int TOP = 4;
-
     /**
      * Portal pairs: each links a square p of the left part to its symmetric image. Portals are far
      * from every spawn, not next to each other, away from the outer ring, and only placed where
@@ -159,57 +164,58 @@ public final class SpawnPlacer {
      */
     public static List<Point[]> portals(MapGrid grid, List<Point> spawns0, int pairs, Random random) {
         int w = grid.getWidth();
-        int h = grid.getHeight();
         List<Point> spawnsAll = new ArrayList<>(spawns0);
         spawns0.forEach(p -> spawnsAll.add(grid.mirror(p)));
         int[] sources = spawnsAll.stream().mapToInt(p -> p.getY() * w + p.getX()).toArray();
         int[][] fromSpawn = Connectivity.distances(grid, sources);
-        int minSpawnDistance = Math.max(3, w / 5);
 
         List<Point[]> result = new ArrayList<>();
         List<Point> taken = new ArrayList<>();
         for (int k = 0; k < pairs; k++) {
-            List<Point> scored = new ArrayList<>();
-            java.util.Map<Point, Double> score = new java.util.HashMap<>();
-            for (int y = 0; y < h; y++) {
-                for (int x = 1; x <= w / 2 - 2; x++) {
-                    if (!grid.isFree(x, y) || grid.freeNeighbours(x, y) < 2
-                            || fromSpawn[y][x] < minSpawnDistance) {
-                        continue;
-                    }
-                    Point p = Point.of(x, y);
-                    boolean farFromOthers = true;
-                    for (Point t : taken) {
-                        if (t.manhattan(p) < 4) {
-                            farFromOthers = false;
-                        }
-                    }
-                    if (!farFromOthers) {
-                        continue;
-                    }
-                    Point m = grid.mirror(p);
-                    int walk = Connectivity.distances(grid, y * w + x)[m.getY()][m.getX()];
-                    if (walk >= (w * 3) / 5) {
-                        if (y > 0 && y < h - 1) {
-                            double s = portalScore(grid, p);
-                            if (s >= 0) {
-                                scored.add(p);
-                                score.put(p, s);
-                            }
-                        }
-                    }
-                }
-            }
-            if (scored.isEmpty()) {
+            Map<Point, Double> scores = scoreCandidates(grid, fromSpawn, taken);
+            if (scores.isEmpty()) {
                 break;
             }
-            scored.sort((a, b) -> Double.compare(score.get(b), score.get(a)));
-            Point p = scored.get(random.nextInt(Math.min(TOP, scored.size())));
+            List<Point> ranked = new ArrayList<>(scores.keySet());
+            ranked.sort((a, b) -> Double.compare(scores.get(b), scores.get(a)));
+            Point p = ranked.get(random.nextInt(Math.min(TOP, ranked.size())));
             Point m = grid.mirror(p);
             result.add(new Point[] {p, m});
             taken.add(p);
             taken.add(m);
         }
         return result;
+    }
+
+    /**
+     * Score of every acceptable portal square of the left part: far from the spawns and from the
+     * portals already {@code taken}, a long walk away from its mirror image, and usable by bombs.
+     * The map keeps the insertion order, so ties are ranked the same way on every run.
+     */
+    private static Map<Point, Double> scoreCandidates(MapGrid grid, int[][] fromSpawn, List<Point> taken) {
+        int w = grid.getWidth();
+        int h = grid.getHeight();
+        int minSpawnDistance = Math.max(3, w / 5);
+        Map<Point, Double> scores = new LinkedHashMap<>();
+        for (int y = 1; y < h - 1; y++) {
+            for (int x = 1; x <= w / 2 - 2; x++) {
+                if (!grid.isFree(x, y) || grid.freeNeighbours(x, y) < 2 || fromSpawn[y][x] < minSpawnDistance) {
+                    continue;
+                }
+                Point p = Point.of(x, y);
+                if (taken.stream().anyMatch(t -> t.manhattan(p) < MIN_PORTAL_GAP)) {
+                    continue;
+                }
+                Point m = grid.mirror(p);
+                int walk = Connectivity.distances(grid, y * w + x)[m.getY()][m.getX()];
+                if (walk >= (w * 3) / 5) {
+                    double score = portalScore(grid, p);
+                    if (score >= 0) {
+                        scores.put(p, score);
+                    }
+                }
+            }
+        }
+        return scores;
     }
 }

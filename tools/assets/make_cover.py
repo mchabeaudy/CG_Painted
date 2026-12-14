@@ -10,7 +10,7 @@ Playwright at deviceScaleFactor 4, HUD cropped out). The title is drawn with the
 import os
 import re
 import sys
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
