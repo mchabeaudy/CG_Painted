@@ -1,7 +1,19 @@
 #!/usr/bin/env python3
-"""Generates config/levelN/{statement,welcome}_{en,fr}.html and the stubs for Painted (2 vs 2, roles).
+"""Generates config/levelN/{statement,welcome}_{en,fr}.html, the stubs and statement-assets/*.png.
 
-Source of truth for the rules: docs/DESIGN.md. Usage: python3 tools/statements/gen.py .
+Source of truth for the rules: docs/DESIGN.md. Usage (from the repository root, needs Pillow):
+
+    python3 tools/statements/gen.py .
+
+Layout of this file, top to bottom:
+  - league constants (keep them equal to League.java and Rules.java) and small HTML helpers;
+  - diagrams and legend (PNG images composed from the viewer art, see make_legend.py);
+  - the statement sections: top (league alert, goal), roles, rules, victory, expert rules, protocol;
+  - welcome pages and stubs, French typography, and main().
+
+Every text is written once as t(english, french). The sections read two module globals set by
+main(): `L`, the league being generated, and `lang`, the language. `new(league, html)` marks a
+block as new in the given league.
 """
 import os
 import re
@@ -54,8 +66,8 @@ def act(s):
 
 # ---------------------------------------------------------------- diagrams
 
-# Cells are the images drawn by make_legend.py, composed into the PNGs of statement-assets/: the viewer art, so that diagrams and
-# legend look like the game.
+# Cells are the images drawn by make_legend.py, composed into the PNGs of statement-assets/: the
+# viewer art, so that diagrams and legend look like the game.
 CELLS = {
     '.': 'neutral', '#': 'wall',
     'b': 'paint-0', 'o': 'paint-1',
@@ -319,13 +331,11 @@ def roles_section():
 
 # ---------------------------------------------------------------- rules
 
-def rules_section():
+def _rules_map():
+    """Rules sub-section: The map. Returns the HTML blocks."""
     w1, w2 = WIDTHS[L]
     h1, h2 = HEIGHTS[L]
-    k = ROBOTS[L]
     out = []
-
-    # The map
     out.append(H3 % t('The map', 'La carte'))
     items = [
         t('A grid of %s&ndash;%s columns (odd) by %s&ndash;%s rows. (%s,%s) is the <b>top-left</b> square: '
@@ -368,8 +378,12 @@ def rules_section():
             % (act('MOVE'), act('DASH'), act('SWAP'), c(2), c(3), c(10), c(3), c(1), c(3), act('MOVE RIGHT'),
                c(10), c(3), c(11), c(3), act('MOVE LEFT'), c(2), c(3)))))
     out.append(ul(items))
+    return out
 
-    # Movement, collisions
+
+def _rules_movement():
+    """Rules sub-section: Movement and collisions. Returns the HTML blocks."""
+    out = []
     out.append(H3 % t('Movement and collisions', 'Déplacements et collisions'))
     out.append('<p>%s</p>' % t(
         'Every turn, every robot gets one command and <b>all commands are resolved simultaneously</b>.',
@@ -406,8 +420,12 @@ def rules_section():
     ] + ([new(2, t('Bombs are not obstacles: robots can walk onto them (see <i>BOMB</i>).',
                    'Les bombes ne sont pas des obstacles : les robots peuvent marcher dessus (voir <i>BOMB</i>).'))]
          if L >= 2 else [])))
+    return out
 
-    # Paint
+
+def _rules_paint():
+    """Rules sub-section: Paint and score. Returns the HTML blocks."""
+    out = []
     out.append(H3 % t('Paint and score', 'Peinture et score'))
     paint = [
         t('Every painter claims the square it stands on <b>at the end of the turn</b>%s. A new claim replaces any '
@@ -434,8 +452,12 @@ def rules_section():
                    '<b>Score</b> = nombre de cases peintes par votre équipe (les deux joueurs). Score égal = match '
                    'nul.'))
     out.append(ul(paint))
+    return out
 
-    # Dash
+
+def _rules_dash():
+    """Rules sub-section: DASH and tackle. Returns the HTML blocks."""
+    out = []
     out.append(H3 % t('DASH and tackle', 'DASH et plaquage'))
     dash = [
         t('%s slides the robot in a straight line, up to %s squares, one square at a time. Cooldown: %s turns '
@@ -484,73 +506,84 @@ def rules_section():
             'Un dash ignore les portails et les bombes : le robot glisse dessus sans effet. Seule la case où il '
             's\'arrête compte (voir <i>BOMB</i>).')))
     out.append(ul(dash))
+    return out
 
-    if L >= 2:
-        bomb = []
-        bomb.append(H3 % t('BOMB and stun (attacker)', 'BOMB et étourdissement (attaquant)'))
-        bomb.append(ul([
-            t('%s puts a bomb on the robot\'s square (the robot does not move). The bomb starts rolling on the '
-              '<b>next</b> turn, %s squares per turn (one per sub-step), in a straight line. Cooldown: %s turns '
-              '(one bomb every %s turns).'
-              % (act('BOMB') + ' <var>dir</var>', c(2), c(BOMB_COOLDOWN), c(BOMB_COOLDOWN + 1)),
-              '%s pose une bombe sur la case du robot (le robot ne bouge pas). La bombe commence à rouler au tour '
-              '<b>suivant</b>, de %s cases par tour (une par sous-étape), en ligne droite. Recharge : %s tours '
-              '(une bombe tous les %s tours).'
-              % (act('BOMB') + ' <var>dir</var>', c(2), c(BOMB_COOLDOWN), c(BOMB_COOLDOWN + 1))),
-            t('Optional <var>fuse</var>, a positive integer: the bomb explodes after rolling that many squares. The '
-              'word after the direction is the fuse if it starts with a digit (or %s/%s and a digit); otherwise it '
-              'starts the message.' % ('+', '-'),
-              '<var>fuse</var> (mèche) optionnelle, un entier positif : la bombe explose après avoir roulé ce nombre '
-              'de cases. Le mot après la direction est la mèche s\'il commence par un chiffre (ou %s/%s et un '
-              'chiffre) ; sinon il commence le message.' % ('+', '-')),
-            t('It <b>explodes</b> on the last traversable square against a wall or the edge, on <b>any robot</b> it '
-              'reaches (regardless of ownership), against another bomb, or when its fuse runs out. The square where '
-              'it explodes is the <b>impact square</b>.',
-              'Elle <b>explose</b> sur la dernière case praticable contre un mur ou le bord, sur <b>n\'importe quel '
-              'robot</b> qu\'elle atteint (quel que soit son propriétaire), contre une autre bombe, ou quand sa '
-              'mèche est épuisée. La case où elle explose est la <b>case d\'impact</b>.'),
-            t('<b>Trap</b>: a robot of the other team that ends its move, teleport, dash or swap on a bomb sets it '
-              'off on the spot, before the bombs roll. Robots of the bomb owner\'s team can stand on it: it rolls '
-              'away (and explodes on them only if a wall blocks it right away).',
-              '<b>Piège</b> : un robot de l\'autre équipe qui finit son déplacement, sa téléportation, son dash ou '
-              'son échange sur une bombe la fait exploser sur place, avant que les bombes ne roulent. Les robots de '
-              'l\'équipe du propriétaire peuvent s\'y trouver : elle s\'éloigne en roulant (et n\'explose sur eux que '
-              'si un mur la bloque immédiatement).'),
-            t('Explosion: a <b>T-shaped cone</b>, made of the impact square and the %s squares immediately behind '
-              'it (seen from the bomb\'s direction; walls and squares outside the map are skipped), is painted in '
-              'the bomb owner\'s colour, and robots on the impact square are <b>stunned for %s turns</b>.'
-              % (c(3), c(3)),
-              'Explosion : un <b>cône en T</b>, formé de la case d\'impact et des %s cases juste derrière elle (vu '
-              'depuis la direction de la bombe ; les murs et les cases hors de la carte sont ignorés), est peint à '
-              'la couleur du propriétaire de la bombe, et les robots sur la case d\'impact sont <b>étourdis pendant '
-              '%s tours</b>.' % (c(3), c(3))),
-            t('A rolling bomb entering a portal square comes out of the linked portal in the same direction, in the '
-              'same sub-step (it counts as one square).',
-              'Une bombe qui entre sur un portail ressort du portail lié dans la même direction, dans la même '
-              'sous-étape (cela compte pour une case).'),
-        ]))
-        bomb.append(example('bomb', ['....#', 'K>>>#', '....#'], ['..b.#', '..bX#', '..b.#'],
-                            t('The bomb rolls right (its path is marked) and hits the wall. It explodes on the '
-                              'last square (yellow star = impact): that square and the 3 squares behind it, '
-                              'a T, are painted in the bomb owner\'s colour.',
-                              'La bombe roule vers la droite (son chemin est marqué) et touche le mur. Elle '
-                              'explose sur la dernière case (étoile jaune = impact) : cette case et les 3 cases '
-                              'derrière elle, en T, sont peintes à la couleur du propriétaire de la bombe.'), 44))
-        bomb.append(H3 % t('SWAP (attacker)', 'SWAP (attaquant)'))
-        bomb.append(ul([
-            t('%s: the attacker and %s exchange places, wherever they are (walls do not matter). Cooldown: %s '
-              'turns.' % (act('SWAP'), 'its closest ally painter' if k > 1 else 'its ally painter', c(6)),
-              '%s : l\'attaquant et %s échangent leurs places, où qu\'ils soient (les murs ne comptent pas). '
-              'Recharge : %s tours.' % (act('SWAP'), 'son peintre allié le plus proche' if k > 1 else
-                                         'son peintre allié', c(6))),
-            t('Use it to pull a stunned painter out of a bomb\'s path, or to send it to a fresh area.',
-              'Utile pour sortir un peintre étourdi du chemin d\'une bombe, ou l\'envoyer vers une zone vierge.'),
-        ]))
-        bomb.append(example('swap', ['P..A'], ['A..P'], t('The painter paints its new square.',
-                                                          'Le peintre peint sa nouvelle case.'), 44))
-        out.append(new(2, '\n'.join(bomb)))
 
-    # Stun, knocked out
+def _rules_bomb():
+    """Rules sub-section: BOMB, stun and SWAP (league 2 and later). Returns the HTML blocks."""
+    k = ROBOTS[L]
+    out = []
+    if L < 2:
+        return out
+    bomb = []
+    bomb.append(H3 % t('BOMB and stun (attacker)', 'BOMB et étourdissement (attaquant)'))
+    bomb.append(ul([
+        t('%s puts a bomb on the robot\'s square (the robot does not move). The bomb starts rolling on the '
+          '<b>next</b> turn, %s squares per turn (one per sub-step), in a straight line. Cooldown: %s turns '
+          '(one bomb every %s turns).'
+          % (act('BOMB') + ' <var>dir</var>', c(2), c(BOMB_COOLDOWN), c(BOMB_COOLDOWN + 1)),
+          '%s pose une bombe sur la case du robot (le robot ne bouge pas). La bombe commence à rouler au tour '
+          '<b>suivant</b>, de %s cases par tour (une par sous-étape), en ligne droite. Recharge : %s tours '
+          '(une bombe tous les %s tours).'
+          % (act('BOMB') + ' <var>dir</var>', c(2), c(BOMB_COOLDOWN), c(BOMB_COOLDOWN + 1))),
+        t('Optional <var>fuse</var>, a positive integer: the bomb explodes after rolling that many squares. The '
+          'word after the direction is the fuse if it starts with a digit (or %s/%s and a digit); otherwise it '
+          'starts the message.' % ('+', '-'),
+          '<var>fuse</var> (mèche) optionnelle, un entier positif : la bombe explose après avoir roulé ce nombre '
+          'de cases. Le mot après la direction est la mèche s\'il commence par un chiffre (ou %s/%s et un '
+          'chiffre) ; sinon il commence le message.' % ('+', '-')),
+        t('It <b>explodes</b> on the last traversable square against a wall or the edge, on <b>any robot</b> it '
+          'reaches (regardless of ownership), against another bomb, or when its fuse runs out. The square where '
+          'it explodes is the <b>impact square</b>.',
+          'Elle <b>explose</b> sur la dernière case praticable contre un mur ou le bord, sur <b>n\'importe quel '
+          'robot</b> qu\'elle atteint (quel que soit son propriétaire), contre une autre bombe, ou quand sa '
+          'mèche est épuisée. La case où elle explose est la <b>case d\'impact</b>.'),
+        t('<b>Trap</b>: a robot of the other team that ends its move, teleport, dash or swap on a bomb sets it '
+          'off on the spot, before the bombs roll. Robots of the bomb owner\'s team can stand on it: it rolls '
+          'away (and explodes on them only if a wall blocks it right away).',
+          '<b>Piège</b> : un robot de l\'autre équipe qui finit son déplacement, sa téléportation, son dash ou '
+          'son échange sur une bombe la fait exploser sur place, avant que les bombes ne roulent. Les robots de '
+          'l\'équipe du propriétaire peuvent s\'y trouver : elle s\'éloigne en roulant (et n\'explose sur eux que '
+          'si un mur la bloque immédiatement).'),
+        t('Explosion: a <b>T-shaped cone</b>, made of the impact square and the %s squares immediately behind '
+          'it (seen from the bomb\'s direction; walls and squares outside the map are skipped), is painted in '
+          'the bomb owner\'s colour, and robots on the impact square are <b>stunned for %s turns</b>.'
+          % (c(3), c(3)),
+          'Explosion : un <b>cône en T</b>, formé de la case d\'impact et des %s cases juste derrière elle (vu '
+          'depuis la direction de la bombe ; les murs et les cases hors de la carte sont ignorés), est peint à '
+          'la couleur du propriétaire de la bombe, et les robots sur la case d\'impact sont <b>étourdis pendant '
+          '%s tours</b>.' % (c(3), c(3))),
+        t('A rolling bomb entering a portal square comes out of the linked portal in the same direction, in the '
+          'same sub-step (it counts as one square).',
+          'Une bombe qui entre sur un portail ressort du portail lié dans la même direction, dans la même '
+          'sous-étape (cela compte pour une case).'),
+    ]))
+    bomb.append(example('bomb', ['....#', 'K>>>#', '....#'], ['..b.#', '..bX#', '..b.#'],
+                        t('The bomb rolls right (its path is marked) and hits the wall. It explodes on the '
+                          'last square (yellow star = impact): that square and the 3 squares behind it, '
+                          'a T, are painted in the bomb owner\'s colour.',
+                          'La bombe roule vers la droite (son chemin est marqué) et touche le mur. Elle '
+                          'explose sur la dernière case (étoile jaune = impact) : cette case et les 3 cases '
+                          'derrière elle, en T, sont peintes à la couleur du propriétaire de la bombe.'), 44))
+    bomb.append(H3 % t('SWAP (attacker)', 'SWAP (attaquant)'))
+    bomb.append(ul([
+        t('%s: the attacker and %s exchange places, wherever they are (walls do not matter). Cooldown: %s '
+          'turns.' % (act('SWAP'), 'its closest ally painter' if k > 1 else 'its ally painter', c(6)),
+          '%s : l\'attaquant et %s échangent leurs places, où qu\'ils soient (les murs ne comptent pas). '
+          'Recharge : %s tours.' % (act('SWAP'), 'son peintre allié le plus proche' if k > 1 else
+                                     'son peintre allié', c(6))),
+        t('Use it to pull a stunned painter out of a bomb\'s path, or to send it to a fresh area.',
+          'Utile pour sortir un peintre étourdi du chemin d\'une bombe, ou l\'envoyer vers une zone vierge.'),
+    ]))
+    bomb.append(example('swap', ['P..A'], ['A..P'], t('The painter paints its new square.',
+                                                      'Le peintre peint sa nouvelle case.'), 44))
+    out.append(new(2, '\n'.join(bomb)))
+    return out
+
+
+def _rules_stun():
+    """Rules sub-section: Stunned and knocked out. Returns the HTML blocks."""
+    out = []
     out.append(H3 % (t('Stunned and knocked out', 'Étourdi et K.O.') if L >= 2 else t('Stunned', 'Étourdi')))
     if L >= 2:
         stun = [
@@ -592,8 +625,12 @@ def rules_section():
               'si celui qui lui reste est plus long.' % c(1)),
         ]
     out.append(ul(stun))
+    return out
 
-    # Cooldowns
+
+def _rules_cooldowns():
+    """Rules sub-section: Cooldowns. Returns the HTML blocks."""
+    out = []
     out.append(H3 % t('Cooldowns', 'Recharges'))
     out.append(ul([
         t('Cooldowns are given in the input: an action is ready when its cooldown is %s. Using it sets its '
@@ -607,7 +644,14 @@ def rules_section():
         t('A command on cooldown is valid and does nothing.',
           'Une commande en recharge est valide et ne fait rien.'),
     ]))
+    return out
 
+
+def rules_section():
+    out = []
+    for part in (_rules_map, _rules_movement, _rules_paint, _rules_dash, _rules_bomb, _rules_stun,
+                 _rules_cooldowns):
+        out.extend(part())
     return '''<!-- RULES -->
 <div class="statement-section statement-rules">
 <h1><span class="icon icon-rules">&nbsp;</span> <span>%s</span></h1>
@@ -1091,17 +1135,23 @@ def write(path, text):
     print('wrote', path)
 
 
-for L in LEAGUES:
-    d = os.path.join(ROOT, 'config', 'level%d' % L)
-    for lang in ('en', 'fr'):
-        write(os.path.join(d, 'statement_%s.html' % lang), statement())
-        if L >= 2:
-            write(os.path.join(d, 'welcome_%s.html' % lang), welcome())
-    write(os.path.join(d, 'stub.txt'), stub_text(WIDTHS[L][1], L))
-write(os.path.join(ROOT, 'config', 'stub.txt'), stub_text(WIDTHS[3][1], 3))
+def main():
+    global L, lang
+    for L in LEAGUES:
+        d = os.path.join(ROOT, 'config', 'level%d' % L)
+        for lang in ('en', 'fr'):
+            write(os.path.join(d, 'statement_%s.html' % lang), statement())
+            if L >= 2:
+                write(os.path.join(d, 'welcome_%s.html' % lang), welcome())
+        write(os.path.join(d, 'stub.txt'), stub_text(WIDTHS[L][1], L))
+    write(os.path.join(ROOT, 'config', 'stub.txt'), stub_text(WIDTHS[3][1], 3))
 
-# purge assets no longer produced
-if os.path.isdir(ASSETS_DIR):
-    for fn in os.listdir(ASSETS_DIR):
-        if fn.endswith('.png') and fn not in _written:
-            os.remove(os.path.join(ASSETS_DIR, fn))
+    # purge assets no longer produced
+    if os.path.isdir(ASSETS_DIR):
+        for fn in os.listdir(ASSETS_DIR):
+            if fn.endswith('.png') and fn not in _written:
+                os.remove(os.path.join(ASSETS_DIR, fn))
+
+
+if __name__ == '__main__':
+    main()
