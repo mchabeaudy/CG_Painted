@@ -34,6 +34,29 @@ final class RobotView {
 
     /** Part of the frame a robot that starts walking takes to reach its cruising speed. */
     private static final double WALK_ACCELERATION = 0.3;
+    /** Scale of a robot that has vanished into a portal or a swap link. */
+    private static final double VANISH_SCALE = 0.05;
+    /** A bump reaches the obstacle at this part of the move phase, the dizzy wobble ends at the second one. */
+    private static final double BUMP_IMPACT = 0.45;
+    private static final double BUMP_WOBBLE_END = 0.7;
+    /** A lunge moves the sprite out, then back, within these delays after its start. */
+    private static final double LUNGE_OUT = 0.05;
+    private static final double LUNGE_BACK = 0.14;
+    /** Hit reaction: durations after the impact, as fractions of the frame. */
+    private static final double HIT_GLOW_DURATION = 0.25;
+    private static final double HIT_TILT_TIME = 0.04;
+    private static final double HIT_COUNTER_TILT_TIME = 0.1;
+    private static final double HIT_RECOVER_TIME = 0.16;
+    private static final double HIT_POP_DURATION = 0.2;
+    /** Layers of the robot group (drawn by zIndex, then creation order). */
+    private static final int LAYER_SHADOW = 0;
+    private static final int LAYER_BASE = 1;
+    private static final int LAYER_SPRITE = 2;
+    private static final int LAYER_HIT_GLOW = 3;
+    private static final int LAYER_STARS = 4;
+    private static final int LAYER_ID_BADGE = 5;
+    private static final int LAYER_STUN_LABEL = 6;
+    private static final int LAYER_MESSAGE = 9;
 
     private final BoardContext ctx;
     private final GraphicEntityModule graphics;
@@ -93,15 +116,14 @@ final class RobotView {
         cooldownWidth = tile * 82 / 100;
         message = createMessage();
         Group idBadge = createIdBadge();
-        // children are drawn by zIndex, then creation order: layer them explicitly
-        Entity<?> shadow = createShadow().setZIndex(0);
-        Entity<?> base = createBase().setZIndex(1);
-        sprite.setZIndex(2);
-        hitGlow.setZIndex(3);
-        stars.setZIndex(4);
-        idBadge.setZIndex(5);
-        stunLabel.setZIndex(6);
-        message.setZIndex(9);
+        Entity<?> shadow = createShadow().setZIndex(LAYER_SHADOW);
+        Entity<?> base = createBase().setZIndex(LAYER_BASE);
+        sprite.setZIndex(LAYER_SPRITE);
+        hitGlow.setZIndex(LAYER_HIT_GLOW);
+        stars.setZIndex(LAYER_STARS);
+        idBadge.setZIndex(LAYER_ID_BADGE);
+        stunLabel.setZIndex(LAYER_STUN_LABEL);
+        message.setZIndex(LAYER_MESSAGE);
         group = graphics.createGroup(shadow, base, hitGlow, sprite, stars, idBadge, stunLabel, message)
                 .setX(grid.centerX(robot.getPosition().getX()))
                 .setY(grid.centerY(robot.getPosition().getY()))
@@ -329,9 +351,9 @@ final class RobotView {
      * ({@code to}) and pops back to its size.
      */
     void swapTo(Point to, double start, double end) {
-        double mid = start + (end - start) * 0.45;
+        double mid = start + (end - start) * SWAP_VANISH_SHARE;
         graphics.commitEntityState(start, sprite);
-        sprite.setScale(0.05, Curve.EASE_IN).setRotation(2 * Math.PI, Curve.EASE_IN);
+        sprite.setScale(VANISH_SCALE, Curve.EASE_IN).setRotation(2 * Math.PI, Curve.EASE_IN);
         graphics.commitEntityState(mid - INSTANT, sprite);
         graphics.commitEntityState(mid, group);
         group.setX(grid.centerX(to.getX()), Curve.IMMEDIATE).setY(grid.centerY(to.getY()), Curve.IMMEDIATE);
@@ -348,13 +370,13 @@ final class RobotView {
         int y = grid.centerY(from.getY());
         group.setX(x + direction.getDx() * tile / 4, Curve.EASE_IN)
                 .setY(y + direction.getDy() * tile / 4, Curve.EASE_IN);
-        graphics.commitEntityState(MOVE_END * 0.45, group);
+        graphics.commitEntityState(MOVE_END * BUMP_IMPACT, group);
         group.setX(x, Curve.EASE_OUT).setY(y, Curve.EASE_OUT);
         graphics.commitEntityState(MOVE_END, group);
         // a little dizzy wobble
-        graphics.commitEntityState(MOVE_END * 0.45, sprite);
+        graphics.commitEntityState(MOVE_END * BUMP_IMPACT, sprite);
         sprite.setRotation(direction.getDx() != 0 ? 0.2 : -0.2, Curve.EASE_OUT);
-        graphics.commitEntityState(MOVE_END * 0.7, sprite);
+        graphics.commitEntityState(MOVE_END * BUMP_WOBBLE_END, sprite);
         sprite.setRotation(0, Curve.EASE_IN_AND_OUT);
         graphics.commitEntityState(MOVE_END, sprite);
     }
@@ -370,9 +392,9 @@ final class RobotView {
         graphics.commitEntityState(time, sprite);
         sprite.setX(direction.getDx() * tile * 16 / 100, Curve.EASE_OUT)
                 .setY(direction.getDy() * tile * 16 / 100, Curve.EASE_OUT);
-        graphics.commitEntityState(time + 0.05, sprite);
+        graphics.commitEntityState(time + LUNGE_OUT, sprite);
         sprite.setX(0, Curve.EASE_IN_AND_OUT).setY(0, Curve.EASE_IN_AND_OUT);
-        graphics.commitEntityState(time + 0.14, sprite);
+        graphics.commitEntityState(time + LUNGE_BACK, sprite);
     }
 
     /** A painter robot squashes and stretches while it paints. */
@@ -390,7 +412,7 @@ final class RobotView {
     void jump(PortalJump jump) {
         Point exit = jump.getExit();
         graphics.commitEntityState(PORTAL_IN, sprite);
-        sprite.setScale(0.05, Curve.EASE_IN).setRotation(2 * Math.PI, Curve.EASE_IN);
+        sprite.setScale(VANISH_SCALE, Curve.EASE_IN).setRotation(2 * Math.PI, Curve.EASE_IN);
         graphics.commitEntityState(PORTAL_OUT - 0.02, sprite);
         graphics.commitEntityState(PORTAL_OUT, group);
         group.setX(grid.centerX(exit.getX()), Curve.IMMEDIATE).setY(grid.centerY(exit.getY()), Curve.IMMEDIATE);
@@ -466,26 +488,26 @@ final class RobotView {
      * Hit by an explosion or tackled: flash in the attacker's colour, wobble (pushed one step back
      * in {@code push} when tackled), stun stars and label.
      */
-    void hit(int shooter, double time, Direction push) {
+    void hit(int attackerPlayer, double time, Direction push) {
         graphics.commitEntityState(time, hitGlow);
-        hitGlow.setTint(Palette.PLAYER_LIGHT[shooter], Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE)
+        hitGlow.setTint(Palette.PLAYER_LIGHT[attackerPlayer], Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE)
                 .setScale(0.6, Curve.IMMEDIATE);
         graphics.commitEntityState(Math.min(1, time + INSTANT), hitGlow);
         hitGlow.setAlpha(0, Curve.EASE_IN).setScale(1.2, Curve.EASE_OUT);
-        graphics.commitEntityState(Math.min(1, time + 0.25), hitGlow);
+        graphics.commitEntityState(Math.min(1, time + HIT_GLOW_DURATION), hitGlow);
         graphics.commitEntityState(time, sprite);
         sprite.setRotation(0.4, Curve.EASE_OUT);
         if (push != null) {
             sprite.setX(push.getDx() * tile * 3 / 10, Curve.EASE_OUT).setY(push.getDy() * tile * 3 / 10, Curve.EASE_OUT);
         }
-        graphics.commitEntityState(Math.min(1, time + 0.04), sprite);
+        graphics.commitEntityState(Math.min(1, time + HIT_TILT_TIME), sprite);
         sprite.setRotation(-0.3, Curve.EASE_IN_AND_OUT).setTint(Palette.STUN_TINT, Curve.LINEAR);
-        graphics.commitEntityState(Math.min(1, time + 0.1), sprite);
+        graphics.commitEntityState(Math.min(1, time + HIT_COUNTER_TILT_TIME), sprite);
         sprite.setRotation(0, Curve.EASE_IN_AND_OUT);
         if (push != null) {
             sprite.setX(0, Curve.EASE_IN_AND_OUT).setY(0, Curve.EASE_IN_AND_OUT);
         }
-        graphics.commitEntityState(Math.min(1, time + 0.16), sprite);
+        graphics.commitEntityState(Math.min(1, time + HIT_RECOVER_TIME), sprite);
         tinted = true;
         if (!starsShown) {
             starsShown = true;
@@ -493,7 +515,7 @@ final class RobotView {
             stars.setAlpha(1, Curve.IMMEDIATE).setScale(0, Curve.IMMEDIATE);
             graphics.commitEntityState(Math.min(1, time + INSTANT), stars);
             stars.setScale(1, Curve.ELASTIC);
-            graphics.commitEntityState(Math.min(1, time + 0.2), stars);
+            graphics.commitEntityState(Math.min(1, time + HIT_POP_DURATION), stars);
         }
         // the label pops up
         graphics.commitEntityState(time, stunLabel, stunText);
@@ -502,7 +524,7 @@ final class RobotView {
         stunLabel.setAlpha(1, Curve.IMMEDIATE).setScale(0.3, Curve.IMMEDIATE);
         graphics.commitEntityState(Math.min(1, time + INSTANT), stunLabel, stunText);
         stunLabel.setScale(1, Curve.ELASTIC);
-        graphics.commitEntityState(Math.min(1, time + 0.2), stunLabel);
+        graphics.commitEntityState(Math.min(1, time + HIT_POP_DURATION), stunLabel);
     }
 
     private String stunLabelText() {
@@ -528,7 +550,7 @@ final class RobotView {
             stunLabel.setAlpha(1);
         } else if (starsShown) {
             starsShown = false;
-            graphics.commitEntityState(WAKE, stars, sprite, stunLabel);
+            graphics.commitEntityState(STUN_END, stars, sprite, stunLabel);
             stars.setAlpha(0, Curve.EASE_IN).setScale(0.3, Curve.EASE_IN);
             stunLabel.setAlpha(0, Curve.EASE_IN).setScale(0.5, Curve.EASE_IN);
             sprite.setTint(Palette.ROBOT[robot.getOwner()], Curve.LINEAR);
