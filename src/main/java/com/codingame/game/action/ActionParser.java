@@ -21,9 +21,9 @@ import java.util.stream.Collectors;
  */
 public final class ActionParser {
 
-    private static final Pattern COORDINATE = Pattern.compile("-?\\d{1,9}");
+    private static final Pattern COORDINATE = Pattern.compile("-?\\d{1,10}");
     private static final Pattern NUMBER_LIKE = Pattern.compile("[-+]?\\d.*");
-    private static final Pattern FUSE = Pattern.compile("\\+?\\d{1,9}");
+    private static final Pattern FUSE = Pattern.compile("\\+?\\d{1,10}");
     private static final int MAX_QUOTED_LENGTH = 30;
 
     private ActionParser() {
@@ -84,7 +84,7 @@ public final class ActionParser {
         if (direction.isPresent()) {
             return Action.move(direction.get(), message(words, 2));
         }
-        if (words.length < 3 || !COORDINATE.matcher(words[1]).matches() || !COORDINATE.matcher(words[2]).matches()) {
+        if (words.length < 3 || !isInt(COORDINATE, words[1]) || !isInt(COORDINATE, words[2])) {
             throw new InvalidAction("Invalid MOVE parameters '" + quote(String.join(" ", words))
                     + "'. Expected MOVE <direction> or MOVE <x> <y> with integer coordinates");
         }
@@ -103,12 +103,21 @@ public final class ActionParser {
     }
 
     private static int parseFuse(String word) throws InvalidAction {
-        int fuse = FUSE.matcher(word).matches() ? Integer.parseInt(word.replace("+", "")) : 0;
+        int fuse = isInt(FUSE, word) ? Integer.parseInt(word.replace("+", "")) : 0;
         if (fuse < Rules.MIN_FUSE) {
             throw new InvalidAction("Invalid fuse '" + quote(word) + "' for BOMB. Expected an integer of at least "
                     + Rules.MIN_FUSE + " (BOMB <direction> [fuse])");
         }
         return fuse;
+    }
+
+    /** {@code word} has the shape of {@code pattern} and fits a 32-bit integer. */
+    private static boolean isInt(Pattern pattern, String word) {
+        if (!pattern.matcher(word).matches()) {
+            return false;
+        }
+        long value = Long.parseLong(word.replace("+", ""));
+        return value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE;
     }
 
     /** "Expected one of: ..." with the commands of the league and the role. */
@@ -125,11 +134,19 @@ public final class ActionParser {
             return null;
         }
         String message = String.join(" ", Arrays.copyOfRange(words, from, words.length));
-        return message.length() > Action.MAX_MESSAGE_LENGTH ? message.substring(0, Action.MAX_MESSAGE_LENGTH) : message;
+        return truncate(message, Action.MAX_MESSAGE_LENGTH);
     }
 
     /** A piece of the player's output, shortened to be quoted in an error message. */
     private static String quote(String value) {
-        return value.length() > MAX_QUOTED_LENGTH ? value.substring(0, MAX_QUOTED_LENGTH) + "..." : value;
+        return value.codePointCount(0, value.length()) > MAX_QUOTED_LENGTH ? truncate(value, MAX_QUOTED_LENGTH) + "..." : value;
+    }
+
+    /** The first {@code max} characters of {@code text}, never cutting a character (emoji...) in half. */
+    private static String truncate(String text, int max) {
+        if (text.codePointCount(0, text.length()) <= max) {
+            return text;
+        }
+        return text.substring(0, text.offsetByCodePoints(0, max));
     }
 }
