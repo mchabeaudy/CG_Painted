@@ -1,11 +1,28 @@
-# Game-design lab: results
+# Design lab
 
-> The roles variant of experiment 4 (BOMB + DASH + SWAP, no BARRIER, no crates) is the real game: see
-> docs/DESIGN.md. The variant options (`RuleOptions`, amplifier, crates, barrier) were removed from the
-> engine. The commands and bot names quoted in `exp1`-`exp5` (`-Droles=...`, `Lab validate`, the ParamBot bots)
-> are **historical** and no longer exist; only `exp6` was measured with the current code.
+The lab is how the rules of Painted were chosen: scripted bots play thousands of in-process games on the
+same maps as the real referee and the design metrics (win rates, paint share, stuns, lead changes...) are
+compared between rule variants. This folder keeps the raw results of every experiment as history.
 
-## Running the lab
+**What is current.** The game as it is today is described in [`../DESIGN.md`](../DESIGN.md). Experiments 1 to 5
+tested rule variants that were removed from the engine afterwards (`RuleOptions`, relay, wake-up, duo, amplifier,
+crates, barrier), so their command lines and bot names no longer exist: read them as history only. Experiments 6
+and 7 were measured with the real rules and can be reproduced with the commands below.
+
+## Index
+
+| # | Raw results | Question | Verdict |
+|---|---|---|---|
+| 1-2 | [exp1](exp1.txt), [exp2](exp2.txt) | Baseline 2v2 (cooldown 5, stun 2): bot pool, fairness, bomb vs PAINT, ally mechanics, map coverage | Engine fair; bomb dominant; relay / duo / wake-up unused |
+| 3 | [exp3](exp3_amplifier.txt) | Automatic relay + charged bomb ("amplifier") | Rejected |
+| 4 | [exp4](exp4_roles.txt) | Roles: painter (auto-paint, no bomb) + attacker (BOMB, DASH, BARRIER, SWAP) | **Adopted** (BOMB + DASH + SWAP) |
+| 5 | [exp5](exp5_crates.txt) | Destructible / pushable crates (replacing BARRIER) | Rejected |
+| 6 | [exp6](exp6_balance_complexity.txt) | Balance review of the real game + complexity evaluation | BOMB cooldown 7 -> 8, DASH cooldown 3 -> 2 **adopted** |
+| 7 | [exp7](exp7_painter_dash.txt) | Painter dash (league 2+, range 2, cooldown 5, no tackle, paints its trail) | **Adopted** |
+
+Win rates count draws as half; "mirror" runs give team 1 the symmetric image of team 0 (fairness probe).
+
+## Running the lab (current code)
 
 In-process games between scripted bots on the same maps and seeds as `BossArena`, with design metrics
 (`src/test/java/com/codingame/game/lab/`, after `mvn -q test-compile`):
@@ -24,19 +41,9 @@ beginner writes in the first hour), `R-<strong|weak>-<boss|hunter|terr|guard|wea
 and bot B the attacker seat. `-Dlab.matrix=true` prints every pairing, `-Dlab.threads=N`,
 `-Dlab.width=a-b`, `-Dlab.height=a-b` override the run settings.
 
-Raw numbers are in the `exp*.txt` files next to this one. Win rates count draws as half; "mirror" runs give
-team 1 the symmetric image of team 0 (fairness probe).
+## Summaries
 
-| # | Experiment | Verdict |
-|---|---|---|
-| 1–2 | Baseline 2v2 (cooldown 5, stun 2): bot pool, fairness, bomb vs PAINT, ally mechanics, map coverage | Engine fair; bomb dominant; relay / duo / wake-up unused |
-| 3 | Automatic relay + charged bomb ("amplifier") | Rejected |
-| 4 | Roles: painter (auto-paint, no bomb) + attacker (BOMB, DASH, BARRIER, SWAP) | **Adopted** (BOMB + DASH + SWAP) |
-| 5 | Destructible / pushable crates (replacing BARRIER) | Rejected |
-| 6 | Balance review of the real game + complexity evaluation | BOMB cooldown 7 → 8, DASH cooldown 3 → 2 **adopted** |
-| 7 | Painter dash (league 2+, range 2, cooldown 5, no tackle, paints its trail) | **Adopted**, see section 7 |
-
-## 1–2. Baseline (exp1.txt, exp2.txt)
+### 1–2. Baseline (exp1.txt, exp2.txt)
 - Engine fairness: perfect (900 mirror games, 900 draws) once `MOVE x y` ties were made team-relative.
 - Bomb ≈ 3 squares per use vs 1 for PAINT; bombs made 64–85% of the paint; a pure painter wins ~4%.
 - Stealing is the heart of the game (55–80% of gained squares are taken from the enemy).
@@ -44,12 +51,12 @@ team 1 the symmetric image of team 0 (fairness probe).
 - No degenerate strategy (stun-lock, camping, spawn-kill). Clear skill ladder (random 3.5%, boss1 28%, boss2 78%).
 - Owner decisions after this: bomb cooldown 5 → 7, stun 2 → 3; bosses bomb from their own square.
 
-## 3. Amplifier (exp3_amplifier.txt) — rejected
+### 3. Amplifier (exp3_amplifier.txt) — rejected
 A team bomb passes through allies and becomes charged (bigger cone). Triggers often (5 / game in L2, 13 in L3)
 but mostly by accident; exploiting it gives 48–55%; deliberate amplification teams lose (28–53%); leader at
 turn 90 wins more often (71% → 82%): less suspense.
 
-## 4. Roles (exp4_roles.txt) — adopted
+### 4. Roles (exp4_roles.txt) — adopted
 Players 0/1 = painters (auto-paint their square every turn, no bomb), players 2/3 = attackers (no paint).
 Final tuning "T3": BOMB cooldown 7; DASH cooldown 3, range 4, stun 1 turn, a tackled painter does not paint
 that turn; SWAP cooldown 6; BARRIER cooldown 6 / 8 turns.
@@ -60,11 +67,11 @@ that turn; SWAP cooldown 6; BARRIER cooldown 6 / 8 turns.
 - Known weakness: the pure territory-bomber attacker style dominates hunter / bodyguard styles.
 - Maps for 70–80% coverage: about 13–15 × 8–10 (L2) and 17–21 × 12–14 (L3) (odd widths).
 
-## 5. Crates (exp5_crates.txt) — rejected
+### 5. Crates (exp5_crates.txt) — rejected
 HP 3, pushable by attackers, `HIT`, bombs and DASH damage them. Used < 1 time per game, 50% win rate when used
 (no gain), attacker style spread unchanged, costs 4–8 points of coverage. No degenerate use either.
 
-## 6. Balance review and complexity (exp6_balance_complexity.txt)
+### 6. Balance review and complexity (exp6_balance_complexity.txt)
 Real rules, bosses boss1-3 + RoleBot styles + a "first hour" `MinimalLabBot`, 100-200 seeds × both sides, L1-L3.
 - Healthy: seat fairness 46.5-50.8%; both seats matter (idle painter loses 100%, idle attacker 95-100% in L2/L3);
   skill in both seats (weak painter 11-23%, weak attacker 22%); no stun-lock (painter downtime 4-8%, streaks ≤ 3);
@@ -87,7 +94,7 @@ paragraphs (1392 -> 1158 words, they appear from league 2), and boss1's attacker
 an enemy painter only within 3 squares): `minimal` beats boss1 38% of the time (was 12-13%, 300 seeds x both sides),
 boss1 still wins 100% against random and idle, boss2 and boss3 beat it and boss3 beats boss2 as before, mirror games draw.
 
-## 7. Painter dash (exp7_painter_dash.txt)
+### 7. Painter dash (exp7_painter_dash.txt)
 `DASH dir` for painters from league 2 (2 squares, no tackle, paints every square crossed, cooldown 5), 200 seeds × both sides, L2-L3,
 vs origin/main rerun with the same seeds. Used 13.7 (L2) / 28 (L3) times per game, +11 / +23 squares; a strong painter bot without it wins
 only 16-17% against one with it (must-use). Painter share 68 → 72%, painter downtime 5.3 → 4.4%, coverage +2-3 points (L2 72.6, L3 77.7),

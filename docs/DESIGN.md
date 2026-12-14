@@ -233,8 +233,7 @@ the smallest width. Spawns of a team must span at least height / 3 rows (`SpawnP
 draft otherwise).
 
 Bomb lanes (`map/Lanes`): bombs roll straight, so every map must contain a straight run of free
-squares at least half the board wide (min 6) and at least 2 runs of 5+ squares; drafts without are
-rejected. On 40% of the drafts one very long lane is carved on purpose (a free row or column
+squares at least half the board wide (min 6); drafts without are rejected. On 40% of the drafts one very long lane is carved on purpose (a free row or column
 across the whole board, minus at most one square on each end, stopping on a wall or the edge),
 before the usual connectivity and dead-end repairs. The generator tries up to 200 drafts; the
 empty-board fallback is never used (tests check 500 seeds per league and the smallest boards of

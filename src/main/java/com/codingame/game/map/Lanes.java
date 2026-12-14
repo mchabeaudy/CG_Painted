@@ -14,7 +14,7 @@ public final class Lanes {
     /** Share of the maps that get a very long lane carved on purpose. */
     public static final double LONG_LANE_CHANCE = 0.4;
     /** A run at least this long counts as a lane. */
-    public static final int MIN_LANE = 5;
+    private static final int MIN_LANE = 5;
 
     private Lanes() {
     }
@@ -47,11 +47,6 @@ public final class Lanes {
         return Math.max(longestRun(walls, true), longestRun(walls, false));
     }
 
-    /** Number of maximal straight runs of at least {@code minLength} free squares. */
-    public static int countRuns(boolean[][] walls, int minLength) {
-        return countRuns(walls, true, minLength) + countRuns(walls, false, minLength);
-    }
-
     private static int longestRun(boolean[][] walls, boolean horizontal) {
         int best = 0;
         int outer = horizontal ? walls.length : walls[0].length;
@@ -65,24 +60,5 @@ public final class Lanes {
             }
         }
         return best;
-    }
-
-    private static int countRuns(boolean[][] walls, boolean horizontal, int minLength) {
-        int count = 0;
-        int outer = horizontal ? walls.length : walls[0].length;
-        int inner = horizontal ? walls[0].length : walls.length;
-        for (int a = 0; a < outer; a++) {
-            int run = 0;
-            for (int b = 0; b <= inner; b++) {
-                boolean wall = b == inner || (horizontal ? walls[a][b] : walls[b][a]);
-                if (wall) {
-                    count += run >= minLength ? 1 : 0;
-                    run = 0;
-                } else {
-                    run++;
-                }
-            }
-        }
-        return count;
     }
 }
