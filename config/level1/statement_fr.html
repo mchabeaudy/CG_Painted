@@ -2,9 +2,9 @@
 <!-- LEAGUE ALERT -->
 <div style="color: #7cc576; background-color: rgba(124, 197, 118, .1); padding: 14px 20px; margin: 0 15px 10px 15px; text-align: left;">
 <p style="text-align: center; font-weight: 700; margin-bottom: 6px;">Ce jeu se déroule en <b>ligues</b>.</p>
-De nouvelles règles se débloquent à chaque boss vaincu.
+De nouvelles règles se débloquent chaque fois que vous battez le boss d’une ligue.
 <span class="statement-league-alert-content">
-<b>Bois 3.</b> Un robot par joueur sur une petite arène. Le peintre peint et se déplace&nbsp;; l’attaquant se déplace et peut utiliser <action>DASH</action>. Bombes, <action>SWAP</action>, portails et plus de styles de carte arrivent en Bois 2, un deuxième robot par joueur en Bois 1.
+<b>Bois 3.</b> Un robot par joueur sur une petite arène. Le peintre peint et se déplace&nbsp;; l’attaquant se déplace et peut utiliser <action>DASH</action>. Bombes, <action>SWAP</action>, portails et nouveaux styles de carte arrivent en Bois 2&nbsp;; un deuxième robot par joueur en Bois 1.
 </span>
 </div>
 
@@ -20,12 +20,12 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <div class="statement-section statement-rules">
 <h1><span class="icon icon-rules">&nbsp;</span> <span>Deux rôles</span></h1>
 <div class="statement-rules-content">
-<p>Vous êtes le joueur <var>myId</var>. Les joueurs <const>0</const> et <const>1</const> sont <b>peintres</b>, les joueurs <const>2</const> et <const>3</const> sont <b>attaquants</b>&nbsp;: chaque équipe a donc un de chaque et <b>votre allié a toujours l’autre rôle</b>. Votre rôle est donné en entrée (<var>myRole</var>)&nbsp;; seules les commandes de votre rôle sont acceptées. Les robots que vous contrôlez ont le même rôle.</p>
+<p>Vous êtes le joueur <var>myId</var>. Les joueurs <const>0</const> et <const>1</const> sont <b>peintres</b>, les joueurs <const>2</const> et <const>3</const> sont <b>attaquants</b>&nbsp;: chaque équipe a donc un joueur de chaque rôle et <b>votre allié a toujours l’autre rôle</b>. Votre rôle est donné en entrée (<var>myRole</var>)&nbsp;; seules les commandes de votre rôle sont acceptées. Chacun des robots que vous contrôlez a ce rôle.</p>
 <div style="display: flex; flex-wrap: wrap; margin: 6px -6px;">
 <div style="flex: 1 1 300px; min-width: 0; margin: 6px; padding: 10px 14px 6px 14px; border: 2px solid #2bb3a3; border-radius: 8px; background: rgba(43, 179, 163, .10);">
 <div style="font-size: 20px; font-weight: 700; color: #2bb3a3; letter-spacing: 1px;">PEINTRE <span style="font-size: 12px; font-weight: 400; letter-spacing: 0;">(<var>myRole</var> = 0)</span></div>
 <div style="font-size: 12px; margin-bottom: 6px;">joueurs <const>0</const> et <const>1</const>.</div>
-<p style="margin: 4px 0;"><b>Peint automatiquement</b> la case où il se trouve, à chaque tour. Il suffit de marcher&nbsp;: chaque case sur laquelle il passe devient celle de son propriétaire. Couvrez un maximum de terrain et fuyez les attaquants ennemis.</p>
+<p style="margin: 4px 0;"><b>Peint automatiquement</b> la case où il se trouve, à chaque tour. Il suffit de marcher&nbsp;: chaque case où il pose le pied passe à la couleur de son propriétaire. Couvrez un maximum de terrain et tenez-vous à l’écart des attaquants ennemis.</p>
 <ul>
 <li><action>WAIT</action> &mdash; ne rien faire</li>
 <li><action>MOVE</action> <var>dir</var> &mdash; un pas <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> ou <action>RIGHT</action></li>
@@ -56,40 +56,40 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <div class="statement-rules-content">
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">La carte</h3>
 <ul>
-<li>Une grille de <const>11</const>&ndash;<const>13</const> colonnes (impair) sur <const>7</const>&ndash;<const>9</const> lignes. (<const>0</const>,<const>0</const>) est la case en <b>haut à gauche</b>&nbsp;: <var>x</var> augmente vers la droite, <var>y</var> augmente <b>vers le bas</b>.</li>
+<li>Une grille de <const>11</const>&ndash;<const>13</const> colonnes (nombre impair) sur <const>7</const>&ndash;<const>9</const> lignes. (<const>0</const>,<const>0</const>) est la case en <b>haut à gauche</b>&nbsp;: <var>x</var> augmente vers la droite, <var>y</var> augmente <b>vers le bas</b>.</li>
 <li>Les cases sont des <b>murs</b>, neutres, ou peintes par une équipe. Les cases de départ des robots sont déjà peintes.</li>
 <li>La carte est <b>symétrique</b> (par réflexion ou par rotation)&nbsp;: l’équipe <const>0</const> démarre à gauche, l’équipe <const>1</const> à droite.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Déplacements et collisions</h3>
 <p>À chaque tour, chaque robot reçoit une commande et <b>toutes les commandes sont résolues simultanément</b>.</p>
 <ul>
-<li><action>MOVE</action> <var>x</var> <var>y</var>&nbsp;: un pas sur un plus court chemin vers (<var>x</var>, <var>y</var>)&nbsp;: les murs bloquent, les robots sont ignorés. Pas de déplacement si la cible est un mur, hors de la carte, inaccessible ou la case du robot.</li>
-<li>Avec <action>MOVE</action> <var>x</var> <var>y</var>, les égalités entre chemins suivent un ordre de voisins fixe&nbsp;: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action> pour l’équipe <const>0</const>, en miroir pour l’équipe <const>1</const> (<action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> sur une carte symétrique par réflexion, <action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> sur une carte symétrique par rotation).</li>
+<li><action>MOVE</action> <var>x</var> <var>y</var>&nbsp;: un pas le long d’un plus court chemin vers (<var>x</var>, <var>y</var>) (les murs bloquent, les robots sont ignorés). Pas de déplacement si la cible est un mur, hors de la carte, inaccessible ou la case où se trouve déjà le robot.</li>
+<li>Avec <action>MOVE</action> <var>x</var> <var>y</var>, les égalités entre chemins sont départagées par un ordre fixe des voisins&nbsp;: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action> pour l’équipe <const>0</const>, en miroir pour l’équipe <const>1</const> (<action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> sur une carte symétrique par réflexion, <action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> sur une carte symétrique par rotation).</li>
 </ul>
-<p>Un déplacement échoue (le robot reste sur place) quand&nbsp;:</p>
+<p>Un déplacement échoue (le robot reste sur place) si&nbsp;:</p>
 <ul>
 <li>la cible est un mur ou hors de la carte&nbsp;;</li>
 <li>deux robots veulent la <b>même case</b>&nbsp;: aucun ne bouge&nbsp;;</li>
-<li>deux robots veulent <b>échanger leurs cases</b>&nbsp;: aucun ne bouge&nbsp;;</li>
-<li>la cible contient un robot qui reste. Suivre un robot qui part fonctionne.</li>
+<li>deux robots veulent <b>prendre chacun la case de l’autre</b>&nbsp;: aucun ne bouge&nbsp;;</li>
+<li>la cible est occupée par un robot qui reste sur place. Suivre un robot qui s’en va fonctionne.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Peinture et score</h3>
 <ul>
 <li>Chaque peintre prend la case où il se trouve <b>à la fin du tour</b>. Une nouvelle prise remplace toute peinture précédente, ennemie ou alliée.</li>
 <li>Si les deux équipes prennent la même case au même tour, elle <b>garde sa couleur</b>.</li>
-<li><b>Score</b> = nombre de cases peintes par votre équipe (les deux joueurs). Score égal = match nul.</li>
+<li><b>Score</b> = nombre de cases peintes par votre équipe (par ses deux joueurs). Score égal = match nul.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH et plaquage</h3>
 <ul>
 <li><action>DASH</action> <var>dir</var> fait glisser le robot en ligne droite, jusqu’à <const>4</const> cases, une case à la fois. Recharge&nbsp;: <const>2</const> tours (un dash tous les <const>3</const> tours). Il s’arrête avant un mur, le bord de la carte ou <b>n’importe quel robot</b>.</li>
 <li>Si le robot contre lequel il s’arrête est un <b>ennemi</b>, celui-ci est <b>plaqué</b> et <b>étourdi pendant <const>1</const> tour</b>.</li>
-<li>Un peintre plaqué ne peint pas le tour du plaquage <b>et</b> perd son tour suivant&nbsp;: un plaquage lui coûte deux cases de peinture.</li>
-<li>Tous les dasheurs glissent en même temps, une case par sous-étape, avec les positions des robots au début de la sous-étape&nbsp;: un dasheur s’arrête si sa case suivante contient un robot, même un robot qui la quitte pendant cette sous-étape (un ennemi s’y trouvant est plaqué, même s’il continue son dash). Des dasheurs qui veulent entrer dans la même case vide s’arrêtent tous devant elle, et personne n’est plaqué. Deux attaquants ennemis qui dashent l’un vers l’autre se plaquent donc mutuellement s’ils deviennent voisins, mais s’arrêtent simplement s’ils arrivent de part et d’autre de la même case vide.</li>
+<li>Un peintre plaqué ne peint pas au tour du plaquage <b>et</b> perd son tour suivant&nbsp;: un plaquage lui coûte deux cases de peinture.</li>
+<li>Tous les robots qui dashent glissent en même temps, une case par sous-étape, d’après les positions des robots au début de la sous-étape&nbsp;: un robot qui dashe s’arrête si sa case suivante contient un robot, même un robot qui la quitte pendant cette sous-étape (un ennemi qui s’y trouve est plaqué, même s’il continue son dash). Des robots qui dashent vers la même case vide s’arrêtent tous devant elle, et personne n’est plaqué. Deux attaquants ennemis qui dashent l’un vers l’autre se plaquent donc mutuellement s’ils deviennent adjacents, mais s’arrêtent simplement s’ils arrivent de part et d’autre de la même case vide.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Étourdi</h3>
 <ul>
 <li><b>Étourdi</b> (<var>stun</var> &gt; <const>0</const> en entrée)&nbsp;: le robot <b>ignore toute sa commande</b> ce tour-ci et, si c’est un peintre, <b>ne peint pas</b>. L’étourdissement dure <const>1</const> tour après un plaquage.</li>
-<li>Les étourdissements <b>ne se cumulent pas</b>&nbsp;: un robot plaqué reçoit un étourdissement de <const>1</const>, sauf si celui qui lui reste est plus long.</li>
+<li>Les étourdissements <b>ne se cumulent pas</b>&nbsp;: un robot plaqué reçoit un étourdissement de <const>1</const>, sauf si son étourdissement restant est plus long.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Recharges</h3>
 <ul>
@@ -111,7 +111,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <div class="icon lose"></div>
 <div class="blk">
 <div class="title">Conditions de défaite</div>
-<div class="text">Votre programme dépasse le temps imparti ou envoie une commande invalide, ou l’équipe ennemie a plus de cases.</div>
+<div class="text">Votre programme dépasse le temps imparti ou envoie une commande invalide, ou l’équipe ennemie a plus de cases peintes.</div>
 </div>
 </div>
 
@@ -134,12 +134,12 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 
 <!-- Protocol block -->
 <div class="blk">
-<div class="title">Entrée d’initialisation</div>
+<div class="title">Entrées d’initialisation</div>
 <div class="text">
-<p>Lue une fois, avant le premier tour&nbsp;:</p>
+<p>À lire une fois, avant le premier tour&nbsp;:</p>
 <div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne 1&nbsp;:</span> un entier <var>myId</var>&nbsp;: votre identifiant de joueur (<const>0</const> à <const>3</const>). Votre équipe est <var>myId</var> mod <const>2</const>, votre allié est le joueur <var>myId</var> xor <const>2</const>.</div>
 <div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne 2&nbsp;:</span> un entier <var>myRole</var>&nbsp;: <const>0</const> si vous êtes <b>peintre</b> (joueurs <const>0</const>, <const>1</const>), <const>1</const> si vous êtes <b>attaquant</b> (joueurs <const>2</const>, <const>3</const>).</div>
-<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne 3&nbsp;:</span> 2 entiers séparés par des espaces <var>width</var> et <var>height</var>&nbsp;: le nombre de colonnes et le nombre de lignes de la carte.</div>
+<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne 3&nbsp;:</span> 2 entiers <var>width</var> et <var>height</var>, séparés par un espace&nbsp;: le nombre de colonnes et le nombre de lignes de la carte.</div>
 <div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne 4&nbsp;:</span> un entier <var>robotsPerPlayer</var>&nbsp;: le nombre de robots contrôlés par chaque joueur (<const>1</const> dans cette ligue).</div>
 <div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne 5&nbsp;:</span> un entier <var>portalCount</var>&nbsp;: le nombre de portails (toujours <const>0</const> dans cette ligue).</div>
 </div>
@@ -147,19 +147,19 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 
 <!-- Protocol block -->
 <div class="blk">
-<div class="title">Entrée pour un tour de jeu</div>
+<div class="title">Entrées pour un tour de jeu</div>
 <div class="text">
 <div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne 1&nbsp;:</span> un entier <var>turn</var>&nbsp;: le numéro du tour (<const>1</const> à <const>100</const>).</div>
-<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne 2&nbsp;:</span> 2 entiers séparés par des espaces <var>myTeamScore</var> et <var>opponentTeamScore</var>&nbsp;: le nombre de cases peintes par votre équipe et le nombre de cases peintes par l’équipe ennemie.</div>
-<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Les <var>height</var> lignes suivantes&nbsp;:</span> une chaîne de <var>width</var> caractères par ligne de la carte, en partant du haut (<var>y</var> = <const>0</const>)&nbsp;: <const>#</const> mur, <const>.</const> neutre, <const>0</const> peinte par votre équipe, <const>1</const> peinte par l’équipe ennemie. Les robots et les bombes en sont exclus.</div>
-<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne suivante&nbsp;:</span> un entier <var>robotCount</var>&nbsp;: le nombre de robots sur la carte (les robots des joueurs plantés sont retirés).</div>
-<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Les <var>robotCount</var> lignes suivantes&nbsp;:</span> 8 entiers séparés par des espaces <var>robotId</var> <var>owner</var> <var>robotX</var> <var>robotY</var> <var>stun</var> <var>bombCooldown</var> <var>dashCooldown</var> <var>swapCooldown</var>&nbsp;:</div>
+<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne 2&nbsp;:</span> 2 entiers <var>myTeamScore</var> et <var>opponentTeamScore</var>, séparés par un espace&nbsp;: le nombre de cases peintes par votre équipe et le nombre de cases peintes par l’équipe ennemie.</div>
+<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Les <var>height</var> lignes suivantes&nbsp;:</span> une chaîne de <var>width</var> caractères par ligne de la carte, en partant du haut (<var>y</var> = <const>0</const>)&nbsp;: <const>#</const> mur, <const>.</const> neutre, <const>0</const> peinte par votre équipe, <const>1</const> peinte par l’équipe ennemie. Les robots et les bombes n’y figurent pas.</div>
+<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne suivante&nbsp;:</span> un entier <var>robotCount</var>&nbsp;: le nombre de robots sur la carte (les robots des joueurs qui ont planté sont retirés).</div>
+<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Les <var>robotCount</var> lignes suivantes&nbsp;:</span> 8 entiers <var>robotId</var> <var>owner</var> <var>robotX</var> <var>robotY</var> <var>stun</var> <var>bombCooldown</var> <var>dashCooldown</var> <var>swapCooldown</var>, séparés par un espace&nbsp;:</div>
 <ul>
-<li><var>robotId</var>&nbsp;: l’id du joueur qui possède le robot.</li>
-<li><var>owner</var>, <b>relatif à vous</b>&nbsp;: <const>0</const> vous, <const>1</const> votre allié, <const>2</const> l’ennemi qui a <b>votre rôle</b> (joueur <var>myId</var> xor <const>1</const>), <const>3</const> l’ennemi qui a le rôle de votre allié. Les propriétaires <const>0</const> et <const>2</const> ont donc votre rôle, <const>1</const> et <const>3</const> l’autre.</li>
+<li><var>robotId</var>&nbsp;: l’id du joueur à qui appartient le robot.</li>
+<li><var>owner</var>, <b>par rapport à vous</b>&nbsp;: <const>0</const> vous, <const>1</const> votre allié, <const>2</const> l’ennemi qui a <b>votre rôle</b> (joueur <var>myId</var> xor <const>1</const>), <const>3</const> l’ennemi qui a le rôle de votre allié. Les propriétaires <const>0</const> et <const>2</const> ont donc votre rôle, <const>1</const> et <const>3</const> l’autre.</li>
 <li><var>robotX</var>, <var>robotY</var>&nbsp;: les coordonnées du robot.</li>
 <li><var>stun</var>&nbsp;: le nombre de tours pendant lesquels le robot ignore encore ses commandes (<const>0</const> = pas étourdi).</li>
-<li><var>bombCooldown</var>, <var>dashCooldown</var>, <var>swapCooldown</var>&nbsp;: le nombre de tours avant que l’action soit prête (<const>0</const> = prête). Une recharge vaut toujours <const>0</const> si le rôle ou la ligue n’a pas l’action.</li>
+<li><var>bombCooldown</var>, <var>dashCooldown</var>, <var>swapCooldown</var>&nbsp;: le nombre de tours avant que l’action soit prête (<const>0</const> = prête). Une recharge vaut toujours <const>0</const> si le rôle ou la ligue ne dispose pas de cette action.</li>
 </ul>
 <div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Ligne suivante&nbsp;:</span> un entier <var>bombCount</var>&nbsp;: le nombre de bombes sur la carte (toujours <const>0</const> dans cette ligue).</div>
 </div>
@@ -182,9 +182,9 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 </ul>
 <p>Erreurs&nbsp;:</p>
 <ul>
-<li>Commande invalide&nbsp;: <b>plantage</b>. Cela inclut un mot-clé inconnu, une direction/des coordonnées/une mèche manquante ou invalide, une commande de l’autre rôle (par ex. un peintre qui envoie <action>DASH</action>) ou pas encore disponible dans cette ligue.</li>
-<li>Une commande en recharge, ou envoyée par un robot étourdi, est valide et ne fait rien.</li>
-<li><b>Plantage</b> (commande invalide ou temps dépassé)&nbsp;: vos robots disparaissent (ils ne sont plus des obstacles), votre peinture reste et compte pour votre équipe. La partie continue. Si les deux joueurs d’une équipe plantent, la partie s’arrête et cette équipe obtient <const>-1</const>.</li>
+<li>Commande invalide&nbsp;: <b>plantage</b>. Cela inclut un mot-clé inconnu, une direction, des coordonnées ou une mèche manquantes ou invalides, une commande de l’autre rôle (par ex. un peintre qui envoie <action>DASH</action>) ou une commande pas encore disponible dans cette ligue.</li>
+<li>Une commande en recharge, ou envoyée par un robot étourdi, est valide et ne fait simplement rien.</li>
+<li><b>Plantage</b> (commande invalide ou temps dépassé)&nbsp;: vos robots disparaissent (ils ne sont plus des obstacles), votre peinture reste et compte pour votre équipe. La partie continue. Si les deux joueurs d’une équipe plantent, la partie s’arrête et cette équipe obtient un score de <const>-1</const>.</li>
 </ul>
 </div>
 </div>
@@ -194,7 +194,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <div class="title">Contraintes</div>
 <div class="text">
 <ul>
-<li>Temps de réponse&nbsp;: <const>1000</const> ms pour le premier tour, <const>50</const> ms pour les suivants.</li>
+<li>Temps de réponse&nbsp;: <const>1000</const> ms pour le premier tour, <const>50</const> ms pour chacun des tours suivants.</li>
 <li><const>100</const> tours maximum.</li>
 <li><const>4</const> joueurs (2 équipes de 2).</li>
 </ul>
