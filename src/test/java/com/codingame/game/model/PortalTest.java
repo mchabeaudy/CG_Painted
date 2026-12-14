@@ -67,4 +67,21 @@ class PortalTest {
     void portalInputLineGivesTheLinkedPortal() {
         assertEquals("1 2 7 2", new Portal(Point.of(1, 2), Point.of(7, 2)).toInputLine());
     }
+
+    @Test
+    void portalsWorkInBothDirections() {
+        GameState state = state("P...Pa");
+        command(state, 0, "MOVE LEFT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(Point.of(0, 0), state.getRobot(0).getPosition());
+        assertEquals(1, result.getPortalJumps().size());
+    }
+
+    @Test
+    void dashEndingOnAPortalDoesNotTeleport() {
+        GameState dash = state("a.P..P");
+        command(dash, 0, "DASH RIGHT");
+        assertTrue(dash.playTurn(1).getPortalJumps().isEmpty());
+        assertEquals(Point.of(2, 0), dash.getRobot(0).getPosition());
+    }
 }
