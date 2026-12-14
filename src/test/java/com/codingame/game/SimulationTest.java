@@ -75,6 +75,13 @@ class SimulationTest {
 
     /** One agent per player 0 to 3 (team 0 = players 0 and 2). */
     private static GameResult play(int level, long seed, String... agents) {
+        // The SDK runner sometimes loses the referee's view output under CPU load ("Error reading Referee VIEW
+        // command", then a game without scores). That is a test harness glitch, not a referee failure: retry once.
+        GameResult result = playOnce(level, seed, agents);
+        return result.scores.isEmpty() ? playOnce(level, seed, agents) : result;
+    }
+
+    private static GameResult playOnce(int level, long seed, String... agents) {
         MultiplayerGameRunner runner = new MultiplayerGameRunner();
         runner.setLeagueLevel(level);
         runner.setSeed(seed);
