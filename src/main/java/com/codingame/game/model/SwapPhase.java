@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Swap step of the turn, after the dashes: every attacker obeying {@code SWAP} with a swap cooldown
+ * Step 5 of the turn, after the dashes: every attacker obeying {@code SWAP} with a swap cooldown
  * of 0 and not tackled this turn exchanges its square with a painter robot of its team. In
  * increasing robot id order, each one takes the closest painter robot of its team (Manhattan
  * distance, ties: lowest id) not swapped yet this turn. Every obeyed swap uses the cooldown, even

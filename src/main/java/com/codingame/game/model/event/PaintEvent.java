@@ -2,7 +2,7 @@ package com.codingame.game.model.event;
 
 import com.codingame.game.model.Point;
 
-/** A painter robot claimed the square it stands on at the end of the turn. */
+/** A painter robot claimed a square: the one it stands on at the end of the turn, or one of its dash trail. */
 public final class PaintEvent {
 
     private final int robotId;

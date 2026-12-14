@@ -11,7 +11,7 @@ import com.codingame.game.model.event.PaintEvent;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Painters paint their square at the end of every turn; painting is simultaneous. */
+/** Steps 7 and 8 of the turn: painters paint their square at the end of every turn, all paint at once. */
 class PaintTest {
 
     @Test

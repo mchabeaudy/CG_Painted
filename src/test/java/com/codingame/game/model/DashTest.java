@@ -5,7 +5,6 @@ import static com.codingame.game.model.Boards.command;
 import static com.codingame.game.model.Boards.row;
 import static com.codingame.game.model.Boards.rows;
 import static com.codingame.game.model.Boards.state;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,7 +13,10 @@ import com.codingame.game.model.event.DashEvent;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Dash step: attackers slide up to DASH_RANGE squares and tackle the enemy robot they stop against. */
+/**
+ * Step 4 of the turn: attackers slide up to DASH_RANGE squares and tackle the enemy robot they stop
+ * against; painters (league 2+) slide up to PAINTER_DASH_RANGE squares and paint their trail.
+ */
 class DashTest {
 
     private static DashEvent onlyDash(TurnResult result) {

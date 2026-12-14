@@ -11,7 +11,7 @@ import com.codingame.game.model.event.SwapEvent;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Swap step: an attacker exchanges its square with the closest painter robot of its team. */
+/** Step 5 of the turn: an attacker exchanges its square with the closest painter robot of its team. */
 class SwapTest {
 
     @Test

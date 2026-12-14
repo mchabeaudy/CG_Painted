@@ -12,18 +12,18 @@ public final class BombMove {
     private final int bombId;
     private final int subStep;
     private final Point from;
-    private final Point to;
     private final Point entry;
+    private final Point to;
 
     public BombMove(int bombId, int subStep, Point from, Point to) {
         this(bombId, subStep, from, null, to);
     }
 
     public BombMove(int bombId, int subStep, Point from, Point entry, Point to) {
-        this.entry = entry;
         this.bombId = bombId;
         this.subStep = subStep;
         this.from = from;
+        this.entry = entry;
         this.to = to;
     }
 

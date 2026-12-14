@@ -1,8 +1,6 @@
 package com.codingame.game.model;
 
-/**
- * Immutable grid coordinate.
- */
+/** Immutable grid coordinate; (0,0) is the upper left corner. */
 public final class Point {
 
     private final int x;
@@ -25,12 +23,9 @@ public final class Point {
         return y;
     }
 
+    /** The adjacent square in that direction (possibly outside the board). */
     public Point add(Direction direction) {
-        return add(direction, 1);
-    }
-
-    public Point add(Direction direction, int distance) {
-        return new Point(x + direction.getDx() * distance, y + direction.getDy() * distance);
+        return new Point(x + direction.getDx(), y + direction.getDy());
     }
 
     public int manhattan(Point other) {

@@ -8,7 +8,7 @@ import com.codingame.gameengine.core.AbstractMultiplayerPlayer;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A player of the game, controlling {@link #getRobotCount()} robots. */
+/** A player of the game: one output line per robot it controls, every robot with the player's role. */
 public class Player extends AbstractMultiplayerPlayer {
 
     private int robotCount;
@@ -34,10 +34,6 @@ public class Player extends AbstractMultiplayerPlayer {
     /** Players 0 and 1 are painters, players 2 and 3 attackers. */
     public Role getRole() {
         return Role.of(getIndex());
-    }
-
-    public int getRobotCount() {
-        return robotCount;
     }
 
     public void setRobotCount(int robotCount) {

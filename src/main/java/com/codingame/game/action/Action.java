@@ -11,7 +11,7 @@ import com.codingame.game.model.Rules;
  * WAIT [message]
  * MOVE UP|DOWN|LEFT|RIGHT [message]
  * MOVE x y [message]
- * DASH UP|DOWN|LEFT|RIGHT [message]             (attackers)
+ * DASH UP|DOWN|LEFT|RIGHT [message]             (attackers; painters from league 2)
  * BOMB UP|DOWN|LEFT|RIGHT [fuse] [message]      (attackers, league 2+)
  * SWAP [message]                                (attackers, league 2+)
  * </pre>

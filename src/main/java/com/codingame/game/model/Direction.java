@@ -54,16 +54,6 @@ public enum Direction {
         return dx == 0 ? new Direction[] {LEFT, RIGHT} : new Direction[] {UP, DOWN};
     }
 
-    /** Direction of a step from a square to an orthogonally adjacent one, null if not adjacent. */
-    public static Direction between(Point from, Point to) {
-        for (Direction d : values()) {
-            if (from.add(d).equals(to)) {
-                return d;
-            }
-        }
-        return null;
-    }
-
     /** Suffix used by the robot sprites: robot-01-t.png, robot-01-r.png... */
     public String getSpriteSuffix() {
         return spriteSuffix;

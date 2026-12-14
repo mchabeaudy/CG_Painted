@@ -24,8 +24,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Runs a 2 vs 2 game: protocol with the 4 players (docs/DESIGN.md section 5), crashes, summary and
- * end screen.
+ * CodinGame entry point of a 2 vs 2 game: protocol with the 4 players (docs/DESIGN.md section 5),
+ * crashes, game summary, scores and end screen. The rules themselves live in {@link GameState}.
  */
 public class Referee extends AbstractReferee {
 
@@ -71,8 +71,9 @@ public class Referee extends AbstractReferee {
     }
 
     /**
-     * One turn: protocol with every player still in the game, removal of the players that crashed,
-     * then the game rules ({@link GameState#playTurn(int)}).
+     * One turn: protocol with every player still in the game (a player whose output is missing or
+     * invalid crashes), then the game rules ({@link GameState#playTurn(int)}). The game ends early
+     * when both players of a team have crashed.
      */
     @Override
     public void gameTurn(int turn) {
@@ -81,13 +82,13 @@ public class Referee extends AbstractReferee {
             player.execute();
         }
         for (Player player : gameManager.getActivePlayers()) {
-            readActions(player);
+            readCommands(player);
         }
         if (turn == 1) {
             summary(String.format("Map: %s (%dx%d)", map.getStyle().getDisplayName(), map.getWidth(),
                     map.getHeight()));
         }
-        if (isATeamOut()) {
+        if (isATeamOut()) { // both players of a team crashed: the game is over
             viewer.showCrashes(state.takeCrashes());
             endGame();
             return;
@@ -95,17 +96,41 @@ public class Referee extends AbstractReferee {
 
         TurnResult result = state.playTurn(turn);
         viewer.update(result);
-        reportEvents(result);
+        summarizeStunsAndTackles(result);
         if (turn >= Rules.MAX_TURNS) {
             endGame();
         }
     }
 
+    /** The initialization input on the first turn, then the input of the turn. */
     private void sendInput(Player player, int turn) {
         if (turn == 1) {
             GameSetup.initialInput(state, player.getIndex(), league.getRobotsPerPlayer()).forEach(player::sendInputLine);
         }
         GameSetup.turnInput(state, player.getIndex(), turn).forEach(player::sendInputLine);
+    }
+
+    /** Gives each robot of the player the command of its output line, or crashes the player. */
+    private void readCommands(Player player) {
+        try {
+            List<Action> actions = player.getActions(league.getLevel());
+            List<Robot> robots = state.robotsOf(player.getIndex());
+            for (int i = 0; i < actions.size(); i++) {
+                robots.get(i).setAction(actions.get(i));
+            }
+        } catch (TimeoutException e) {
+            crash(player, "timeout!");
+        } catch (InvalidAction e) {
+            crash(player, "invalid command: " + e.getMessage());
+        }
+    }
+
+    /** The player's robots disintegrate; its paint stays and the game goes on for the others. */
+    private void crash(Player player, String message) {
+        summary(GameManager.formatErrorMessage(player.getNicknameToken() + " - " + message));
+        gameManager.addTooltip(player, player.getNicknameToken() + " " + message);
+        player.deactivate(player.getNicknameToken() + " " + message);
+        state.crash(player.getIndex());
     }
 
     private boolean isATeamOut() {
@@ -121,21 +146,8 @@ public class Referee extends AbstractReferee {
         return gameManager.getPlayers().stream().noneMatch(p -> p.isActive() && Rules.team(p.getIndex()) == team);
     }
 
-    private void readActions(Player player) {
-        try {
-            List<Action> actions = player.getActions(league.getLevel());
-            List<Robot> robots = state.robotsOf(player.getIndex());
-            for (int i = 0; i < actions.size(); i++) {
-                robots.get(i).setAction(actions.get(i));
-            }
-        } catch (TimeoutException e) {
-            crash(player, "timeout!");
-        } catch (InvalidAction e) {
-            crash(player, "invalid command: " + e.getMessage());
-        }
-    }
-
-    private void reportEvents(TurnResult result) {
+    /** Game summary lines for the robots hit by a bomb and the robots tackled this turn. */
+    private void summarizeStunsAndTackles(TurnResult result) {
         for (Explosion explosion : result.getExplosions()) {
             for (int id : explosion.getStunnedRobotIds()) {
                 Robot robot = state.getRobot(id);
@@ -161,14 +173,6 @@ public class Referee extends AbstractReferee {
         gameManager.addToGameSummary(line);
     }
 
-    /** The player's robots disintegrate; its paint stays and the game goes on for the others. */
-    private void crash(Player player, String message) {
-        summary(GameManager.formatErrorMessage(player.getNicknameToken() + " - " + message));
-        gameManager.addTooltip(player, player.getNicknameToken() + " " + message);
-        player.deactivate(player.getNicknameToken() + " " + message);
-        state.crash(player.getIndex());
-    }
-
     /**
      * Both players of a team get the team score; a team whose players all crashed gets -1 (even if
      * the game went to the end).
@@ -181,10 +185,6 @@ public class Referee extends AbstractReferee {
         gameManager.endGame();
     }
 
-    private static String squares(int count) {
-        return count + (count == 1 ? " square" : " squares");
-    }
-
     /**
      * The end screen ranks by score, so both players of a team show the same team result: the team
      * names, the final score line and whether the team won. A crashed player keeps its team text.
@@ -192,22 +192,24 @@ public class Referee extends AbstractReferee {
     @Override
     public void onEnd() {
         int[] scores = gameManager.getPlayers().stream().mapToInt(Player::getScore).toArray();
-        int a = state.teamScore(0);
-        int b = state.teamScore(1);
-        String[] texts = gameManager.getPlayers().stream().map(p -> {
-            int team = Rules.team(p.getIndex());
-            String name = "TEAM " + (char) ('A' + team);
-            String text;
-            if (p.getScore() < 0) {
-                text = name + " OUT";
-            } else {
-                int mine = team == 0 ? a : b;
-                int theirs = team == 0 ? b : a;
-                text = name + (mine > theirs ? " WINS " : mine == theirs ? " DRAW " : " ") + mine + " - " + theirs;
-            }
-            return p.isActive() ? text : text + " (crashed)";
-        }).toArray(String[]::new);
+        String[] texts = gameManager.getPlayers().stream().map(this::endScreenText).toArray(String[]::new);
         endScreenModule.setScores(scores, texts);
         endScreenModule.setTitleRankingsSprite("logo.png");
+    }
+
+    /** "TEAM A WINS 40 - 32", "TEAM B DRAW 35 - 35", "TEAM B OUT (crashed)"... */
+    private String endScreenText(Player player) {
+        int team = Rules.team(player.getIndex());
+        String teamName = "TEAM " + (char) ('A' + team);
+        String text;
+        if (player.getScore() < 0) {
+            text = teamName + " OUT";
+        } else {
+            int ownScore = state.teamScore(team);
+            int opponentScore = state.teamScore(Rules.opposingTeam(team));
+            String outcome = ownScore > opponentScore ? " WINS " : ownScore == opponentScore ? " DRAW " : " ";
+            text = teamName + outcome + ownScore + " - " + opponentScore;
+        }
+        return player.isActive() ? text : text + " (crashed)";
     }
 }

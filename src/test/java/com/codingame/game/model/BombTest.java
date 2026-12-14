@@ -7,6 +7,7 @@ import static com.codingame.game.model.Boards.rows;
 import static com.codingame.game.model.Boards.state;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.codingame.game.model.event.BombMove;
@@ -14,7 +15,7 @@ import com.codingame.game.model.event.Explosion;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Bomb step of the turn: rolling bombs, launches, explosions and stuns (bombs are launched by attackers 'd', 'D'). */
+/** Step 6 of the turn: rolling bombs, launches, explosions and stuns (bombs are launched by attackers 'd', 'D'). */
 class BombTest {
 
     private static Bomb onlyBomb(GameState state) {
@@ -101,7 +102,7 @@ class BombTest {
         BombMove jump = result.getBombMoves(1).get(0);
         assertEquals(Point.of(1, 0), jump.getEntry());
         assertEquals(Point.of(5, 0), jump.getTo());
-        assertTrue(result.getBombMoves(2).get(0).getEntry() == null);
+        assertNull(result.getBombMoves(2).get(0).getEntry());
     }
 
     @Test
@@ -325,8 +326,6 @@ class BombTest {
         assertEquals(Point.of(3, 0), onlyBomb(state).getPosition(), "it rolls away from the teammate");
     }
 
-    // ------------------------------------------------------------------ fuse
-
     @Test
     void bombInputLineIsRelativeToTheReader() {
         Bomb bomb = new Bomb(7, 1, Point.of(3, 4), Direction.LEFT, Rules.NO_FUSE);
@@ -335,6 +334,8 @@ class BombTest {
         assertEquals("7 3 3 4 L -1", bomb.toInputLine(2));
         assertEquals("7 1 3 4 L -1", bomb.toInputLine(3));
     }
+
+    // ------------------------------------------------------------------ fuse
 
     @Test
     void fuseOfOneExplodesAfterTheFirstSubStep() {
@@ -404,11 +405,11 @@ class BombTest {
     @Test
     void aPainterGivenABombCommandLaunchesNothing() {
         GameState state = state("a....");
-        state.getRobot(0).setAction(ActionTestSupport.attackerAction("BOMB RIGHT")); // the parser refuses it; the engine ignores it too
+        state.getRobot(0).setAction(Boards.parse("BOMB RIGHT", Role.ATTACKER)); // the parser refuses it for a painter
         assertTrue(state.playTurn(1).getLaunches().isEmpty());
     }
 
-    // ------------------------------------------------------------------ statement review (5DN1L)
+    // ------------------------------------------------------------------ interactions with the other steps
 
     @Test
     void dashingOverABombDoesNothingButAnEnemyDasherStoppingOnItSetsItOff() {

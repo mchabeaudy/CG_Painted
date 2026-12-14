@@ -33,7 +33,7 @@ public final class ActionParser {
      * Parses one output line.
      *
      * @param league level of the league: commands that are not available yet are invalid
-     * @param role role of the robot's player: painters may only MOVE and WAIT
+     * @param role role of the robot's player: painters may not BOMB or SWAP, and DASH only from league 2
      * @throws InvalidAction with a message explaining what is wrong
      */
     public static Action parse(String input, int league, Role role) throws InvalidAction {
@@ -44,11 +44,11 @@ public final class ActionParser {
         String[] words = trimmed.split("\\s+");
         ActionType type = ActionType.fromString(words[0]).orElseThrow(() ->
                 new InvalidAction("Unknown command '" + quote(words[0]) + "'. " + expected(league, role)));
-        if (type.isAllowedFor(role) && !type.isAvailableFor(league, role)) {
-            throw new InvalidAction(type + " is not available in this league. " + expected(league, role));
-        }
         if (!type.isAllowedFor(role)) {
             throw new InvalidAction("a " + role + " cannot use " + type + ". " + expected(league, role));
+        }
+        if (!type.isAvailableFor(league, role)) {
+            throw new InvalidAction(type + " is not available in this league. " + expected(league, role));
         }
         switch (type) {
             case MOVE:

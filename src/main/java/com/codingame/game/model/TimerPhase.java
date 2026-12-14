@@ -3,7 +3,7 @@ package com.codingame.game.model;
 import java.util.List;
 import java.util.Set;
 
-/** Last step of the turn: cooldowns and stuns. */
+/** Step 9, the last step of the turn: cooldowns and stuns. */
 final class TimerPhase {
 
     /** Robots that used a cooldown action or were knocked out this turn. */

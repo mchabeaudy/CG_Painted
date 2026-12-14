@@ -4,7 +4,9 @@ import com.codingame.game.action.Action;
 import com.codingame.game.action.ActionParser;
 import com.codingame.game.action.InvalidAction;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Builds game states from ascii maps for the tests.
@@ -21,6 +23,8 @@ import java.util.List;
 final class Boards {
 
     static final int ROBOTS_PER_PLAYER = 3;
+    /** Every command is available in the last league. */
+    private static final int LAST_LEAGUE = 3;
 
     private Boards() {
     }
@@ -42,7 +46,7 @@ final class Boards {
         boolean[][] walls = new boolean[height][width];
         List<Robot> robots = new ArrayList<>();
         List<Point> portalSquares = new ArrayList<>();
-        List<Point[]> painted = new ArrayList<>();
+        Map<Point, Integer> painters = new LinkedHashMap<>();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 char c = rows[y].charAt(x);
@@ -51,7 +55,7 @@ final class Boards {
                 int player = -1;
                 int index = 0;
                 if (c >= '0' && c <= '3') {
-                    painted.add(new Point[] {p, Point.of(c - '0', 0)});
+                    painters.put(p, c - '0');
                 } else if (c == 'P') {
                     portalSquares.add(p);
                 } else if (c >= 'a' && c <= 'c') {
@@ -79,15 +83,23 @@ final class Boards {
             portals.add(new Portal(portalSquares.get(i + 1), portalSquares.get(i)));
         }
         Board board = new Board(walls);
-        painted.forEach(pair -> board.set(pair[0], Cell.ofPlayer(pair[1].getX())));
+        painters.forEach((p, player) -> board.set(p, Cell.ofPlayer(player)));
         return new GameState(board, robots, portals, halfTurn);
     }
 
     /** Gives a command to a robot (the others keep theirs, WAIT by default). */
     static void command(GameState state, int robotId, String command) {
+        Robot robot = state.getRobot(robotId);
+        robot.setAction(parse(command, robot.getRole()));
+    }
+
+    /**
+     * A command as a robot of this role may give it in the last league. Parsing a command for
+     * another role than the robot's checks that the engine ignores what the parser would refuse.
+     */
+    static Action parse(String command, Role role) {
         try {
-            Robot robot = state.getRobot(robotId);
-            robot.setAction(ActionParser.parse(command, 3, robot.getRole()));
+            return ActionParser.parse(command, LAST_LEAGUE, role);
         } catch (InvalidAction e) {
             throw new IllegalArgumentException(e);
         }

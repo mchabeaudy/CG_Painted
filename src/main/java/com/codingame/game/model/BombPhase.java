@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Bomb step of the turn (league 2+). In this order:
+ * Step 6 of the turn: the bombs (league 2+). In this order:
  *
  * <ol>
  * <li><b>Trap.</b> A bomb whose square holds a robot of the other team (it walked, jumped, dashed
@@ -32,6 +32,9 @@ import java.util.stream.Collectors;
  *
  * <p>Paint is not applied here: each explosion is returned as a {@link Blast} whose cone is
  * claimed with the other paint of the turn.
+ *
+ * <p>Unlike the other phases, a BombPhase holds the state of a single turn (robots per square,
+ * robots hit so far), so a new one is built every turn.
  */
 final class BombPhase {
 

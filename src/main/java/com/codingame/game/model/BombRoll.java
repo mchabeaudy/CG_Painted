@@ -1,9 +1,9 @@
 package com.codingame.game.model;
 
 import com.codingame.game.model.event.Explosion;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.LinkedHashMap;
 import java.util.stream.Collectors;
 
 /**

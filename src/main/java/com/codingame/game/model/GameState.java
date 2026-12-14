@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
  * <p>Usage: set the {@link Robot#setAction(Action) action} of every robot, then call
  * {@link #playTurn(int)}. A crashed player is removed with {@link #crash(int)}.
  */
-public class GameState {
+public final class GameState {
 
     private final Board board;
     /** Robots still on the board, by increasing id. */
@@ -40,11 +40,6 @@ public class GameState {
     private final DashPhase dashPhase;
     private final List<Crash> pendingCrashes = new ArrayList<>();
     private int nextBombId;
-
-    /** A game on a left/right mirrored map (see the other constructor). */
-    public GameState(Board board, List<Robot> robots, List<Portal> portals) {
-        this(board, robots, portals, false);
-    }
 
     /**
      * @param halfTurn true when the map is symmetric by a half turn, false for a left/right mirror:
@@ -143,34 +138,44 @@ public class GameState {
     // ------------------------------------------------------------------ turn
 
     /**
-     * Resolves the commands of every robot. Each step is one phase of docs/DESIGN.md section 3; the
-     * paint of the painters and of the explosions is applied at once, after the bombs.
+     * Resolves the commands of every robot: the steps below are those of docs/DESIGN.md section 3,
+     * in the same order, one phase class per step. The paint of the painters (step 7) and of the
+     * explosions (step 6) is applied at once in step 8.
      */
     public TurnResult playTurn(int turn) {
         List<Crash> crashes = takeCrashes();
-        Cell[][] before = board.snapshot();
+        Cell[][] boardBefore = board.snapshot();
 
-        Orders orders = Orders.of(robots);                                          // 1. stunned robots
-        MovementPhase.Outcome movement = movementPhase.play(robots, orders);       // 2. movement
-        List<PortalJump> jumps = portalPhase.play(movement.walked(), robots);      // 3. portals
-        DashPhase.Outcome dashes = dashPhase.play(robots, orders);                 // 4. dashes
-        Set<Integer> tackled = dashes.tackledIds();
-        SwapPhase.Outcome swaps = SwapPhase.play(robots, orders, tackled);         // 5. swaps
-        // 6. bombs. Unlike the other phases, which keep only the board, a BombPhase holds the state of
-        // one turn (robots per square, robots hit), so a new one is built every turn.
-        BombPhase.Outcome bombResult = new BombPhase(board, portals, robots, bombs, orders, this::addBomb, tackled).play();
-        Set<Integer> knockedOut = new HashSet<>(tackled);
-        knockedOut.addAll(bombResult.hitRobotIds());
-        List<PaintPhase.Claim> claims = PaintPhase.claims(robots, orders, knockedOut, dashes.events()); // 7. painters
-        Set<Point> changed = applyPaint(claims, bombResult.blasts());                    // 8. painting
-        TimerPhase.updateTimers(robots, orders, new TimerPhase.Usage(bombResult.launcherIds(),  // 9. timers
-                dashes.dasherIds(), swaps.swapperIds(), bombResult.hitRobotIds(), tackled));
+        // 1. Robots stunned at the start of the turn ignore their command.
+        Orders orders = Orders.of(robots);
+        // 2. Movement, all robots at once.
+        MovementPhase.Outcome movement = movementPhase.play(robots, orders);
+        // 3. Portals, for the robots that walked into one.
+        List<PortalJump> portalJumps = portalPhase.play(movement.walked(), robots);
+        // 4. Dashes and tackles.
+        DashPhase.Outcome dashes = dashPhase.play(robots, orders);
+        Set<Integer> tackledIds = dashes.tackledIds();
+        // 5. Swaps (a tackled robot does not swap).
+        SwapPhase.Outcome swaps = SwapPhase.play(robots, orders, tackledIds);
+        // 6. Bombs: trap, rolling sub-steps, launches.
+        BombPhase.Outcome bombing = new BombPhase(board, portals, robots, bombs, orders, this::addBomb, tackledIds)
+                .play();
+        Set<Integer> knockedOutIds = new HashSet<>(tackledIds);
+        knockedOutIds.addAll(bombing.hitRobotIds());
+        // 7. Painters claim their square and their dash trail.
+        List<PaintPhase.Claim> paintClaims = PaintPhase.claims(robots, orders, knockedOutIds, dashes.events());
+        // 8. Every claim of steps 6 and 7 is painted at once.
+        Set<Point> repainted = applyPaint(paintClaims, bombing.blasts());
+        // 9. Cooldowns and stuns.
+        TimerPhase.updateTimers(robots, orders, new TimerPhase.Usage(bombing.launcherIds(), dashes.dasherIds(),
+                swaps.swapperIds(), bombing.hitRobotIds(), tackledIds));
 
-        List<PaintEvent> paints = claims.stream().map(c -> c.toEvent(changed, board)).collect(Collectors.toList());
-        List<Explosion> explosions = bombResult.blasts().stream().map(b -> b.toEvent(changed, board))
+        List<PaintEvent> paints = paintClaims.stream().map(claim -> claim.toEvent(repainted, board))
                 .collect(Collectors.toList());
-        return new TurnResult(turn, crashes, ids(orders.stunned()), movement.events(), jumps, dashes.events(),
-                swaps.events(), bombResult.launches(), bombResult.moves(), explosions, paints, changesSince(before));
+        List<Explosion> explosions = bombing.blasts().stream().map(blast -> blast.toEvent(repainted, board))
+                .collect(Collectors.toList());
+        return new TurnResult(turn, crashes, ids(orders.stunned()), movement.events(), portalJumps, dashes.events(),
+                swaps.events(), bombing.launches(), bombing.moves(), explosions, paints, changesSince(boardBefore));
     }
 
     /**
