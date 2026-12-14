@@ -7,7 +7,8 @@ team-symmetric grid. In each team the **painter** paints every square it walks o
 **attacker** never paints but tackles enemy robots (`DASH`), rolls bombs that splash paint and
 stun (`BOMB`), and swaps places with its painter (`SWAP`). The team with the most painted
 squares wins. Three leagues: 1 robot per player on small arenas (dash only), then bombs and swap
-on all map styles with portals, then 2 robots per player.
+on all map styles with portals, then 2 robots per player (levels 1, 2, 3 = Wood 3, Wood 2, Wood 1 on
+CodinGame).
 
 Built with the [CodinGame Game Engine SDK](https://github.com/CodinGame/codingame-game-engine) 4.7.8.
 

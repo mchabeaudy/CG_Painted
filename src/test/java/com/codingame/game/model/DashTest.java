@@ -222,4 +222,28 @@ class DashTest {
         assertTrue(state.playTurn(1).getDashes().isEmpty());
         assertEquals(Point.of(0, 0), state.getRobot(0).getPosition());
     }
+
+    @Test
+    void dasherStopsAgainstARobotThatLeavesDuringTheSameSubStepAndTacklesIt() {
+        // positions are those at the start of each sub-step: the chaser stops at once and tackles the
+        // enemy dasher in front of it, which still slides its whole dash
+        GameState state = state("dD.....");
+        command(state, 6, "DASH RIGHT");
+        command(state, 9, "DASH RIGHT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(Point.of(0, 0), state.getRobot(6).getPosition());
+        assertEquals(Point.of(5, 0), state.getRobot(9).getPosition());
+        assertEquals(List.of(9), result.getTackledRobotIds());
+        assertEquals(Rules.TACKLE_STUN, state.getRobot(9).getStun());
+    }
+
+    @Test
+    void tackleDoesNotShortenALongerStun() {
+        GameState state = state("d.A..");
+        state.getRobot(3).setStun(3);
+        command(state, 6, "DASH RIGHT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(List.of(3), result.getTackledRobotIds());
+        assertEquals(2, state.getRobot(3).getStun(), "3 - 1 for this turn, then max(2, TACKLE_STUN)");
+    }
 }

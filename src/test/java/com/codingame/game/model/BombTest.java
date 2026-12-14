@@ -407,4 +407,93 @@ class BombTest {
         state.getRobot(0).setAction(ActionTestSupport.attackerAction("BOMB RIGHT")); // the parser refuses it; the engine ignores it too
         assertTrue(state.playTurn(1).getLaunches().isEmpty());
     }
+
+    // ------------------------------------------------------------------ statement review (5DN1L)
+
+    @Test
+    void dashingOverABombDoesNothingButAnEnemyDasherStoppingOnItSetsItOff() {
+        GameState over = state(
+                "......",
+                "D.....",
+                "......");
+        addBomb(over, 2, Point.of(2, 1), Direction.UP);
+        command(over, 9, "DASH RIGHT");
+        TurnResult result = over.playTurn(1);
+        assertEquals(Point.of(4, 1), over.getRobot(9).getPosition());
+        assertTrue(result.getExplosions().stream().allMatch(e -> e.getStunnedRobotIds().isEmpty()));
+        assertEquals(0, over.getRobot(9).getStun());
+
+        GameState onIt = state(
+                "......",
+                "D..#..",
+                "......");
+        addBomb(onIt, 2, Point.of(2, 1), Direction.UP);
+        command(onIt, 9, "DASH RIGHT");
+        Explosion explosion = onlyExplosion(onIt.playTurn(1));
+        assertEquals(0, explosion.getSubStep(), "trap: before the bombs roll");
+        assertEquals(Point.of(2, 1), explosion.getImpact());
+        assertEquals(List.of(9), explosion.getStunnedRobotIds());
+        assertEquals(Rules.STUN_DURATION, onIt.getRobot(9).getStun());
+    }
+
+    @Test
+    void attackerHitByABombJustAfterSwappingHasStillSwapped() {
+        GameState state = state("d...a.D");
+        addBomb(state, 3, Point.of(6, 0), Direction.LEFT);
+        command(state, 6, "SWAP");
+        TurnResult result = state.playTurn(1);
+        assertEquals(1, result.getSwaps().size(), "swaps are resolved before the bombs");
+        assertEquals(Point.of(4, 0), state.getRobot(6).getPosition());
+        Explosion explosion = onlyExplosion(result);
+        assertEquals(Point.of(4, 0), explosion.getImpact());
+        assertEquals(List.of(6), explosion.getStunnedRobotIds());
+        assertEquals(Rules.STUN_DURATION, state.getRobot(6).getStun());
+        assertEquals(Rules.SWAP_COOLDOWN, state.getRobot(6).getSwapCooldown());
+        assertEquals('0', row(state).charAt(0), "the painter paints its new square");
+    }
+
+    @Test
+    void stunsDoNotAddUpABombHitSetsTheStunToThree() {
+        GameState again = state(
+                ".....",
+                "..A..",
+                ".....");
+        again.getRobot(3).setStun(2);
+        addBomb(again, 2, Point.of(4, 1), Direction.LEFT);
+        again.playTurn(1);
+        assertEquals(Rules.STUN_DURATION, again.getRobot(3).getStun(), "hit while stunned: reset to 3, not 1 + 3");
+
+        GameState twice = state(
+                ".....",
+                "..A..",
+                ".....");
+        addBomb(twice, 2, Point.of(4, 1), Direction.LEFT);
+        addBomb(twice, 2, Point.of(0, 1), Direction.RIGHT);
+        TurnResult result = twice.playTurn(1);
+        assertEquals(2, result.getExplosions().size());
+        result.getExplosions().forEach(e -> assertEquals(List.of(3), e.getStunnedRobotIds()));
+        assertEquals(Rules.STUN_DURATION, twice.getRobot(3).getStun(), "two bombs: still 3");
+    }
+
+    @Test
+    void painterStandingOnAConeSquareContestsAnEnemyConeAndGetsAnAllyOne() {
+        GameState enemy = state(
+                "..a...",
+                "#.....",
+                "......");
+        addBomb(enemy, 3, Point.of(2, 1), Direction.LEFT);
+        Explosion explosion = onlyExplosion(enemy.playTurn(1));
+        assertEquals(Point.of(1, 1), explosion.getImpact());
+        assertTrue(explosion.getCone().contains(Point.of(2, 0)));
+        assertArrayEquals(new String[]{"......", "#33...", "..3..."}, rows(enemy),
+                "the square of the painter is claimed by both teams: it keeps its colour");
+
+        GameState ally = state(
+                "..a...",
+                "#.....",
+                "......");
+        addBomb(ally, 2, Point.of(2, 1), Direction.LEFT);
+        ally.playTurn(1);
+        assertArrayEquals(new String[]{"..0...", "#22...", "..2..."}, rows(ally));
+    }
 }
