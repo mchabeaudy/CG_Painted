@@ -8,7 +8,7 @@ Not run by hand: gen.py imports make() and composes the PNGs of statement-assets
 import os
 import sys
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageDraw
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 ART = os.path.join(ROOT, 'src/main/resources/view/assets')

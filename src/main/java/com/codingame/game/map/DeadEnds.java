@@ -14,12 +14,10 @@ public final class DeadEnds {
     private DeadEnds() {
     }
 
-    /** Length of the dead-end corridor starting at the tip (x, y), capped at {@code cap + 1}. */
-    public static int corridorLength(MapGrid grid, int x, int y, int cap) {
-        return corridor(grid, x, y, cap).size();
-    }
-
-    /** Squares (flat indexes) of the corridor starting at the dead-end tip (x, y). */
+    /**
+     * Squares (flat indexes y * width + x) of the corridor starting at the dead-end tip (x, y); the
+     * walk stops after {@code cap + 1} squares, which is enough to tell a corridor is too long.
+     */
     private static List<Integer> corridor(MapGrid grid, int x, int y, int cap) {
         int w = grid.getWidth();
         List<Integer> path = new ArrayList<>();
@@ -121,7 +119,7 @@ public final class DeadEnds {
         for (int y = 0; y < grid.getHeight(); y++) {
             for (int x = 0; x < grid.getWidth(); x++) {
                 if (grid.isFree(x, y) && grid.freeNeighbours(x, y) == 1) {
-                    best = Math.max(best, corridorLength(grid, x, y, cap));
+                    best = Math.max(best, corridor(grid, x, y, cap).size());
                 }
             }
         }
