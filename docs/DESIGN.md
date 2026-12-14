@@ -51,7 +51,7 @@ and its next turn). League 2 gives the attacker its paint weapon (bombs) and the
 Constants (`Rules`): `MAX_TURNS = 100`, `BOMB_COOLDOWN = 8`, `STUN_DURATION = 3`, `BOMB_SPEED = 2`
 (squares per turn), `MIN_FUSE = 1`, `NO_FUSE = -1`, `DASH_COOLDOWN = 2`, `DASH_RANGE = 4`,
 `TACKLE_STUN = 1`, `SWAP_COOLDOWN = 6`, `PAINTER_DASH_RANGE = 2`, `PAINTER_DASH_COOLDOWN = 5`. Bomb cooldown 8 and dash cooldown 2 (were 7 and 3) come from
-docs/lab/exp6: they make painter hunting competitive with pure territory bombing.
+docs/lab, experiment 6: they make painter hunting competitive with pure territory bombing.
 
 Before the turn is resolved the referee sends its input to every player still in the game, reads
 every output, and removes the robots of the players that crashed this turn. If a whole team is

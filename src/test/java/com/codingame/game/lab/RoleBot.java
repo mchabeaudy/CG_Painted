@@ -17,7 +17,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Role-aware lab bot (born in exp4, docs/lab/exp4_roles.txt): plays the painter or the attacker seat, as
+ * Role-aware lab bot (born in experiment 4, see docs/lab/README.md): plays the painter or the attacker seat, as
  * the initial input says.
  *
  * <ul>

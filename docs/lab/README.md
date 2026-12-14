@@ -2,7 +2,8 @@
 
 The lab is how the rules of Painted were chosen: scripted bots play thousands of in-process games on the
 same maps as the real referee and the design metrics (win rates, paint share, stuns, lead changes...) are
-compared between rule variants. This folder keeps the raw results of every experiment as history.
+compared between rule variants. This page summarises every experiment; the raw outputs were removed from the
+repository and remain in the git history (`git show 9b269e3:docs/lab/<file>`).
 
 **What is current.** The game as it is today is described in [`../DESIGN.md`](../DESIGN.md). Experiments 1 to 5
 tested rule variants that were removed from the engine afterwards (`RuleOptions`, relay, wake-up, duo, amplifier,
@@ -11,14 +12,14 @@ and 7 were measured with the real rules and can be reproduced with the commands 
 
 ## Index
 
-| # | Raw results | Question | Verdict |
+| # | Raw results (git history) | Question | Verdict |
 |---|---|---|---|
-| 1-2 | [exp1](exp1.txt), [exp2](exp2.txt) | Baseline 2v2 (cooldown 5, stun 2): bot pool, fairness, bomb vs PAINT, ally mechanics, map coverage | Engine fair; bomb dominant; relay / duo / wake-up unused |
-| 3 | [exp3](exp3_amplifier.txt) | Automatic relay + charged bomb ("amplifier") | Rejected |
-| 4 | [exp4](exp4_roles.txt) | Roles: painter (auto-paint, no bomb) + attacker (BOMB, DASH, BARRIER, SWAP) | **Adopted** (BOMB + DASH + SWAP) |
-| 5 | [exp5](exp5_crates.txt) | Destructible / pushable crates (replacing BARRIER) | Rejected |
-| 6 | [exp6](exp6_balance_complexity.txt) | Balance review of the real game + complexity evaluation | BOMB cooldown 7 -> 8, DASH cooldown 3 -> 2 **adopted** |
-| 7 | [exp7](exp7_painter_dash.txt) | Painter dash (league 2+, range 2, cooldown 5, no tackle, paints its trail) | **Adopted** |
+| 1-2 | `exp1.txt`, `exp2.txt` | Baseline 2v2 (cooldown 5, stun 2): bot pool, fairness, bomb vs PAINT, ally mechanics, map coverage | Engine fair; bomb dominant; relay / duo / wake-up unused |
+| 3 | `exp3_amplifier.txt` | Automatic relay + charged bomb ("amplifier") | Rejected |
+| 4 | `exp4_roles.txt` | Roles: painter (auto-paint, no bomb) + attacker (BOMB, DASH, BARRIER, SWAP) | **Adopted** (BOMB + DASH + SWAP) |
+| 5 | `exp5_crates.txt` | Destructible / pushable crates (replacing BARRIER) | Rejected |
+| 6 | `exp6_balance_complexity.txt` | Balance review of the real game + complexity evaluation | BOMB cooldown 7 -> 8, DASH cooldown 3 -> 2 **adopted** |
+| 7 | `exp7_painter_dash.txt` | Painter dash (league 2+, range 2, cooldown 5, no tackle, paints its trail) | **Adopted** |
 
 Win rates count draws as half; "mirror" runs give team 1 the symmetric image of team 0 (fairness probe).
 

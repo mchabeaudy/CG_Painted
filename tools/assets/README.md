@@ -16,8 +16,7 @@ The other files of `src/main/resources/view/assets` are not generated: `backgrou
 
 ## Covers
 
-`make_cover.py` builds the CodinGame cover images into `covers/` (`cover_1920x1080.png` 16:9 main cover,
-`banner_1920x480.png`, `thumb_1024x1024.png`) from `cover_source.jpg`, a board crop of the real viewer (league 3
+`make_cover.py` builds the CodinGame cover `covers/cover_1920x1080.png` (16:9, the recommended size) from `cover_source.jpg`, a board crop of the real viewer (league 3
 `demo.js` replay, turn 44, Playwright screenshot at deviceScaleFactor 4, HUD cropped). The title and tagline use the
 game bitmap font `americanCaptain` over a dark gradient.
 
