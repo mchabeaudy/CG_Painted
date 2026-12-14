@@ -13,7 +13,6 @@ import com.codingame.game.model.Point;
 import com.codingame.game.model.Role;
 import com.codingame.game.model.Rules;
 import java.util.Random;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -85,7 +84,6 @@ class ParserEdgeCaseTest {
     }
 
     @Test
-    @Disabled("BUG(low): the 40 character cut is done in UTF-16 units and can split an emoji, leaving a lone surrogate")
     void truncationNeverCutsACharacterInHalf() throws InvalidAction {
         // "Any text after the command is displayed above the robot (max 40 characters)"
         String message = ActionParser.parse("WAIT " + "a".repeat(39) + "\uD83D\uDE00", 1, A).getMessage();
@@ -105,7 +103,6 @@ class ParserEdgeCaseTest {
     }
 
     @Test
-    @Disabled("BUG(low): MOVE with a 10-digit coordinate that fits an int (1000000000) crashes instead of 'no move'")
     void farAwayCoordinatesThatFitAnIntAreOutsideTheMapNotInvalid() throws InvalidAction {
         // "No move if the target is a wall, outside the map, unreachable or the robot's own square."
         assertEquals(Point.of(1_000_000_000, 0), ActionParser.parse("MOVE 1000000000 0", 1, P).getTarget());
@@ -130,7 +127,6 @@ class ParserEdgeCaseTest {
     }
 
     @Test
-    @Disabled("BUG(low): a fuse of 10 digits that fits an int (1000000000) is refused although it is a positive integer")
     void anyPositiveIntFuseIsAccepted() throws InvalidAction {
         // "Optional fuse, a positive integer"
         assertEquals(1_000_000_000, ActionParser.parse("BOMB UP 1000000000", 2, A).getFuse());
