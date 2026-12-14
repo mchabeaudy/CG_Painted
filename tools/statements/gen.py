@@ -326,7 +326,7 @@ def roles_section():
          'Vous êtes le joueur <var>myId</var>. Les joueurs %s et %s sont <b>peintres</b>, les joueurs %s et %s '
          'sont <b>attaquants</b> : chaque équipe a donc un joueur de chaque rôle et <b>votre allié a toujours l\'autre '
          'rôle</b>. Votre rôle est donné en entrée (<var>myRole</var>) ; seules les commandes de votre rôle sont '
-         'acceptées. Chacun des robots que vous contrôlez a ce rôle.' % (c(0), c(1), c(2), c(3))),
+         'acceptées. Les robots que vous contrôlez ont tous le même rôle.' % (c(0), c(1), c(2), c(3))),
        painter, attacker, legend())
 
 # ---------------------------------------------------------------- rules
