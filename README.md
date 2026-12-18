@@ -62,4 +62,14 @@ src/test/java           unit tests, Main (local launcher), DemoExporter, BossAre
 src/test/resources/bots sample player bots compiled by the tests
 ```
 
-CI (`.github/workflows/ci.yml`) compiles every boss and runs `mvn verify` on each push and pull request.
+CI (`.github/workflows/ci.yml`) compiles the bosses when present and runs `mvn verify` on each push and pull request.
+
+## Public and private repositories
+
+The league bosses are the hidden opponents players must beat, so their code is not public. The private
+repository `CG_Painted_private` is the source of truth and holds everything, bosses included
+(`config/levelN/Boss.java`, `tools/bosses/Boss.template.java`); the CodinGame contribution is built from
+it. The public repository `CG_Painted` is the same project without the boss code: it serves the statement
+images and the referee source linked from the statement. Without the bosses, the boss games of
+`SimulationTest` skip themselves. Publish with `tools/sync_public.sh <public checkout>` from the private
+repository, then push the public checkout.
