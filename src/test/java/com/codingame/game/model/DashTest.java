@@ -212,7 +212,7 @@ class DashTest {
         command(tackled, 0, "DASH RIGHT");
         command(tackled, 9, "DASH LEFT");
         TurnResult result = tackled.playTurn(1);
-        assertEquals(List.of(0), result.getTackledRobotIds(), "the attacker's tackle wins, the painter still slid");
+        assertEquals(List.of(0), result.getTackledRobotIds(), "the attacker's tackle wins: the painter slid one square, then was tackled");
         assertEquals("....", row(tackled), "a knocked out painter paints no trail either");
     }
 
@@ -226,17 +226,101 @@ class DashTest {
     }
 
     @Test
-    void dasherStopsAgainstARobotThatLeavesDuringTheSameSubStepAndTacklesIt() {
-        // positions are those at the start of each sub-step: the chaser stops at once and tackles the
-        // enemy dasher in front of it, which still slides its whole dash
+    void dasherFollowsARobotDashingAwayInTheSameDirection() {
+        // dash in file: the occupant of the next square leaves it during the sub-step, in the same direction
         GameState state = state("dD.....");
         command(state, 6, "DASH RIGHT");
         command(state, 9, "DASH RIGHT");
         TurnResult result = state.playTurn(1);
-        assertEquals(Point.of(0, 0), state.getRobot(6).getPosition());
+        assertEquals(Point.of(4, 0), state.getRobot(6).getPosition());
         assertEquals(Point.of(5, 0), state.getRobot(9).getPosition());
+        assertTrue(result.getTackledRobotIds().isEmpty());
+    }
+
+    @Test
+    void wholeFileOfDashersAdvancesTogether() {
+        GameState state = state("adD.......");
+        command(state, 0, "DASH RIGHT");
+        command(state, 6, "DASH RIGHT");
+        command(state, 9, "DASH RIGHT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(Point.of(2, 0), state.getRobot(0).getPosition(), "the painter's range is 2");
+        assertEquals(Point.of(5, 0), state.getRobot(6).getPosition());
+        assertEquals(Point.of(6, 0), state.getRobot(9).getPosition());
+        assertTrue(result.getTackledRobotIds().isEmpty());
+        assertEquals(".00.......", row(state), "the painter paints its trail");
+    }
+
+    @Test
+    void fileStopsBehindALeaderBlockedByAWallAndTheChaserTacklesIt() {
+        GameState state = state("edD#..");
+        command(state, 7, "DASH RIGHT");
+        command(state, 6, "DASH RIGHT");
+        command(state, 9, "DASH RIGHT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(Point.of(0, 0), state.getRobot(7).getPosition());
+        assertEquals(Point.of(1, 0), state.getRobot(6).getPosition());
+        assertEquals(Point.of(2, 0), state.getRobot(9).getPosition());
+        assertEquals(List.of(9), result.getTackledRobotIds(), "the leader stays: the attacker behind it tackles it");
+    }
+
+    @Test
+    void followerStopsWhenItsLeaderIsContested() {
+        GameState file = state("ad.D..");
+        command(file, 0, "DASH RIGHT");
+        command(file, 6, "DASH RIGHT");
+        command(file, 9, "DASH LEFT");
+        TurnResult result = file.playTurn(1);
+        assertEquals(Point.of(1, 0), file.getRobot(6).getPosition(), "contested square: the leader stops");
+        assertEquals(Point.of(0, 0), file.getRobot(0).getPosition(), "so its follower does not move");
+        assertEquals(Point.of(3, 0), file.getRobot(9).getPosition());
+        assertTrue(result.getTackledRobotIds().isEmpty());
+    }
+
+    @Test
+    void followerStopsWhenItsLeaderIsTackledFromTheSide() {
+        GameState state = state(
+                ".D...",
+                "ad...",
+                ".....");
+        command(state, 0, "DASH RIGHT");
+        command(state, 6, "DASH RIGHT");
+        command(state, 9, "DASH DOWN");
+        TurnResult result = state.playTurn(1);
+        assertEquals(List.of(6), result.getTackledRobotIds());
+        assertEquals(Point.of(1, 1), state.getRobot(6).getPosition(), "tackled: it does not move");
+        assertEquals(Point.of(0, 1), state.getRobot(0).getPosition(), "its follower cannot enter its square");
+        assertEquals(Point.of(1, 0), state.getRobot(9).getPosition());
+    }
+
+    @Test
+    void tackledDasherStopsAtOnceAndTacklesNobodyAfterwards() {
+        GameState state = state(
+                "......",
+                "dD....",
+                "......",
+                ".a....",
+                "......");
+        // D faces down and would slide 1 square then tackle the painter; d tackles it first
+        command(state, 6, "DASH RIGHT");
+        command(state, 9, "DASH DOWN");
+        TurnResult result = state.playTurn(1);
         assertEquals(List.of(9), result.getTackledRobotIds());
-        assertEquals(Rules.TACKLE_STUN, state.getRobot(9).getStun());
+        assertEquals(Point.of(1, 1), state.getRobot(9).getPosition());
+        assertEquals(Point.of(0, 1), state.getRobot(6).getPosition());
+        assertEquals(0, state.getRobot(0).getStun());
+    }
+
+    @Test
+    void headOnDashersOutOfRangeStopAdjacentWithoutTackling() {
+        // 8 empty squares: each slides its 4 squares and they end side by side, no fifth sub-step
+        GameState state = state("d........D");
+        command(state, 6, "DASH RIGHT");
+        command(state, 9, "DASH LEFT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(Point.of(4, 0), state.getRobot(6).getPosition());
+        assertEquals(Point.of(5, 0), state.getRobot(9).getPosition());
+        assertTrue(result.getTackledRobotIds().isEmpty());
     }
 
     @Test

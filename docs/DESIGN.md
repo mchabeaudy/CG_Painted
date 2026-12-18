@@ -75,11 +75,22 @@ out, the game ends there. Then, in this order (`GameState.playTurn`, one phase c
    `DASH_RANGE` squares (a **painter**, league 2+: `PAINTER_DASH_RANGE`) in a straight line, one square per sub-step, all dashers at the same time.
    In each sub-step, with the positions at its start: a dasher whose next square is a wall or
    outside the board stops; a dasher whose next square holds a robot stops, and if that robot is
-   an enemy it is **tackled**; several dashers entering the same square all stop; the others move
-   one square. A dash ignores portals and bombs. Every obeyed dash uses the cooldown (`DASH_COOLDOWN`, painter: `PAINTER_DASH_COOLDOWN`), even if the
-   robot could not move. A painter's dash **never tackles**: a robot (enemy or not) is just an obstacle. It is
-   simultaneous with the attackers' dashes, so a painter can be tackled by a dash of the same turn: it still
-   slides, but being knocked out it paints nothing (see step 7).
+   an enemy (and the dasher an attacker) it is **tackled**, except when that robot is itself
+   dashing in the **same direction** during this sub-step (**dash in file**): the dasher then
+   follows it into its square if it leaves it, and otherwise stops behind it (tackling it if it is
+   an enemy). Who leaves is resolved from the front of each file to its back, so a whole file
+   advances together and stops behind its first robot when that one is blocked, contested or
+   tackled. Several dashers trying to enter the same empty square all stop, nobody is tackled.
+   A robot **tackled** in a sub-step does not move in it and its dash is over (knocked out); its
+   own tackles of that same sub-step still count (two dashers can tackle each other). The others
+   move one square. A dasher that stops never slides again this turn. Consequence for head-on
+   attackers on an open row (parity): with an even number g ≤ 6 of empty squares between them
+   they meet on adjacent squares and tackle each other; with an odd number g ≤ 7 they both stop
+   one square apart; with g = 8 each slides its 4 squares and they end adjacent without a tackle.
+   A dash ignores portals and bombs. Every obeyed dash uses the cooldown (`DASH_COOLDOWN`, painter: `PAINTER_DASH_COOLDOWN`), even if the
+   robot could not move. A painter's dash **never tackles**: a robot (enemy or not) is just an obstacle (but a
+   painter can be followed in file). It is simultaneous with the attackers' dashes, so a painter can be tackled
+   by a dash of the same turn: it stops at once and, being knocked out, paints nothing (see step 7).
 5. **Swaps** (`SwapPhase`). Every `SWAP` with swap cooldown 0, from a robot not tackled this turn,
    exchanges the robot's square with a painter robot of its team: in increasing robot id order,
    each attacker robot takes the closest painter robot of its team (Manhattan distance, ties:
@@ -164,9 +175,10 @@ from the spawns of player `myId xor 1`). A robot of team 1 thus takes exactly th
 the path a team 0 robot takes toward the mirrored target (`TeamSymmetryTest` plays mirrored random
 commands for both teams and checks that the game stays symmetric).
 
-The fuse is the third word when it starts like a number (a digit, or `+`/`-` followed by a
-digit); it must then be an integer ≥ 1 (`BOMB UP 0`, `BOMB UP -2`, `BOMB UP 1.5` are invalid).
-Otherwise the third word starts the message (`BOMB UP go` has no fuse).
+The fuse is the third word when it is a positive integer written with digits only (no sign;
+`007` is 7); it must then fit a 32-bit integer (`BOMB UP 2147483648` is invalid, like `MOVE` with too
+big coordinates). Any other third word starts the message: `BOMB UP go`, `BOMB UP +3`, `BOMB UP 0`,
+`BOMB UP -2`, `BOMB UP 1.5` have no fuse.
 
 Invalid commands (unknown keyword, missing/invalid parameter, command not available in the league,
 attacker command from a painter: "a PAINTER cannot use BOMB"; `DASH` from a painter in league 1: "not available in this league") crash the player with a clear

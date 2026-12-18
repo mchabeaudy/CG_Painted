@@ -116,8 +116,16 @@ class ActionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"BOMB UP 0", "BOMB UP -2", "BOMB UP 1.5", "BOMB UP 3x", "BOMB UP 9999999999"})
-    void invalidFusesAreRejected(String input) {
+    @ValueSource(strings = {"BOMB UP 0", "BOMB UP -2", "BOMB UP +3", "BOMB UP 1.5", "BOMB UP 3x"})
+    void wordThatIsNotAPositiveIntegerStartsTheMessage(String input) throws InvalidAction {
+        Action action = ActionParser.parse(input, 2, ATTACKER);
+        assertEquals(Rules.NO_FUSE, action.getFuse());
+        assertEquals(input.split(" ")[2], action.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BOMB UP 2147483648", "BOMB UP 9999999999", "BOMB UP 123456789012345678901234567890"})
+    void fuseTooBigForAnIntIsInvalid(String input) {
         InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse(input, 2, ATTACKER));
         assertTrue(error.getMessage().contains("fuse"), error.getMessage());
     }
