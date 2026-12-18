@@ -20,7 +20,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <div class="statement-section statement-rules">
 <h1><span class="icon icon-rules">&nbsp;</span> <span>Two roles</span></h1>
 <div class="statement-rules-content">
-<p>You are player <var>myId</var>. Players <const>0</const> and <const>1</const> are <b>painters</b>, players <const>2</const> and <const>3</const> are <b>attackers</b>, so every team has one of each and <b>your ally always has the other role</b>. Your role is given in the input (<var>myRole</var>); only the commands of your role are accepted. The robots you control have the same role.</p>
+<p>You are player <var>myId</var>. Players <const>0</const> and <const>1</const> are <b>painters</b>, players <const>2</const> and <const>3</const> are <b>attackers</b>, so every team has one of each and <b>your ally always has the other role</b>. Your role is given in the input (<var>myRole</var>); only the commands of your role are accepted.</p>
 <div style="display: flex; flex-wrap: wrap; margin: 6px -6px;">
 <div style="flex: 1 1 300px; min-width: 0; margin: 6px; padding: 10px 14px 6px 14px; border: 2px solid #2bb3a3; border-radius: 8px; background: rgba(43, 179, 163, .10);">
 <div style="font-size: 20px; font-weight: 700; color: #2bb3a3; letter-spacing: 1px;">PAINTER <span style="font-size: 12px; font-weight: 400; letter-spacing: 0;">(<var>myRole</var> = 0)</span></div>
@@ -81,20 +81,29 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH and tackle</h3>
 <ul>
-<li><action>DASH</action> <var>dir</var> slides the robot in a straight line, up to <const>4</const> squares, one square at a time. Cooldown: <const>2</const> turns (one dash every <const>3</const> turns). It stops before a wall, the map edge or <b>any robot</b>.</li>
-<li>If the robot it stops against is an <b>enemy</b>, it is <b>tackled</b> and <b>stunned for <const>1</const> turn</b>.</li>
-<li>A tackled painter does not paint on the turn of the tackle <b>and</b> loses its next turn: a tackle costs it two squares of paint.</li>
-<li>All dashers slide at the same time, one square per sub-step, with the positions of the robots at the start of the sub-step: a dasher stops if its next square holds a robot, even one that leaves it during that sub-step (an enemy there is tackled, even if it keeps dashing). Dashers trying to enter the same empty square all stop in front of it, and nobody is tackled. So two enemy attackers dashing towards each other tackle each other if they become adjacent, but both just stop if they reach the two sides of the same empty square.</li>
+<li><action>DASH</action> <var>dir</var> slides the robot in a straight line, up to <const>4</const> squares, one square at a time. It stops before a wall, the map edge or a robot (see below). Cooldown: <const>2</const> turns.</li>
+<li>All dashers slide at the same time, one square per sub-step.</li>
+<li>A dasher cannot enter a square occupied at the start of the sub-step, even if its occupant is also dashing during that sub-step, with one exception: if the occupant is dashing <b>in the same direction</b> and leaves the square during that sub-step, the dasher follows it (robots dashing in single file advance together). Otherwise the dasher stops, and the occupant is <b>tackled</b> if it is an enemy.</li>
+<li>Dashers trying to enter the same empty square all stop in front of it, and nobody is tackled.</li>
+<li>For example, two enemy attackers dashing towards each other along a clear line, with <const>2</const> empty squares between them, become adjacent after one sub-step and tackle each other in the next one; with <const>3</const> empty squares between them, they both stop one square apart. In general, they tackle each other when an even number of empty squares (at most <const>6</const>) separates them, and both stop one square apart when that number is odd (at most <const>9</const>).</li>
+<li>A tackled enemy is <b>knocked out</b> for the rest of the turn (if it was dashing, it stops at once) and <b>stunned</b> next turn (see <i>Knocked out and stunned</i>).</li>
 </ul>
-<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Stunned</h3>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Knocked out and stunned</h3>
 <ul>
+<li><b>Knocked out</b>: a robot tackled by a dasher during the turn is knocked out for the rest of that turn. Actions completed before it was knocked out stand: its move, and the part of its own dash already done (it stops at once). It cannot perform any further actions (a tackled painter does not paint), and is stunned from the next turn.</li>
 <li><b>Stunned</b> (<var>stun</var> &gt; <const>0</const> in the input): the robot <b>ignores its whole command</b> this turn and, if it is a painter, <b>does not paint</b>. Stun lasts <const>1</const> turn after a tackle.</li>
-<li>Stuns <b>do not add up</b>: a tackled robot gets a stun of <const>1</const>, unless its remaining stun is longer.</li>
+<li>Stuns <b>do not add up</b>: a tackled robot gets a stun of <const>1</const>.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Cooldowns</h3>
 <ul>
-<li>Cooldowns are given in the input: an action is ready when its cooldown is <const>0</const>. Using it sets its cooldown; every cooldown goes down by <const>1</const> at the end of each turn otherwise. A cooldown <var>c</var> set on turn <var>t</var> reads <var>c</var> on turn <var>t</var>+1 and <const>0</const> on turn <var>t</var>+<var>c</var>+1.</li>
+<li>Cooldowns are given in the input: an action is ready when its cooldown is <const>0</const>. Using it sets its cooldown; every cooldown goes down by <const>1</const> at the end of each turn otherwise. A cooldown <var>c</var> means its action can be used every <var>c</var>+1 turns. For example, a cooldown <var>c</var> set on turn <var>t</var> means its action can be used again on turn <var>t</var>+<var>c</var>+1.</li>
 <li>A command on cooldown is valid and does nothing.</li>
+</ul>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Invalid and ignored commands</h3>
+<ul>
+<li>An <b>invalid command</b> includes an unknown keyword, a missing or invalid direction/coordinates, a command from the other role (e.g. a painter sending <action>DASH</action>) or a command not yet available in this league.</li>
+<li>An invalid command or timeout causes a <b>crash</b>: your robots disappear (they stop being obstacles), your paint stays and counts for your team. The game continues. If both players of a team crash, the game ends and that team scores <const>-1</const>.</li>
+<li>A command on cooldown, or sent by a stunned robot, is valid and simply does nothing.</li>
 </ul>
 </div>
 </div>
@@ -111,7 +120,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <div class="icon lose"></div>
 <div class="blk">
 <div class="title">Loss Conditions</div>
-<div class="text">Your program times out or outputs an invalid command, or the enemy team has more squares.</div>
+<div class="text">Your program times out or outputs an invalid command (see <i>Invalid and ignored commands</i>), or the enemy team has more squares.</div>
 </div>
 </div>
 
@@ -179,12 +188,6 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <ul>
 <li>Keywords are case-insensitive.</li>
 <li>Any text after the command is displayed above the robot (max <const>40</const> characters).</li>
-</ul>
-<p>Errors:</p>
-<ul>
-<li>Invalid command: <b>crash</b>. This includes an unknown keyword, a missing or invalid direction/coordinates/fuse, a command from the other role (e.g. a painter sending <action>DASH</action>) or not yet available in this league.</li>
-<li>A command on cooldown, or sent by a stunned robot, is valid and simply does nothing.</li>
-<li><b>Crash</b> (invalid command or timeout): your robots disappear (they stop being obstacles), your paint stays and counts for your team. The game continues. If both players of a team crash, the game ends and that team scores <const>-1</const>.</li>
 </ul>
 </div>
 </div>

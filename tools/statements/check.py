@@ -3,7 +3,8 @@
 - balanced tags, every <img> with a path uses the assets base URL;
 - CodinGame conventions asked by the reviewers: leagues are named Wood 3/2/1 (Bois in French), commands use
   <action> (never <b>), protocol lines start with a statement-lineno span without a bullet before it, and
-  statements have the Expert rules (icon-expertrules) and Game Protocol (icon-protocol) sections.
+  statements have the Expert rules (icon-expertrules) and Game Protocol (icon-protocol) sections and the rule
+  sub-sections that other sections link to by name.
 """
 import sys
 from html.parser import HTMLParser
@@ -48,7 +49,10 @@ for f in sys.argv[1:]:
     p.err += ['league named by number: %r' % m for m in re.findall(r'(?i)\b(?:league|ligue)\s+\d', text)]
     p.err += ['command in <b>: %s' % m for m in re.findall(r'<b>%s</b>' % COMMANDS, txt)]
     if 'statement_' in f:
-        for needed in ('icon-protocol', 'icon-expertrules', 'Wood' if f.endswith('_en.html') else 'Bois'):
+        en = f.endswith('_en.html')
+        linked = (('Knocked out and stunned', 'Invalid and ignored commands', 'DASH and tackle') if en else
+                  ('K.O. et étourdi', 'Commandes invalides et ignorées', 'DASH et plaquage'))
+        for needed in ('icon-protocol', 'icon-expertrules', 'Wood' if en else 'Bois') + linked:
             if needed not in txt:
                 p.err.append('missing %s' % needed)
     ok = not p.err and not p.stack
