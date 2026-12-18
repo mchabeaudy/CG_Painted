@@ -28,6 +28,9 @@ import org.junit.jupiter.params.provider.ValueSource;
  * own JVM like on CodinGame: every boss compiles, plays clean games and answers in time; crashes
  * remove a player without ending the game. The win rates use {@link BossArena}, a light referee
  * much faster than the CodinGame runner (checked against it by {@link #arenaPlaysLikeTheReferee()}).
+ *
+ * <p>The bosses are kept out of the public repository (they are the hidden opponents of the leagues):
+ * without them this class is skipped. The private repository runs it.
  */
 class SimulationTest {
 
@@ -38,6 +41,8 @@ class SimulationTest {
 
     @BeforeAll
     static void compileBossesAndTestBots() throws IOException {
+        assumeTrue(Files.exists(Paths.get("config", "level1", "Boss.java")),
+                "league bosses not present (public repository): boss games skipped");
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         for (int level = 1; level <= League.LEAGUE_COUNT; level++) {
             compile(compiler, Paths.get("config", "level" + level, "Boss.java"), "boss" + level);

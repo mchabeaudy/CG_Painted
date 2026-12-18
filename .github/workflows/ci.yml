@@ -20,9 +20,10 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Compile league bosses
+      - name: Compile league bosses (private repository only)
         run: |
           for level in config/level*/; do
+            [ -f "$level/Boss.java" ] || continue
             mkdir -p "target/bosses/$(basename "$level")"
             javac -d "target/bosses/$(basename "$level")" "$level/Boss.java"
           done
