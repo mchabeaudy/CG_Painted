@@ -35,11 +35,11 @@ class StatementConstantsTest {
         for (int level = 1; level <= 3; level++) {
             String html = new String(Files.readAllBytes(Paths.get("config", "level" + level, "statement_en.html")),
                     StandardCharsets.UTF_8);
-            assertTrue(html.contains("Cooldown: <const>" + Rules.DASH_COOLDOWN + "</const> turns (one dash every <const>"
-                    + (Rules.DASH_COOLDOWN + 1) + "</const> turns)"), "level " + level);
+            assertTrue(html.contains("Cooldown: <const>" + Rules.DASH_COOLDOWN + "</const> turns."), "level " + level);
             if (level >= 2) {
-                assertTrue(html.contains("Cooldown: <const>" + Rules.BOMB_COOLDOWN + "</const> turns (one bomb every <const>"
-                        + (Rules.BOMB_COOLDOWN + 1) + "</const> turns)"), "level " + level);
+                assertTrue(html.contains("Cooldown: <const>" + Rules.BOMB_COOLDOWN + "</const> turns."), "level " + level);
+                assertTrue(html.contains("Cooldown: <const>" + Rules.PAINTER_DASH_COOLDOWN + "</const> turns."),
+                        "level " + level);
             }
         }
     }

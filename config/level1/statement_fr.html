@@ -20,7 +20,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <div class="statement-section statement-rules">
 <h1><span class="icon icon-rules">&nbsp;</span> <span>Deux rôles</span></h1>
 <div class="statement-rules-content">
-<p>Vous êtes le joueur <var>myId</var>. Les joueurs <const>0</const> et <const>1</const> sont <b>peintres</b>, les joueurs <const>2</const> et <const>3</const> sont <b>attaquants</b>&nbsp;: chaque équipe a donc un joueur de chaque rôle et <b>votre allié a toujours l’autre rôle</b>. Votre rôle est donné en entrée (<var>myRole</var>)&nbsp;; seules les commandes de votre rôle sont acceptées. Les robots que vous contrôlez ont tous le même rôle.</p>
+<p>Vous êtes le joueur <var>myId</var>. Les joueurs <const>0</const> et <const>1</const> sont <b>peintres</b>, les joueurs <const>2</const> et <const>3</const> sont <b>attaquants</b>&nbsp;: chaque équipe a donc un joueur de chaque rôle et <b>votre allié a toujours l’autre rôle</b>. Votre rôle est donné en entrée (<var>myRole</var>)&nbsp;; seules les commandes de votre rôle sont acceptées.</p>
 <div style="display: flex; flex-wrap: wrap; margin: 6px -6px;">
 <div style="flex: 1 1 300px; min-width: 0; margin: 6px; padding: 10px 14px 6px 14px; border: 2px solid #2bb3a3; border-radius: 8px; background: rgba(43, 179, 163, .10);">
 <div style="font-size: 20px; font-weight: 700; color: #2bb3a3; letter-spacing: 1px;">PEINTRE <span style="font-size: 12px; font-weight: 400; letter-spacing: 0;">(<var>myRole</var> = 0)</span></div>
@@ -81,20 +81,29 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH et plaquage</h3>
 <ul>
-<li><action>DASH</action> <var>dir</var> fait glisser le robot en ligne droite, jusqu’à <const>4</const> cases, une case à la fois. Recharge&nbsp;: <const>2</const> tours (un dash tous les <const>3</const> tours). Il s’arrête avant un mur, le bord de la carte ou <b>n’importe quel robot</b>.</li>
-<li>Si le robot contre lequel il s’arrête est un <b>ennemi</b>, celui-ci est <b>plaqué</b> et <b>étourdi pendant <const>1</const> tour</b>.</li>
-<li>Un peintre plaqué ne peint pas au tour du plaquage <b>et</b> perd son tour suivant&nbsp;: un plaquage lui coûte deux cases de peinture.</li>
-<li>Tous les robots qui dashent glissent en même temps, une case par sous-étape, d’après les positions des robots au début de la sous-étape&nbsp;: un robot qui dashe s’arrête si sa case suivante contient un robot, même un robot qui la quitte pendant cette sous-étape (un ennemi qui s’y trouve est plaqué, même s’il continue son dash). Des robots qui dashent vers la même case vide s’arrêtent tous devant elle, et personne n’est plaqué. Deux attaquants ennemis qui dashent l’un vers l’autre se plaquent donc mutuellement s’ils deviennent adjacents, mais s’arrêtent simplement s’ils arrivent de part et d’autre de la même case vide.</li>
+<li><action>DASH</action> <var>dir</var> fait glisser le robot en ligne droite, jusqu’à <const>4</const> cases, une case à la fois. Il s’arrête avant un mur, le bord de la carte ou un robot (voir plus bas). Recharge&nbsp;: <const>2</const> tours.</li>
+<li>Tous les robots qui dashent glissent en même temps, une case par sous-étape.</li>
+<li>Un robot qui dashe ne peut pas entrer sur une case occupée au début de la sous-étape, même si son occupant dashe lui aussi pendant cette sous-étape, à une exception près&nbsp;: si l’occupant dashe <b>dans la même direction</b> et quitte la case pendant cette sous-étape, le robot qui dashe le suit (des robots qui dashent en file indienne avancent ensemble). Sinon, le robot qui dashe s’arrête, et l’occupant est <b>plaqué</b> si c’est un ennemi.</li>
+<li>Des robots qui dashent vers la même case vide s’arrêtent tous devant elle, et personne n’est plaqué.</li>
+<li>Par exemple, deux attaquants ennemis qui dashent l’un vers l’autre sur une ligne dégagée, avec <const>2</const> cases vides entre eux, deviennent adjacents après une sous-étape et se plaquent mutuellement à la suivante&nbsp;; avec <const>3</const> cases vides entre eux, ils s’arrêtent tous les deux à une case l’un de l’autre. De manière générale, ils se plaquent quand un nombre pair de cases vides (<const>6</const> au plus) les sépare, et s’arrêtent tous les deux à une case l’un de l’autre quand ce nombre est impair (<const>9</const> au plus).</li>
+<li>Un ennemi plaqué est <b>mis K.O.</b> pour le reste du tour (s’il dashait, il s’arrête aussitôt) et <b>étourdi</b> au tour suivant (voir <i>K.O. et étourdi</i>).</li>
 </ul>
-<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Étourdi</h3>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">K.O. et étourdi</h3>
 <ul>
+<li><b>K.O.</b>&nbsp;: un robot plaqué par un robot qui dashe pendant le tour est mis K.O. pour le reste de ce tour. Les actions effectuées avant sa mise K.O. restent acquises&nbsp;: son déplacement, et la partie de son propre dash déjà effectuée (il s’arrête aussitôt). Il ne peut plus effectuer aucune action (un peintre plaqué ne peint pas), et il est étourdi à partir du tour suivant.</li>
 <li><b>Étourdi</b> (<var>stun</var> &gt; <const>0</const> en entrée)&nbsp;: le robot <b>ignore toute sa commande</b> ce tour-ci et, si c’est un peintre, <b>ne peint pas</b>. L’étourdissement dure <const>1</const> tour après un plaquage.</li>
-<li>Les étourdissements <b>ne se cumulent pas</b>&nbsp;: un robot plaqué reçoit un étourdissement de <const>1</const>, sauf si son étourdissement restant est plus long.</li>
+<li>Les étourdissements <b>ne se cumulent pas</b>&nbsp;: un robot plaqué reçoit un étourdissement de <const>1</const>.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Recharges</h3>
 <ul>
-<li>Les recharges sont données en entrée&nbsp;: une action est prête quand sa recharge vaut <const>0</const>. L’utiliser fixe sa recharge&nbsp;; sinon chaque recharge baisse de <const>1</const> à la fin de chaque tour. Une recharge <var>c</var> fixée au tour <var>t</var> vaut <var>c</var> au tour <var>t</var>+1 et <const>0</const> au tour <var>t</var>+<var>c</var>+1.</li>
+<li>Les recharges sont données en entrée&nbsp;: une action est prête quand sa recharge vaut <const>0</const>. L’utiliser fixe sa recharge&nbsp;; sinon chaque recharge baisse de <const>1</const> à la fin de chaque tour. Une recharge <var>c</var> signifie que son action peut être utilisée tous les <var>c</var>+1 tours. Par exemple, avec une recharge <var>c</var> fixée au tour <var>t</var>, l’action peut de nouveau être utilisée au tour <var>t</var>+<var>c</var>+1.</li>
 <li>Une commande en recharge est valide et ne fait rien.</li>
+</ul>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Commandes invalides et ignorées</h3>
+<ul>
+<li>Une <b>commande invalide</b> peut être un mot-clé inconnu, une direction ou des coordonnées manquantes ou invalides, une commande de l’autre rôle (par ex. un peintre qui envoie <action>DASH</action>) ou une commande pas encore disponible dans cette ligue.</li>
+<li>Une commande invalide ou un dépassement du temps imparti provoque un <b>plantage</b>&nbsp;: vos robots disparaissent (ils ne sont plus des obstacles), votre peinture reste et compte pour votre équipe. La partie continue. Si les deux joueurs d’une équipe plantent, la partie s’arrête et cette équipe obtient un score de <const>-1</const>.</li>
+<li>Une commande en recharge, ou envoyée par un robot étourdi, est valide et ne fait simplement rien.</li>
 </ul>
 </div>
 </div>
@@ -111,7 +120,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <div class="icon lose"></div>
 <div class="blk">
 <div class="title">Conditions de défaite</div>
-<div class="text">Votre programme dépasse le temps imparti ou envoie une commande invalide, ou l’équipe ennemie a plus de cases peintes.</div>
+<div class="text">Votre programme dépasse le temps imparti ou envoie une commande invalide (voir <i>Commandes invalides et ignorées</i>), ou l’équipe ennemie a plus de cases peintes.</div>
 </div>
 </div>
 
@@ -179,12 +188,6 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <ul>
 <li>Les mots-clés ne sont pas sensibles à la casse.</li>
 <li>Tout texte après la commande est affiché au-dessus du robot (<const>40</const> caractères max).</li>
-</ul>
-<p>Erreurs&nbsp;:</p>
-<ul>
-<li>Commande invalide&nbsp;: <b>plantage</b>. Cela inclut un mot-clé inconnu, une direction, des coordonnées ou une mèche manquantes ou invalides, une commande de l’autre rôle (par ex. un peintre qui envoie <action>DASH</action>) ou une commande pas encore disponible dans cette ligue.</li>
-<li>Une commande en recharge, ou envoyée par un robot étourdi, est valide et ne fait simplement rien.</li>
-<li><b>Plantage</b> (commande invalide ou temps dépassé)&nbsp;: vos robots disparaissent (ils ne sont plus des obstacles), votre peinture reste et compte pour votre équipe. La partie continue. Si les deux joueurs d’une équipe plantent, la partie s’arrête et cette équipe obtient un score de <const>-1</const>.</li>
 </ul>
 </div>
 </div>

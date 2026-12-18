@@ -15,7 +15,7 @@ loop bombCount read bombId:int bombOwner:int bombX:int bombY:int bombDirection:w
 loop robotsPerPlayer write WAIT
 
 STATEMENT
-Paint more squares than the enemy team in 100 turns! Each team has a PAINTER (paints by walking) and an ATTACKER (tackles, dashes).
+Paint more squares than the enemy team in 100 turns! Each team has a PAINTER and an ATTACKER.
 
 INPUT
 myId: your player id (0 to 3), your team is myId mod 2 and your ally is player myId xor 2
@@ -24,10 +24,10 @@ width: number of columns of the map
 height: number of rows of the map
 robotsPerPlayer: number of robots each player controls
 portalCount: number of portals (always 0 in this league)
-portalX: x of a portal
-portalY: y of a portal
-linkedX: x of the portal it leads to
-linkedY: y of the portal it leads to
+portalX: x-coordinate of a portal
+portalY: y-coordinate of a portal
+linkedX: x-coordinate of the portal it leads to
+linkedY: y-coordinate of the portal it leads to
 turn: turn number (1 to 100)
 myTeamScore: number of squares painted by your team
 opponentTeamScore: number of squares painted by the enemy team
@@ -35,17 +35,17 @@ row: one row of the map, from y=0: '#' wall, '.' neutral, '0' painted by your te
 robotCount: number of robots on the map
 robotId: id of the robot
 owner: 0 you, 1 your ally, 2 the enemy with your role, 3 the other enemy
-robotX: x of the robot (0 is the left column)
-robotY: y of the robot (0 is the top row)
+robotX: x-coordinate of the robot (0 is the left column)
+robotY: y-coordinate of the robot (0 is the top row)
 stun: number of turns the robot still ignores its commands
 bombCooldown: ATTACKER only, number of turns before the robot can launch a bomb (0 = ready)
 dashCooldown: number of turns before the robot can dash (0 = ready; a PAINTER can only dash from Wood 2)
 swapCooldown: ATTACKER only, number of turns before the robot can swap (0 = ready)
 bombCount: number of bombs on the map (always 0 in this league)
 bombId: id of the bomb
-bombOwner: same as owner
-bombX: x of the bomb
-bombY: y of the bomb
+bombOwner: owner of the bomb (0 you, 1 your ally, 2 the enemy with your role, 3 the other enemy)
+bombX: x-coordinate of the bomb
+bombY: y-coordinate of the bomb
 bombDirection: U, D, L or R
 fuse: number of squares the bomb can still roll before exploding, -1 if it has no fuse or belongs to the other team
 

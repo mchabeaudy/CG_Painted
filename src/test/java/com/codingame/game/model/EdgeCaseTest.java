@@ -147,7 +147,7 @@ class EdgeCaseTest {
 
     @Test
     void robotTeleportedOntoAnEnemyBombSetsItOff() {
-        // "a robot of the other team that ends its move, teleport, dash or swap on a bomb sets it off"
+        // "A bomb immediately explodes if an enemy robot ... occupies its square when the trap phase begins"
         GameState state = state(".aP.P..");
         addBomb(state, 3, Point.of(4, 0), Direction.UP);
         command(state, 0, "MOVE RIGHT");
@@ -250,7 +250,7 @@ class EdgeCaseTest {
 
     @Test
     void painterDashEndingOnAnEnemyBombIsHitAndPaintsNothing() {
-        // "A painter that is tackled or hit during the turn paints nothing."
+        // knocked-out table: a hit robot does not paint
         GameState state = state("a......");
         addBomb(state, 3, Point.of(2, 0), Direction.RIGHT);
         command(state, 0, "DASH RIGHT");
