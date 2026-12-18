@@ -4,6 +4,7 @@ import com.codingame.game.action.ActionType;
 import com.codingame.game.model.event.DashEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,13 +21,20 @@ import java.util.stream.Collectors;
  *
  * <ul>
  * <li>a dasher whose next square is a wall or outside the board stops;</li>
- * <li>a dasher whose next square holds a robot stops; an enemy robot there is <b>tackled</b>;</li>
- * <li>several dashers entering the same square all stop;</li>
+ * <li>a dasher whose next square holds a robot stops, and an enemy robot there is <b>tackled</b> by an
+ * attacker, except when that robot is itself dashing in the <b>same direction</b> during this sub-step
+ * (dash in file): the dasher then follows it into its square if it leaves it, and otherwise stops
+ * (tackling it if it is an enemy and the dasher an attacker);</li>
+ * <li>several dashers trying to enter the same empty square all stop, and nobody is tackled;</li>
+ * <li>a robot tackled during a sub-step does not move in it and its dash ends (knocked out); its own
+ * tackles of that same sub-step still count (two dashers can tackle each other);</li>
  * <li>the others move one square.</li>
  * </ul>
  *
- * A dash ignores portals and bombs. Every obeyed dash uses the cooldown, even when the robot could
- * not move.
+ * A dasher that stops never slides again this turn. Who leaves its square is resolved from the front of
+ * each file of same-direction dashers to its back, so a whole file advances together, and stops behind its
+ * first robot when that one is blocked, contested or tackled. A dash ignores portals and bombs. Every
+ * obeyed dash uses the cooldown, even when the robot could not move.
  */
 final class DashPhase {
 
@@ -82,13 +90,20 @@ final class DashPhase {
     private List<Robot> slideOneSquare(List<Robot> sliding, List<Robot> robots, Map<Robot, Integer> victimIds) {
         Map<Point, Robot> occupants = new HashMap<>();
         robots.forEach(r -> occupants.put(r.getPosition(), r));
+        Set<Robot> slidingSet = new HashSet<>(sliding);
         Map<Robot, Point> wanted = new LinkedHashMap<>();
+        Map<Robot, Robot> leaders = new LinkedHashMap<>();
+        Set<Robot> tackledNow = new HashSet<>();
         for (Robot robot : sliding) {
             Point next = robot.getPosition().add(robot.getAction().getDirection());
             Robot there = occupants.get(next);
             if (there != null) {
-                if (there.getTeam() != robot.getTeam() && !robot.isPainter()) {
+                if (slidingSet.contains(there)
+                        && there.getAction().getDirection() == robot.getAction().getDirection()) {
+                    leaders.put(robot, there);
+                } else if (tackles(robot, there)) {
                     victimIds.put(robot, there.getId());
+                    tackledNow.add(there);
                 }
             } else if (board.isWalkable(next)) {
                 wanted.put(robot, next);
@@ -96,13 +111,53 @@ final class DashPhase {
         }
         Map<Point, Integer> demand = new HashMap<>();
         wanted.values().forEach(p -> demand.merge(p, 1, Integer::sum));
-        List<Robot> moved = new ArrayList<>();
-        wanted.forEach((robot, next) -> {
-            if (demand.get(next) == 1) {
-                robot.setPosition(next);
-                moved.add(robot);
+        Map<Robot, Boolean> leaves = new HashMap<>();
+        for (Robot robot : sliding) {
+            leaves(robot, wanted, leaders, demand, tackledNow, leaves);
+        }
+        // a follower whose leader stays stops behind it, and tackles it if it may (the leader stays anyway)
+        leaders.forEach((robot, leader) -> {
+            if (!leaves.get(leader) && tackles(robot, leader)) {
+                victimIds.put(robot, leader.getId());
             }
         });
+        List<Robot> moved = new ArrayList<>();
+        for (Robot robot : sliding) {
+            if (leaves.get(robot)) {
+                robot.setPosition(robot.getPosition().add(robot.getAction().getDirection()));
+                moved.add(robot);
+            }
+        }
         return moved;
+    }
+
+    /** True when the dasher tackles the robot it stops against: an enemy, and the dasher is an attacker. */
+    private static boolean tackles(Robot dasher, Robot there) {
+        return there.getTeam() != dasher.getTeam() && !dasher.isPainter();
+    }
+
+    /**
+     * Whether the dasher moves one square in this sub-step: it is not tackled, and its next square is
+     * empty and wanted by no other dasher, or is left by the same-direction dasher standing on it.
+     * Memoized in {@code leaves}; files are straight lines, so the recursion always ends.
+     */
+    private static boolean leaves(Robot robot, Map<Robot, Point> wanted, Map<Robot, Robot> leaders,
+            Map<Point, Integer> demand, Set<Robot> tackledNow, Map<Robot, Boolean> leaves) {
+        Boolean known = leaves.get(robot);
+        if (known != null) {
+            return known;
+        }
+        boolean result;
+        if (tackledNow.contains(robot)) {
+            result = false;
+        } else if (wanted.containsKey(robot)) {
+            result = demand.get(wanted.get(robot)) == 1;
+        } else if (leaders.containsKey(robot)) {
+            result = leaves(leaders.get(robot), wanted, leaders, demand, tackledNow, leaves);
+        } else {
+            result = false;
+        }
+        leaves.put(robot, result);
+        return result;
     }
 }

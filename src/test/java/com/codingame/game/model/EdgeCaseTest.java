@@ -189,19 +189,33 @@ class EdgeCaseTest {
     // ------------------------------------------------------------------ dashes
 
     @Test
-    void dasherStoppingBehindAnEnemyDasherTacklesItWhileItKeepsSliding() {
-        // "a dasher stops if its next square holds a robot, even one that leaves it during that sub-step
-        // (an enemy there is tackled, even if it keeps dashing)"
+    void dasherBehindAnEnemyDashingTheSameWayFollowsItWithoutTackling() {
+        // dash in file: "unless that robot is itself dashing in the same direction and leaves the square"
         GameState state = state("Dd......");
         command(state, 9, "DASH RIGHT");
         command(state, 6, "DASH RIGHT");
         TurnResult result = state.playTurn(1);
-        assertEquals(Point.of(0, 0), pos(state, 9));
+        assertEquals(Point.of(4, 0), pos(state, 9));
         assertEquals(Point.of(5, 0), pos(state, 6));
-        assertEquals(List.of(6), result.getTackledRobotIds());
-        assertEquals(Rules.TACKLE_STUN, state.getRobot(6).getStun());
+        assertTrue(result.getTackledRobotIds().isEmpty());
+        assertEquals(0, state.getRobot(6).getStun());
         assertEquals(Rules.DASH_COOLDOWN, state.getRobot(6).getDashCooldown());
         assertEquals(Rules.DASH_COOLDOWN, state.getRobot(9).getDashCooldown());
+    }
+
+    @Test
+    void dasherBehindAnEnemyDashingAcrossItsPathTacklesIt() {
+        // "even if its occupant is also dashing": only a same-direction dasher can be followed
+        GameState state = state(
+                "dD....",
+                "......",
+                "......");
+        command(state, 6, "DASH RIGHT");
+        command(state, 9, "DASH DOWN");
+        TurnResult result = state.playTurn(1);
+        assertEquals(List.of(9), result.getTackledRobotIds());
+        assertEquals(Point.of(1, 0), pos(state, 9), "tackled at once: it does not slide");
+        assertEquals(Point.of(0, 0), pos(state, 6));
     }
 
     @Test

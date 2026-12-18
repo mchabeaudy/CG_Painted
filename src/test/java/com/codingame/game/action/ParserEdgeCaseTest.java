@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * Edge cases of the command parser against the statement ("Keywords are case-insensitive. Any text
  * after the command is displayed above the robot (max 40 characters)", invalid commands crash, the
- * fuse is the third word when it starts like a number), plus a fuzz: any line either parses or
+ * fuse is the third word when it is a positive integer without sign), plus a fuzz: any line either parses or
  * throws {@link InvalidAction}, never anything else.
  */
 class ParserEdgeCaseTest {
@@ -119,9 +119,9 @@ class ParserEdgeCaseTest {
     // ------------------------------------------------------------------ BOMB fuse
 
     @Test
-    void fuseWithPlusSignOrLeadingZerosIsAccepted() throws InvalidAction {
-        assertEquals(3, ActionParser.parse("BOMB UP +3", 2, A).getFuse());
+    void fuseWithLeadingZerosIsAccepted() throws InvalidAction {
         assertEquals(7, ActionParser.parse("BOMB UP 007", 2, A).getFuse());
+        assertEquals(7, ActionParser.parse("BOMB UP 0000000000007", 2, A).getFuse());
         assertEquals(999999999, ActionParser.parse("BOMB UP 999999999", 2, A).getFuse());
         assertEquals(Rules.MIN_FUSE, ActionParser.parse("BOMB UP 1", 2, A).getFuse());
     }
@@ -134,17 +134,20 @@ class ParserEdgeCaseTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"BOMB UP +0", "BOMB UP -0", "BOMB UP 00", "BOMB UP -1", "BOMB UP 2.", "BOMB UP 1e3",
-            "BOMB UP 3abc"})
-    void wordStartingLikeANumberMustBeAValidFuse(String input) {
-        // statement: "The word after the direction is the fuse if it starts with a digit (or +/- and a digit)"
+    @ValueSource(strings = {"BOMB UP 2147483648", "BOMB UP 02147483648", "BOMB UP 99999999999999999999"})
+    void positiveIntegerTooBigForAnIntIsAnInvalidFuse(String input) {
+        // like MOVE with too big coordinates
         InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse(input, 2, A));
         assertTrue(error.getMessage().contains("fuse"), error.getMessage());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"BOMB UP +", "BOMB UP -", "BOMB UP x3", "BOMB UP .5", "BOMB UP -x"})
-    void wordNotStartingLikeANumberIsTheMessage(String input) throws InvalidAction {
+    @ValueSource(strings = {"BOMB UP +", "BOMB UP -", "BOMB UP x3", "BOMB UP .5", "BOMB UP -x", "BOMB UP +3",
+            "BOMB UP +0", "BOMB UP -0", "BOMB UP 0", "BOMB UP 00", "BOMB UP -1", "BOMB UP 2.", "BOMB UP 1e3",
+            "BOMB UP 3abc", "BOMB UP 1.5", "BOMB UP hello"})
+    void wordThatIsNotAPositiveIntegerIsTheMessage(String input) throws InvalidAction {
+        // statement: "The first word after dir is the fuse if it is a positive integer; otherwise it is part of
+        // the text displayed above the robot"
         Action action = ActionParser.parse(input, 2, A);
         assertEquals(Rules.NO_FUSE, action.getFuse());
         assertEquals(input.split(" ")[2], action.getMessage());

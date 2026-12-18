@@ -15,15 +15,16 @@ import java.util.stream.Collectors;
  * <p>Keywords are case insensitive and extra spaces are tolerated. Anything after the parameters
  * is an optional message displayed above the robot in the viewer (truncated to
  * {@link Action#MAX_MESSAGE_LENGTH} characters). The optional fuse of BOMB is the third word when
- * it starts like a number (a digit, or a sign followed by a digit): it must then be an integer of
- * at least {@link Rules#MIN_FUSE}, otherwise the command is invalid. Any other third word starts
- * the message.
+ * it is a positive integer written with digits only (no sign; leading zeros allowed, {@code 007} is 7):
+ * it must then fit a 32-bit integer, otherwise the command is invalid (like MOVE with too big
+ * coordinates). Any other third word ({@code +3}, {@code 0}, {@code -2}, {@code 3x}, {@code 1.5},
+ * {@code hello}) starts the message.
  */
 public final class ActionParser {
 
     private static final Pattern COORDINATE = Pattern.compile("-?\\d{1,10}");
-    private static final Pattern NUMBER_LIKE = Pattern.compile("[-+]?\\d.*");
-    private static final Pattern FUSE = Pattern.compile("\\+?\\d{1,10}");
+    /** Digits only, not all zeros: a positive integer without sign. */
+    private static final Pattern FUSE = Pattern.compile("0*[1-9]\\d*");
     private static final int MAX_QUOTED_LENGTH = 30;
 
     private ActionParser() {
@@ -95,20 +96,21 @@ public final class ActionParser {
     /** {@code BOMB direction [fuse]}. */
     private static Action parseBomb(String[] words) throws InvalidAction {
         Direction direction = direction(words, ActionType.BOMB);
-        boolean hasFuse = words.length >= 3 && NUMBER_LIKE.matcher(words[2]).matches();
+        boolean hasFuse = words.length >= 3 && FUSE.matcher(words[2]).matches();
         if (!hasFuse) {
             return Action.bomb(direction, Rules.NO_FUSE, message(words, 2));
         }
         return Action.bomb(direction, parseFuse(words[2]), message(words, 3));
     }
 
+    /** A positive integer (see {@link #FUSE}) that must fit a 32-bit integer. */
     private static int parseFuse(String word) throws InvalidAction {
-        int fuse = isInt(FUSE, word) ? Integer.parseInt(word.replace("+", "")) : 0;
-        if (fuse < Rules.MIN_FUSE) {
-            throw new InvalidAction("Invalid fuse '" + quote(word) + "' for BOMB. Expected an integer of at least "
-                    + Rules.MIN_FUSE + " (BOMB <direction> [fuse])");
+        String digits = word.replaceFirst("^0+", "");
+        if (digits.length() > 10 || Long.parseLong(digits) > Integer.MAX_VALUE) {
+            throw new InvalidAction("Invalid fuse '" + quote(word) + "' for BOMB: too big. Expected an integer from "
+                    + Rules.MIN_FUSE + " to " + Integer.MAX_VALUE + " (BOMB <direction> [fuse])");
         }
-        return fuse;
+        return Integer.parseInt(digits);
     }
 
     /** {@code word} has the shape of {@code pattern} and fits a 32-bit integer. */
@@ -116,7 +118,7 @@ public final class ActionParser {
         if (!pattern.matcher(word).matches()) {
             return false;
         }
-        long value = Long.parseLong(word.replace("+", ""));
+        long value = Long.parseLong(word);
         return value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE;
     }
 
