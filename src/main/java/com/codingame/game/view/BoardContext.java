@@ -24,6 +24,6 @@ record BoardContext(GraphicEntityModule graphics, TooltipModule tooltips, Toggle
 
     /** Commits the current state of the entities at {@code time} (fraction of the frame). */
     void commit(double time, Entity<?>... entities) {
-        graphics.commitEntityState(time, entities);
+        Timeline.commit(graphics, time, entities);
     }
 }

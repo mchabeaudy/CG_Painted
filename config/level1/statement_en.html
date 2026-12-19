@@ -59,9 +59,10 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li>A grid of <const>11</const>&ndash;<const>13</const> columns (odd) by <const>7</const>&ndash;<const>9</const> rows. (<const>0</const>,<const>0</const>) is the <b>top-left</b> square: <var>x</var> grows to the right, <var>y</var> grows <b>downwards</b>.</li>
 <li>Squares are <b>walls</b>, neutral, or painted by a team. The squares where the robots start are already painted.</li>
 <li>The map is <b>symmetric</b> (reflectional or rotational): team <const>0</const> starts on the left, team <const>1</const> on the right.</li>
+<li>Map style: Arena.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Movement and collisions</h3>
-<p>Every turn, every robot gets one command and <b>all commands are resolved simultaneously</b>.</p>
+<p>Every turn, every robot gets one command and <b>all commands are resolved simultaneously</b>, with moves first, then dashes: a dasher sees the other robots where their moves took them. Painters paint at the end of the turn.</p>
 <ul>
 <li><action>MOVE</action> <var>x</var> <var>y</var>: one step along a shortest path to (<var>x</var>, <var>y</var>): walls block, robots are ignored. No move if the target is a wall, outside the map, unreachable or the robot's own square.</li>
 <li>When using <action>MOVE</action> <var>x</var> <var>y</var>, ties between paths follow a fixed neighbour order: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action> for team <const>0</const>, mirrored for team <const>1</const> (<action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> on a reflectional map, <action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> on a rotational map).</li>
@@ -71,12 +72,11 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li>the target is a wall or outside the map;</li>
 <li>two robots want the <b>same square</b>: neither moves;</li>
 <li>two robots want to <b>swap squares</b>: neither moves;</li>
-<li>the target holds a robot that stays. Following a robot that leaves works.</li>
+<li>the target holds a robot that stays. Following a robot that leaves with <action>MOVE</action> works; a robot that leaves with <action>DASH</action> still blocks the square, because moves are resolved first.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Paint and score</h3>
 <ul>
 <li>Every painter claims the square it stands on <b>at the end of the turn</b>. A new claim replaces any previous paint, enemy or allied.</li>
-<li>If both teams claim the same square on the same turn, it <b>keeps its colour</b>.</li>
 <li><b>Score</b> = number of squares painted by your team (both players). Equal score = draw.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH and tackle</h3>
@@ -84,7 +84,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li><action>DASH</action> <var>dir</var> slides the robot in a straight line, up to <const>4</const> squares, one square at a time. It stops before a wall, the map edge or a robot (see below). Cooldown: <const>2</const> turns.</li>
 <li>All dashers slide at the same time, one square per sub-step.</li>
 <li>A dasher cannot enter a square occupied at the start of the sub-step, even if its occupant is also dashing during that sub-step, with one exception: if the occupant is dashing <b>in the same direction</b> and leaves the square during that sub-step, the dasher follows it (robots dashing in single file advance together). Otherwise the dasher stops, and the occupant is <b>tackled</b> if it is an enemy.</li>
-<li>Dashers trying to enter the same empty square all stop in front of it, and nobody is tackled.</li>
+<li>Dashers trying to enter the same empty square all stop in front of it, and none of them tackles anyone.</li>
 <li>For example, two enemy attackers dashing towards each other along a clear line, with <const>2</const> empty squares between them, become adjacent after one sub-step and tackle each other in the next one; with <const>3</const> empty squares between them, they both stop one square apart. In general, they tackle each other when an even number of empty squares (at most <const>6</const>) separates them, and both stop one square apart when that number is odd (at most <const>9</const>).</li>
 <li>A tackled enemy is <b>knocked out</b> for the rest of the turn (if it was dashing, it stops at once) and <b>stunned</b> next turn (see <i>Knocked out and stunned</i>).</li>
 </ul>
@@ -98,10 +98,11 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <ul>
 <li>Cooldowns are given in the input: an action is ready when its cooldown is <const>0</const>. Using it sets its cooldown; every cooldown goes down by <const>1</const> at the end of each turn otherwise. A cooldown <var>c</var> means its action can be used every <var>c</var>+1 turns. For example, a cooldown <var>c</var> set on turn <var>t</var> means its action can be used again on turn <var>t</var>+<var>c</var>+1.</li>
 <li>A command on cooldown is valid and does nothing.</li>
+<li>A <action>DASH</action> uses its cooldown even if the robot cannot move or is tackled at once.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Invalid and ignored commands</h3>
 <ul>
-<li>An <b>invalid command</b> includes an unknown keyword, a missing or invalid direction/coordinates, a command from the other role (e.g. a painter sending <action>DASH</action>) or a command not yet available in this league.</li>
+<li>An <b>invalid command</b> includes an unknown keyword, a missing or invalid direction/coordinates, or a command not available to your role in this league (e.g. a painter sending <action>DASH</action>).</li>
 <li>An invalid command or timeout causes a <b>crash</b>: your robots disappear (they stop being obstacles), your paint stays and counts for your team. The game continues. If both players of a team crash, the game ends and that team scores <const>-1</const>.</li>
 <li>A command on cooldown, or sent by a stunned robot, is valid and simply does nothing.</li>
 </ul>
@@ -160,7 +161,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <div class="text">
 <div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Line 1:</span> one integer <var>turn</var>: the turn number (<const>1</const> to <const>100</const>).</div>
 <div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Line 2:</span> 2 space-separated integers <var>myTeamScore</var> and <var>opponentTeamScore</var>: the number of squares painted by your team and the number of squares painted by the enemy team.</div>
-<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Next <var>height</var> lines:</span> one string of <var>width</var> characters per row of the map, from the top row (<var>y</var> = <const>0</const>): <const>#</const> wall, <const>.</const> neutral, <const>0</const> painted by your team, <const>1</const> painted by the enemy team. Robots and bombs are excluded.</div>
+<div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Next <var>height</var> lines:</span> one string <var>row</var> of <var>width</var> characters per row of the map, from the top row (<var>y</var> = <const>0</const>): <const>#</const> wall, <const>.</const> neutral, <const>0</const> painted by your team, <const>1</const> painted by the enemy team. Robots and bombs are excluded.</div>
 <div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Next line:</span> one integer <var>robotCount</var>: the number of robots on the map (robots of crashed players are removed).</div>
 <div style="margin: 6px 0 2px 0;"><span class="statement-lineno">Next <var>robotCount</var> lines:</span> 8 space-separated integers <var>robotId</var> <var>owner</var> <var>robotX</var> <var>robotY</var> <var>stun</var> <var>bombCooldown</var> <var>dashCooldown</var> <var>swapCooldown</var>:</div>
 <ul>
@@ -186,7 +187,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li><action>DASH</action> <var>dir</var></li>
 </ul>
 <ul>
-<li>Keywords are case-insensitive.</li>
+<li>Keywords and directions are case-insensitive.</li>
 <li>Any text after the command is displayed above the robot (max <const>40</const> characters).</li>
 </ul>
 </div>

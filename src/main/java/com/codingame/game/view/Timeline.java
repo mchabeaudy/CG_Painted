@@ -2,6 +2,8 @@ package com.codingame.game.view;
 
 import com.codingame.game.model.Rules;
 import com.codingame.game.model.TurnResult;
+import com.codingame.gameengine.module.entities.Entity;
+import com.codingame.gameengine.module.entities.GraphicEntityModule;
 
 /**
  * Moments of a turn animation, as fractions of the frame, in the order of the rules: moves,
@@ -22,7 +24,7 @@ import com.codingame.game.model.TurnResult;
 final class Timeline {
 
     /** Delay between two commits that makes a change look instantaneous. */
-    static final double INSTANT = 0.001;
+    static final double INSTANT = 0.01;
 
     /** Nominal lengths of the phases. */
     private static final double MOVE_LENGTH = 0.22;
@@ -113,6 +115,19 @@ final class Timeline {
         BOMB_STEP = (rolls ? BOMB_ROLL_LENGTH : BOMB_LAUNCH_LENGTH) * stretch / 2;
         t += bomb * stretch;
         PAINT_TIME = t;
+    }
+
+    /**
+     * Shortens a scale or an opacity for the replay (the SDK writes up to 6 decimals): 3 decimals
+     * below 0.2, 2 above, an error of at most half a pixel on the biggest sprite.
+     */
+    static double round3(double value) {
+        return Math.abs(value) < 0.2 ? Math.round(value * 1000) / 1000.0 : Math.round(value * 100) / 100.0;
+    }
+
+    /** Commits the current state of the entities at {@code time} (fraction of the frame, rounded to 2 decimals: 8 ms, shorter replay). */
+    static void commit(GraphicEntityModule graphics, double time, Entity<?>... entities) {
+        graphics.commitEntityState(Math.round(time * 100) / 100.0, entities);
     }
 
     /** End of a sub-step of the bomb phase (sub-step 0 = start of the phase). */

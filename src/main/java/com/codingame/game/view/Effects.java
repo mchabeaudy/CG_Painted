@@ -2,6 +2,7 @@ package com.codingame.game.view;
 
 import com.codingame.game.model.Direction;
 import com.codingame.game.model.Point;
+import com.codingame.game.model.Rules;
 import com.codingame.gameengine.module.entities.BlendableEntity.BlendMode;
 import com.codingame.gameengine.module.entities.Curve;
 import com.codingame.gameengine.module.entities.Line;
@@ -19,12 +20,14 @@ import java.util.Random;
  */
 final class Effects {
 
-    private static final int SPLASH_POOL = 32;
+    /** Pools of splashes, strokes and streaks are per player: their colour is set once (smaller replay). */
+    private static final int PLAYERS = Rules.PLAYER_COUNT;
+    private static final int SPLASH_POOL = 8;
     private static final int RING_POOL = 24;
     private static final int PIXEL_POOL = 48;
     private static final int FLASH_POOL = 10;
-    private static final int STREAK_POOL = 6;
-    private static final int STROKE_POOL = 8;
+    private static final int STREAK_POOL = 3;
+    private static final int STROKE_POOL = 4;
     private static final int LINE_POOL = 10;
     private static final int TEXT_POOL = 8;
     /** Debris of a crashed robot: a DEBRIS_GRID x DEBRIS_GRID grid of pixels. */
@@ -44,6 +47,14 @@ final class Effects {
 
     private final BoardContext board;
 
+    private static List<Pool<Sprite>> playerPools() {
+        List<Pool<Sprite>> pools = new ArrayList<>();
+        for (int i = 0; i < PLAYERS; i++) {
+            pools.add(new Pool<>());
+        }
+        return pools;
+    }
+
     /** A pool of sprites handed out in order and recycled every turn. */
     private static final class Pool<T> {
 
@@ -56,12 +67,12 @@ final class Effects {
         }
     }
 
-    private final Pool<Sprite> splashes = new Pool<>();
+    private final List<Pool<Sprite>> splashes = playerPools();
     private final Pool<Sprite> rings = new Pool<>();
     private final Pool<Sprite> pixels = new Pool<>();
     private final Pool<Sprite> flashes = new Pool<>();
-    private final Pool<Sprite> streaks = new Pool<>();
-    private final Pool<Sprite> strokes = new Pool<>();
+    private final List<Pool<Sprite>> streaks = playerPools();
+    private final List<Pool<Sprite>> strokes = playerPools();
     private final Pool<Line> lines = new Pool<>();
     private final Pool<Text> texts = new Pool<>();
     /** Squares where a text popped up this frame, so that close texts are staggered instead of overlapping. */
@@ -80,8 +91,10 @@ final class Effects {
 
     /** Creates all the pools. */
     void createPools() {
-        for (int i = 0; i < SPLASH_POOL; i++) {
-            splashes.items.add(createPooledSprite("splash.png", ZOrder.SPLASH));
+        for (int player = 0; player < PLAYERS; player++) {
+            for (int i = 0; i < SPLASH_POOL; i++) {
+                splashes.get(player).items.add(createPooledSprite("splash.png", ZOrder.SPLASH).setTint(Palette.PLAYER[player]));
+            }
         }
         for (int i = 0; i < RING_POOL; i++) {
             rings.items.add(createPooledSprite("ring.png", ZOrder.FX));
@@ -94,15 +107,17 @@ final class Effects {
             flash.setBlendMode(BlendMode.ADD);
             flashes.items.add(flash);
         }
-        for (int i = 0; i < STREAK_POOL; i++) {
-            Sprite streak = createPooledSprite("streak.png", ZOrder.FX);
-            streak.setAnchorX(1).setBlendMode(BlendMode.ADD);
-            streaks.items.add(streak);
-        }
-        for (int i = 0; i < STROKE_POOL; i++) {
-            Sprite stroke = createPooledSprite("stroke.png", ZOrder.SPLASH);
-            stroke.setAnchorX(0);
-            strokes.items.add(stroke);
+        for (int player = 0; player < PLAYERS; player++) {
+            for (int i = 0; i < STREAK_POOL; i++) {
+                Sprite streak = createPooledSprite("streak.png", ZOrder.FX).setTint(Palette.PLAYER_LIGHT[player]);
+                streak.setAnchorX(1).setBlendMode(BlendMode.ADD);
+                streaks.get(player).items.add(streak);
+            }
+            for (int i = 0; i < STROKE_POOL; i++) {
+                Sprite stroke = createPooledSprite("stroke.png", ZOrder.SPLASH).setTint(Palette.PLAYER_LIGHT[player]);
+                stroke.setAnchorX(0);
+                strokes.get(player).items.add(stroke);
+            }
         }
         for (int i = 0; i < LINE_POOL; i++) {
             Line line = board.graphics().createLine().setAlpha(0).setLineWidth(1).setZIndex(ZOrder.FX);
@@ -134,9 +149,11 @@ final class Effects {
 
     /** Recycles the pools. */
     void startTurn() {
-        for (Pool<?> pool : List.of(splashes, rings, pixels, flashes, streaks, strokes, lines, texts)) {
-            pool.index = 0;
-        }
+        List<Pool<?>> all = new ArrayList<>(List.of(rings, pixels, flashes, lines, texts));
+        all.addAll(splashes);
+        all.addAll(streaks);
+        all.addAll(strokes);
+        all.forEach(pool -> pool.index = 0);
         shakes.clear();
         popped.clear();
     }
@@ -150,20 +167,21 @@ final class Effects {
 
     /** A paint splat that grows and fades on the square. */
     private void splash(Point p, int owner, double time, double size, double duration) {
-        Sprite splash = splashes.next();
-        if (owner < 0 || splash == null) {
+        if (owner < 0) {
+            return;
+        }
+        Sprite splash = splashes.get(owner).next();
+        if (splash == null) {
             return;
         }
         double end = Math.min(1, time + duration);
-        double scale = size * board.tile() / Grid.ART_SIZE;
+        double scale = Timeline.round3(size * board.tile() / Grid.ART_SIZE);
         Grid grid = board.grid();
-        board.commit(time, splash);
-        splash.setX(grid.centerX(p.getX()), Curve.IMMEDIATE).setY(grid.centerY(p.getY()), Curve.IMMEDIATE)
-                .setTint(Palette.PLAYER[owner], Curve.IMMEDIATE)
-                .setRotation((p.getX() * 7 + p.getY() * 13) % 10 * SPLASH_ROTATION_STEP, Curve.IMMEDIATE)
-                .setScale(scale * SPLASH_START_SCALE, Curve.IMMEDIATE)
-                .setAlpha(SPLASH_ALPHA, Curve.IMMEDIATE);
-        board.commit(time + Timeline.INSTANT, splash);
+        splash.setX(grid.centerX(p.getX()), Curve.NONE).setY(grid.centerY(p.getY()), Curve.NONE)
+                .setRotation((p.getX() * 7 + p.getY() * 13) % 10 * SPLASH_ROTATION_STEP, Curve.NONE)
+                .setScale(Timeline.round3(scale * SPLASH_START_SCALE), Curve.NONE)
+                .setAlpha(SPLASH_ALPHA, Curve.NONE);
+        board.commit(Math.max(time, Timeline.INSTANT), splash);
         splash.setScale(scale, Curve.EASE_OUT).setAlpha(0, Curve.EASE_IN);
         board.commit(end, splash);
     }
@@ -177,13 +195,12 @@ final class Effects {
             return;
         }
         int tile = board.tile();
-        board.commit(time, ring);
-        ring.setX(at.x(), Curve.IMMEDIATE).setY(at.y(), Curve.IMMEDIATE)
-                .setTint(color, Curve.IMMEDIATE)
-                .setScale(fromTiles * tile / Grid.RING_ART_SIZE, Curve.IMMEDIATE)
-                .setAlpha(1, Curve.IMMEDIATE);
-        board.commit(time + Timeline.INSTANT, ring);
-        ring.setScale(toTiles * tile / Grid.RING_ART_SIZE, Curve.EASE_OUT).setAlpha(0, Curve.EASE_IN);
+        ring.setX(at.x(), Curve.NONE).setY(at.y(), Curve.NONE)
+                .setTint(color, Curve.NONE)
+                .setScale(Timeline.round3(fromTiles * tile / Grid.RING_ART_SIZE), Curve.NONE)
+                .setAlpha(1, Curve.NONE);
+        board.commit(Math.max(time, Timeline.INSTANT), ring);
+        ring.setScale(Timeline.round3(toTiles * tile / Grid.RING_ART_SIZE), Curve.EASE_OUT).setAlpha(0, Curve.EASE_IN);
         board.commit(Math.min(1, end), ring);
     }
 
@@ -221,13 +238,12 @@ final class Effects {
         if (flash == null) {
             return;
         }
-        double scale = tiles * board.tile() / BURST_ART_SIZE;
-        board.commit(time, flash);
-        flash.setX(at.x(), Curve.IMMEDIATE).setY(at.y(), Curve.IMMEDIATE)
-                .setTint(color, Curve.IMMEDIATE)
-                .setScale(scale * 0.3, Curve.IMMEDIATE).setRotation(0, Curve.IMMEDIATE)
-                .setAlpha(opacity, Curve.IMMEDIATE);
-        board.commit(time + Timeline.INSTANT, flash);
+        double scale = Timeline.round3(tiles * board.tile() / BURST_ART_SIZE);
+        flash.setX(at.x(), Curve.NONE).setY(at.y(), Curve.NONE)
+                .setTint(color, Curve.NONE)
+                .setScale(Timeline.round3(scale * 0.3), Curve.NONE).setRotation(0, Curve.NONE)
+                .setAlpha(opacity, Curve.NONE);
+        board.commit(Math.max(time, Timeline.INSTANT), flash);
         flash.setScale(scale, Curve.EASE_OUT).setRotation(0.5, Curve.EASE_OUT).setAlpha(0, Curve.EASE_IN);
         board.commit(Math.min(1, time + duration), flash);
     }
@@ -246,24 +262,23 @@ final class Effects {
                 double y0 = at.y() + (row - (DEBRIS_GRID - 1) / 2.0) * cell;
                 double dx = (col - (DEBRIS_GRID - 1) / 2.0) * tile * 0.35 + (random.nextDouble() - 0.5) * tile * 0.3;
                 double dy = (row - (DEBRIS_GRID - 1) / 2.0) * tile * 0.3 - tile * (0.15 + random.nextDouble() * 0.4);
-                double scale = cell / PIXEL_ART_SIZE;
+                double scale = Timeline.round3(cell / PIXEL_ART_SIZE);
                 Sprite pixel = pixels.next();
                 if (pixel == null) {
                     return;
                 }
                 double burst = time + 0.1;
                 double end = Math.min(1, time + 0.45);
-                board.commit(time, pixel);
-                pixel.setX((int) x0, Curve.IMMEDIATE).setY((int) y0, Curve.IMMEDIATE)
-                        .setTint(colors[random.nextInt(colors.length)], Curve.IMMEDIATE)
-                        .setScale(scale, Curve.IMMEDIATE).setRotation(0, Curve.IMMEDIATE)
-                        .setAlpha(1, Curve.IMMEDIATE);
-                board.commit(time + Timeline.INSTANT, pixel);
+                        pixel.setX((int) x0, Curve.NONE).setY((int) y0, Curve.NONE)
+                        .setTint(colors[random.nextInt(colors.length)], Curve.NONE)
+                        .setScale(scale, Curve.NONE).setRotation(0, Curve.NONE)
+                        .setAlpha(1, Curve.NONE);
+                board.commit(Math.max(time, Timeline.INSTANT), pixel);
                 pixel.setX((int) (x0 + dx), Curve.EASE_OUT).setY((int) (y0 + dy), Curve.EASE_OUT)
                         .setRotation((random.nextDouble() - 0.5) * 4, Curve.EASE_OUT);
                 board.commit(Math.min(1, burst), pixel);
                 pixel.setX((int) (x0 + dx * 1.4), Curve.LINEAR).setY((int) (y0 + dy + tile * 0.9), Curve.EASE_IN)
-                        .setScale(scale * 0.4, Curve.EASE_IN).setAlpha(0, Curve.EASE_IN)
+                        .setScale(Timeline.round3(scale * 0.4), Curve.EASE_IN).setAlpha(0, Curve.EASE_IN)
                         .setRotation((random.nextDouble() - 0.5) * 8, Curve.LINEAR);
                 board.commit(end, pixel);
             }
@@ -279,13 +294,12 @@ final class Effects {
             return;
         }
         int tile = board.tile();
-        board.commit(time, line);
-        line.setX(a.x(), Curve.IMMEDIATE).setY(a.y(), Curve.IMMEDIATE)
-                .setX2(b.x(), Curve.IMMEDIATE).setY2(b.y(), Curve.IMMEDIATE)
-                .setLineColor(color, Curve.IMMEDIATE)
-                .setLineWidth(Math.max(6, tile / 5), Curve.IMMEDIATE)
-                .setAlpha(0, Curve.IMMEDIATE);
-        board.commit(time + Timeline.INSTANT, line);
+        line.setX(a.x(), Curve.NONE).setY(a.y(), Curve.NONE)
+                .setX2(b.x(), Curve.NONE).setY2(b.y(), Curve.NONE)
+                .setLineColor(color, Curve.NONE)
+                .setLineWidth(Math.max(6, tile / 5), Curve.NONE)
+                .setAlpha(0, Curve.NONE);
+        board.commit(Math.max(time, Timeline.INSTANT), line);
         line.setAlpha(0.95, Curve.EASE_OUT).setLineWidth(Math.max(10, tile / 3), Curve.EASE_OUT);
         board.commit(Math.min(1, time + (end - time) * 0.4), line);
         line.setAlpha(0, Curve.EASE_IN).setLineWidth(Math.max(4, tile / 8), Curve.EASE_IN);
@@ -308,12 +322,11 @@ final class Effects {
         }
         popped.add(at);
         int lift = rank * tile * 11 / 20;
-        board.commit(time, text);
         text.setText(content)
-                .setX(at.x(), Curve.IMMEDIATE).setY(at.y() - tile * 3 / 4 - lift, Curve.IMMEDIATE)
-                .setFillColor(color, Curve.IMMEDIATE)
-                .setScale(0.3, Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE);
-        board.commit(time + Timeline.INSTANT, text);
+                .setX(at.x(), Curve.NONE).setY(at.y() - tile * 3 / 4 - lift, Curve.NONE)
+                .setFillColor(color, Curve.NONE)
+                .setScale(0.3, Curve.NONE).setAlpha(1, Curve.NONE);
+        board.commit(Math.max(time, Timeline.INSTANT), text);
         text.setScale(1, Curve.ELASTIC).setY(at.y() - tile - lift, Curve.EASE_OUT);
         board.commit(Math.min(1, time + (end - time) * 0.35), text);
         text.setY(at.y() - tile * 3 / 2 - lift, Curve.LINEAR).setAlpha(0, Curve.EASE_IN);
@@ -327,12 +340,11 @@ final class Effects {
             return;
         }
         int tile = board.tile();
-        board.commit(time, text);
         text.setText("NO PAINT")
-                .setX(at.x(), Curve.IMMEDIATE).setY(at.y() + tile * 3 / 5, Curve.IMMEDIATE)
-                .setFillColor(Palette.NO_PAINT, Curve.IMMEDIATE)
-                .setScale(0.8, Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE);
-        board.commit(time + Timeline.INSTANT, text);
+                .setX(at.x(), Curve.NONE).setY(at.y() + tile * 3 / 5, Curve.NONE)
+                .setFillColor(Palette.NO_PAINT, Curve.NONE)
+                .setScale(0.8, Curve.NONE).setAlpha(1, Curve.NONE);
+        board.commit(Math.max(time, Timeline.INSTANT), text);
         text.setY(at.y() + tile * 4 / 5, Curve.LINEAR).setScale(1, Curve.EASE_OUT);
         board.commit(Math.min(1, time + (end - time) * 0.6), text);
         text.setAlpha(0, Curve.EASE_IN);
@@ -345,51 +357,49 @@ final class Effects {
      * The motion trail of a dash: a bright bar that grows behind the dasher, from {@code from}
      * (at {@code start}) up to {@code to} (at {@code end}), then fades out.
      */
-    void streak(Grid.Pixel from, Grid.Pixel to, int color, double start, double end) {
-        Sprite streak = streaks.next();
+    void streak(Grid.Pixel from, Grid.Pixel to, int owner, double start, double end) {
+        Sprite streak = streaks.get(owner).next();
         if (streak == null) {
             return;
         }
         int tile = board.tile();
         double length = Math.hypot(to.x() - from.x(), to.y() - from.y());
         double angle = Math.atan2(to.y() - from.y(), to.x() - from.x());
-        double height = tile * 0.8 / STREAK_ART_HEIGHT;
+        double height = Timeline.round3(tile * 0.8 / STREAK_ART_HEIGHT);
         // anchored on its bright head (right end): the head follows the dasher, the tail stays behind
-        double full = Math.max(length + tile * 0.6, tile) / STREAK_ART_WIDTH;
-        board.commit(start, streak);
-        streak.setX(from.x(), Curve.IMMEDIATE).setY(from.y(), Curve.IMMEDIATE)
-                .setRotation(angle, Curve.IMMEDIATE).setTint(color, Curve.IMMEDIATE)
-                .setScaleX(0.05, Curve.IMMEDIATE).setScaleY(height, Curve.IMMEDIATE)
-                .setAlpha(0.95, Curve.IMMEDIATE);
-        board.commit(start + Timeline.INSTANT, streak);
+        double full = Timeline.round3(Math.max(length + tile * 0.6, tile) / STREAK_ART_WIDTH);
+        streak.setX(from.x(), Curve.NONE).setY(from.y(), Curve.NONE)
+                .setRotation(angle, Curve.NONE)
+                .setScaleX(0.05, Curve.NONE).setScaleY(height, Curve.NONE)
+                .setAlpha(0.95, Curve.NONE);
+        board.commit(Math.max(start, Timeline.INSTANT), streak);
         streak.setX(to.x(), Curve.EASE_OUT).setY(to.y(), Curve.EASE_OUT)
                 .setScaleX(full, Curve.EASE_OUT);
         board.commit(end, streak);
-        streak.setAlpha(0, Curve.EASE_IN).setScaleY(height * 0.3, Curve.EASE_IN);
+        streak.setAlpha(0, Curve.EASE_IN).setScaleY(Timeline.round3(height * 0.3), Curve.EASE_IN);
         board.commit(Math.min(1, end + 0.18), streak);
     }
 
     /** A brush stroke wiping across the square in the direction of travel, in the painter's colour. */
     void brushStroke(Point p, Direction direction, int owner, double time) {
-        Sprite stroke = strokes.next();
+        Sprite stroke = strokes.get(owner).next();
         if (stroke == null) {
             return;
         }
         int tile = board.tile();
         Grid grid = board.grid();
         double angle = Math.atan2(direction.getDy(), direction.getDx());
-        double scale = tile * 0.92 / STROKE_ART_WIDTH;
+        double scale = Timeline.round3(tile * 0.92 / STROKE_ART_WIDTH);
         double x = grid.centerX(p.getX()) - direction.getDx() * tile * 0.46;
         double y = grid.centerY(p.getY()) - direction.getDy() * tile * 0.46;
-        board.commit(time, stroke);
-        stroke.setX((int) x, Curve.IMMEDIATE).setY((int) y, Curve.IMMEDIATE)
-                .setRotation(angle, Curve.IMMEDIATE).setTint(Palette.PLAYER_LIGHT[owner], Curve.IMMEDIATE)
-                .setScaleX(scale * 0.1, Curve.IMMEDIATE).setScaleY(scale * 0.9, Curve.IMMEDIATE)
-                .setAlpha(1, Curve.IMMEDIATE);
-        board.commit(time + Timeline.INSTANT, stroke);
+        stroke.setX((int) x, Curve.NONE).setY((int) y, Curve.NONE)
+                .setRotation(angle, Curve.NONE)
+                .setScaleX(Timeline.round3(scale * 0.1), Curve.NONE).setScaleY(Timeline.round3(scale * 0.9), Curve.NONE)
+                .setAlpha(1, Curve.NONE);
+        board.commit(Math.max(time, Timeline.INSTANT), stroke);
         stroke.setScaleX(scale, Curve.EASE_OUT);
         board.commit(Math.min(1, time + 0.08), stroke);
-        stroke.setAlpha(0, Curve.EASE_IN).setScaleY(scale * 0.7, Curve.EASE_IN);
+        stroke.setAlpha(0, Curve.EASE_IN).setScaleY(Timeline.round3(scale * 0.7), Curve.EASE_IN);
         board.commit(Math.min(1, time + 0.28), stroke);
     }
 

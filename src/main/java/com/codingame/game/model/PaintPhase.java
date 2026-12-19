@@ -36,27 +36,35 @@ final class PaintPhase {
         List<Claim> claims = new ArrayList<>();
         for (Robot robot : robots) {
             if (robot.isPainter() && !orders.isStunned(robot) && !knockedOutIds.contains(robot.getId())) {
-                claimDashTrail(robot, dashes, claims);
-                claims.add(new Claim(robot, robot.getPosition()));
+                List<Point> trail = dashTrail(robot, dashes);
+                for (Point p : trail) {
+                    claims.add(new Claim(robot, p));
+                }
+                if (!trail.contains(robot.getPosition())) {
+                    claims.add(new Claim(robot, robot.getPosition()));
+                }
             }
         }
         return claims;
     }
 
     /**
-     * The squares between the start and the arrival of the painter's dash, if it dashed. The start
-     * square is not claimed (the painter ended the previous turn there); the arrival square is
-     * claimed as the painter's position.
+     * The squares the painter's dash crossed, if it dashed, the arrival square included: the
+     * arrival is painted even when an ally attacker swaps the painter away afterwards (the painter
+     * then paints its new square too). The start square is not claimed (the painter ended the
+     * previous turn there).
      */
-    private static void claimDashTrail(Robot painter, List<DashEvent> dashes, List<Claim> claims) {
+    private static List<Point> dashTrail(Robot painter, List<DashEvent> dashes) {
+        List<Point> trail = new ArrayList<>();
         for (DashEvent dash : dashes) {
             if (dash.getRobotId() == painter.getId()) {
                 Point p = dash.getFrom();
-                for (int i = 1; i < dash.getLength(); i++) {
+                for (int i = 1; i <= dash.getLength(); i++) {
                     p = p.add(dash.getDirection());
-                    claims.add(new Claim(painter, p));
+                    trail.add(p);
                 }
             }
         }
+        return trail;
     }
 }

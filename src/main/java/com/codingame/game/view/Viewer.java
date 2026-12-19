@@ -72,7 +72,7 @@ public class Viewer {
     /** Dash start effect: a ring around the starting square. */
     private static final double DASH_RING_DURATION = 0.18;
     /**
-     * Size of the bomb sprite pool per robot. A robot launches at most one bomb every
+     * Size of the bomb sprite pool per attacker. A robot launches at most one bomb every
      * {@link Rules#BOMB_COOLDOWN} + 1 turns and a bomb rolls {@link Rules#BOMB_SPEED} squares per turn
      * before it hits a wall, a robot or another bomb, so 3 bombs per robot cover a flight of 36 squares
      * (more than the arenas are wide). Should the pool still run out, the oldest bomb's sprite is
@@ -140,14 +140,17 @@ public class Viewer {
         boardGroup = graphics.createGroup().setX(boardX).setY(boardY).setZIndex(ZOrder.BOARD);
         boardContext = new BoardContext(graphics, tooltips, toggles, boardGroup, boardX, boardY, grid);
         effects = new Effects(boardContext);
-        floor = new Floor(boardContext, board);
-        floor.create();
-        initPortals();
+        // the entities that change all the time are created first: their ids are the shortest, and every
+        // update of the replay starts with the id (the layers do not depend on the creation order, see ZOrder)
+        effects.createPools();
         // painters are created last, so they are drawn over the attackers (their STUN labels stay readable
         // when an attacker tackles them)
         state.getRobots().stream().sorted(Comparator.comparing(Robot::isPainter)).forEach(r -> robotViews.put(r.getId(),
                 new RobotView(boardContext, effects, r, bombsEnabled)));
-        initPools();
+        initBombs();
+        floor = new Floor(boardContext, board);
+        floor.create();
+        initPortals();
         initDebugOverlay();
         initHud(boardX, boardY + grid.height() + MARGIN);
     }
@@ -160,11 +163,12 @@ public class Viewer {
         }
     }
 
-    /** Effect pools and bombs: no entity is created after init. */
-    private void initPools() {
-        effects.createPools();
+    /** Bombs: no entity is created after init. */
+    private void initBombs() {
         if (bombsEnabled) {
-            for (int i = 0; i < BOMB_POOL_PER_ROBOT * state.getRobots().size(); i++) {
+            // only the attackers launch bombs
+            long launchers = state.getRobots().stream().filter(robot -> !robot.isPainter()).count();
+            for (int i = 0; i < BOMB_POOL_PER_ROBOT * launchers; i++) {
                 bombViews.add(new BombView(boardContext));
             }
         }
@@ -234,7 +238,11 @@ public class Viewer {
         effects.applyShakes();
         Set<Integer> stunned = Set.copyOf(result.getStunnedRobotIds());
         robotViews.forEach((id, view) -> view.refresh(stunned.contains(id)));
-        hud.update(result.getTurn(), scores(), state.getRobots(), PAINT_TIME);
+        double firstPaint = PAINT_TIME;
+        for (SquareChange change : result.getChanges()) {
+            firstPaint = Math.min(firstPaint, schedule.timeOf(change.getPoint(), PAINT_TIME));
+        }
+        hud.update(result.getTurn(), scores(), state.getRobots(), firstPaint);
         robotViews.values().forEach(RobotView::endUpdate);
         frameOpen = false;
     }
@@ -323,8 +331,7 @@ public class Viewer {
             view.face(dash.getDirection(), 0);
             if (dash.getLength() > 0) {
                 view.dashTo(dash.getTo(), DASH_START, DASH_END);
-                effects.streak(grid.center(dash.getFrom()), grid.center(dash.getTo()), Palette.PLAYER_LIGHT[owner],
-                        DASH_START, DASH_END);
+                effects.streak(grid.center(dash.getFrom()), grid.center(dash.getTo()), owner, DASH_START, DASH_END);
                 effects.ring(grid.center(dash.getFrom()), Palette.PLAYER_LIGHT[owner], DASH_START,
                         DASH_START + DASH_RING_DURATION, 0.2, 1.2);
             } else {

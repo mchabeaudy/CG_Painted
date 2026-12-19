@@ -55,6 +55,7 @@ final class BombView {
     private int tint = -1;
     private Direction pointing;
     private int fuse = Rules.NO_FUSE;
+    private String shownTooltip = "";
 
     BombView(BoardContext ctx) {
         this.ctx = ctx;
@@ -98,23 +99,23 @@ final class BombView {
     void launch(BombLaunch launch, double time) {
         Point p = launch.getFrom();
         fuse = launch.getFuse();
-        graphics.commitEntityState(time, group, halo, glow, fuseText, arrowPivot, arrow);
+        commit(graphics, time, group, halo, glow, fuseText, arrowPivot, arrow);
         group.setX(grid.centerX(p.getX()), Curve.IMMEDIATE)
                 .setY(grid.centerY(p.getY()) - (int) (tile * DROP_HEIGHT), Curve.IMMEDIATE)
                 .setScale(1.2, Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE);
         tint(Palette.PLAYER[launch.getPlayer()]);
         point(launch.getDirection());
         showFuse();
-        graphics.commitEntityState(time + INSTANT, group, halo, glow, fuseText, arrowPivot, arrow);
+        commit(graphics, time + INSTANT, group, halo, glow, fuseText, arrowPivot, arrow);
         group.setY(grid.centerY(p.getY()), Curve.ELASTIC).setScale(1, Curve.EASE_OUT);
-        graphics.commitEntityState(time + DROP_DURATION, group);
+        commit(graphics, time + DROP_DURATION, group);
     }
 
     /** Rolls one square between {@code start} and {@code end}: the ball turns by the angle matching the distance travelled. */
     void roll(BombMove move, double start, double end) {
         int sign = move.getTo().getX() + move.getTo().getY() > move.getFrom().getX() + move.getFrom().getY()
                 ? 1 : -1;
-        graphics.commitEntityState(start, group, sprite);
+        commit(graphics, start, group, sprite);
         if (move.isPortalJump()) {
             // rolls into the entry portal while shrinking, then pops out of the linked portal
             double mid = (start + end) / 2;
@@ -124,31 +125,31 @@ final class BombView {
                     .setScale(0.05, Curve.EASE_IN);
             angle += sign * ROLL_ANGLE / 2;
             sprite.setRotation(angle, Curve.LINEAR);
-            graphics.commitEntityState(mid - INSTANT, group, sprite);
+            commit(graphics, mid - INSTANT, group, sprite);
             group.setX(grid.centerX(out.getX()), Curve.IMMEDIATE).setY(grid.centerY(out.getY()), Curve.IMMEDIATE);
-            graphics.commitEntityState(mid, group);
+            commit(graphics, mid, group);
             group.setScale(1, Curve.ELASTIC);
             angle += sign * ROLL_ANGLE / 2;
             sprite.setRotation(angle, Curve.LINEAR);
-            graphics.commitEntityState(end, group, sprite);
+            commit(graphics, end, group, sprite);
         } else {
             group.setX(grid.centerX(move.getTo().getX()), Curve.LINEAR).setY(grid.centerY(move.getTo().getY()), Curve.LINEAR);
             angle += sign * ROLL_ANGLE;
             sprite.setRotation(angle, Curve.LINEAR);
-            graphics.commitEntityState(end, group, sprite);
+            commit(graphics, end, group, sprite);
         }
         if (fuse > 0) {
-            graphics.commitEntityState(end - INSTANT, fuseText);
+            commit(graphics, end - INSTANT, fuseText);
             fuse--;
             showFuse();
-            graphics.commitEntityState(end, fuseText);
+            commit(graphics, end, fuseText);
         }
     }
 
     void burst(double time) {
-        graphics.commitEntityState(time, group);
+        commit(graphics, time, group);
         group.setScale(1.8, Curve.EASE_OUT).setAlpha(0, Curve.EASE_OUT);
-        graphics.commitEntityState(Math.min(1, time + 0.1), group);
+        commit(graphics, Math.min(1, time + 0.1), group);
         ctx.tooltips().removeTooltipText(sprite);
     }
 
@@ -181,8 +182,12 @@ final class BombView {
         showFuse();
         tint(Palette.PLAYER[bomb.getOwner()]);
         point(bomb.getDirection());
-        ctx.tooltips().setTooltipText(sprite, "Bomb " + bomb.getId() + " (player " + bomb.getOwner() + ") at "
-                + bomb.getPosition() + "\nrolling " + bomb.getDirection()
-                + (bomb.getFuse() >= 0 ? ", fuse " + bomb.getFuse() : ""));
+        String tooltip = "Bomb " + bomb.getId() + " (player " + bomb.getOwner() + ") at "
+                + RobotView.square(bomb.getPosition()) + "\nrolling " + bomb.getDirection()
+                + (bomb.getFuse() >= 0 ? ", fuse " + bomb.getFuse() : "");
+        if (!tooltip.equals(shownTooltip)) {
+            shownTooltip = tooltip;
+            ctx.tooltips().setTooltipText(sprite, tooltip);
+        }
     }
 }
