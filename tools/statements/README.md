@@ -5,7 +5,7 @@
 
 ```bash
 python3 tools/statements/gen.py .     # regenerate from the repository root (needs Pillow)
-python3 tools/statements/check.py config/*/*.html   # balanced tags, and every <img> must use the assets base URL
+python3 tools/statements/check.py config/*/*.html   # tags, image URLs, cross-references to headings, EN/FR parity
 ```
 
 Images: CodinGame strips data URIs and does not serve files next to the statement. `make_legend.py` (Pillow)

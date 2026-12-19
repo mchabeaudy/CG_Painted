@@ -194,7 +194,7 @@ class ParserEdgeCaseTest {
     void wrongRoleErrorWinsOverMissingParameters() {
         // a painter sending "BOMB" with nothing else: the role error is the useful one
         InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse("BOMB", 3, P));
-        assertTrue(error.getMessage().startsWith("a PAINTER cannot use BOMB"), error.getMessage());
+        assertTrue(error.getMessage().startsWith("A painter cannot use BOMB"), error.getMessage());
     }
 
     @Test

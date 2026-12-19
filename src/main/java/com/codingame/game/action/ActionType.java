@@ -10,9 +10,9 @@ import java.util.Optional;
  */
 public enum ActionType {
     WAIT(1, true, 1, "WAIT"),
-    MOVE(1, true, 1, "MOVE <direction>, MOVE <x> <y>"),
-    DASH(1, true, 2, "DASH <direction>"),
-    BOMB(2, false, 2, "BOMB <direction> [fuse]"),
+    MOVE(1, true, 1, "MOVE <dir>, MOVE <x> <y>"),
+    DASH(1, true, 2, "DASH <dir>"),
+    BOMB(2, false, 2, "BOMB <dir> [fuse]"),
     SWAP(2, false, 2, "SWAP");
 
     private final int firstLeague;

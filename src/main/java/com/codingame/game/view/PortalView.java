@@ -44,12 +44,13 @@ final class PortalView {
                 .setX(grid.centerX(p.getX())).setY(grid.centerY(p.getY()))
                 .setZIndex(ZOrder.PORTAL);
         ctx.add(base, swirl);
-        ctx.tooltips().setTooltipText(base, "Portal " + p + "\nleads to " + portal.getExit());
+        ctx.tooltips().setTooltipText(base, "Portal " + RobotView.square(p) + "\nleads to " + RobotView.square(portal.getExit()));
     }
 
     void idle() {
-        rotation += Math.PI / 2;
-        base.setRotation(rotation / 3, Curve.LINEAR);
-        swirl.setRotation(-rotation, Curve.LINEAR);
+        // angles stay within a turn (a quarter turn per frame: the viewer takes the short way round), shorter replay
+        rotation = (rotation + Math.PI / 2) % (6 * Math.PI);
+        base.setRotation((rotation / 3) % (2 * Math.PI), Curve.LINEAR);
+        swirl.setRotation(-rotation % (2 * Math.PI), Curve.LINEAR);
     }
 }

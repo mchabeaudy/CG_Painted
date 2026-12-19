@@ -93,16 +93,16 @@ final class Floor {
     void paint(Point p, Cell cell, double time) {
         Sprite sprite = paint[p.getY()][p.getX()];
         int owner = cell.getOwner();
-        board.commit(time, sprite);
         if (owner < 0) {
+            board.commit(time, sprite);
             sprite.setAlpha(0, Curve.EASE_OUT);
             board.commit(Math.min(1, time + Timeline.POP), sprite);
             return;
         }
-        sprite.setTint(Palette.PLAYER[owner], Curve.IMMEDIATE)
-                .setAlpha(PAINT_ALPHA, Curve.IMMEDIATE)
-                .setScale(BLOB_SCALE, Curve.IMMEDIATE);
-        board.commit(time + Timeline.INSTANT, sprite);
+        sprite.setTint(Palette.PLAYER[owner], Curve.NONE)
+                .setAlpha(PAINT_ALPHA, Curve.NONE)
+                .setScale(BLOB_SCALE, Curve.NONE);
+        board.commit(Math.max(time, Timeline.INSTANT), sprite);
         sprite.setScale(1, Curve.EASE_OUT);
         board.commit(Math.min(1, time + Timeline.POP), sprite);
     }

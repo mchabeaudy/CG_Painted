@@ -181,7 +181,7 @@ big coordinates). Any other third word starts the message: `BOMB UP go`, `BOMB U
 `BOMB UP -2`, `BOMB UP 1.5` have no fuse.
 
 Invalid commands (unknown keyword, missing/invalid parameter, command not available in the league,
-attacker command from a painter: "a PAINTER cannot use BOMB"; `DASH` from a painter in league 1: "not available in this league") crash the player with a clear
+attacker command from a painter: "A painter cannot use BOMB"; `DASH` from a painter in league 1: "not available in this league") crash the player with a clear
 message. A command on cooldown, or from a stunned robot, is valid and does nothing.
 
 ## 5. Protocol

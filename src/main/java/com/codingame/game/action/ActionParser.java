@@ -5,6 +5,7 @@ import com.codingame.game.model.Point;
 import com.codingame.game.model.Role;
 import com.codingame.game.model.Rules;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -46,7 +47,8 @@ public final class ActionParser {
         ActionType type = ActionType.fromString(words[0]).orElseThrow(() ->
                 new InvalidAction("Unknown command '" + quote(words[0]) + "'. " + expected(league, role)));
         if (!type.isAllowedFor(role)) {
-            throw new InvalidAction("a " + role + " cannot use " + type + ". " + expected(league, role));
+            throw new InvalidAction("A " + role.name().toLowerCase(Locale.ROOT) + " cannot use " + type + ". "
+                    + expected(league, role));
         }
         if (!type.isAvailableFor(league, role)) {
             throw new InvalidAction(type + " is not available in this league. " + expected(league, role));
@@ -87,7 +89,7 @@ public final class ActionParser {
         }
         if (words.length < 3 || !isInt(COORDINATE, words[1]) || !isInt(COORDINATE, words[2])) {
             throw new InvalidAction("Invalid MOVE parameters '" + quote(String.join(" ", words))
-                    + "'. Expected MOVE <direction> or MOVE <x> <y> with integer coordinates");
+                    + "'. Expected MOVE <dir> or MOVE <x> <y> with integer coordinates");
         }
         Point target = Point.of(Integer.parseInt(words[1]), Integer.parseInt(words[2]));
         return Action.moveTo(target, message(words, 3));
@@ -108,7 +110,7 @@ public final class ActionParser {
         String digits = word.replaceFirst("^0+", "");
         if (digits.length() > 10 || Long.parseLong(digits) > Integer.MAX_VALUE) {
             throw new InvalidAction("Invalid fuse '" + quote(word) + "' for BOMB: too big. Expected an integer from "
-                    + Rules.MIN_FUSE + " to " + Integer.MAX_VALUE + " (BOMB <direction> [fuse])");
+                    + Rules.MIN_FUSE + " to " + Integer.MAX_VALUE + " (BOMB <dir> [fuse])");
         }
         return Integer.parseInt(digits);
     }

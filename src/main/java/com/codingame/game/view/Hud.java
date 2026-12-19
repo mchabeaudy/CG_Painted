@@ -34,6 +34,8 @@ final class Hud {
     private static final int BAR_GAP = 8;
     private static final int BAR_HEIGHT = 11;
     private static final int SCORE_FONT_SIZE = 54;
+    /** The turn counter changes this long after the start of the frame (a text changes at the commit that sets it). */
+    private static final double TURN_TEXT_TIME = Timeline.INSTANT;
 
     private final GraphicEntityModule graphics;
     private final Layout layout;
@@ -203,12 +205,13 @@ final class Hud {
                 .setAnchor(0.5)
                 .setX(cx + pillHeight / 2).setY(pillY));
         int y = pillY + pillHeight / 2 + 14;
-        if (painter) {
+        // a painter has only the dash (from the league with the other actions); before, it has nothing to show
+        if (painter && (!allActions)) {
             entities.add(hudCaption("PAINTS AS IT WALKS", cx, y + 8, 0xB8C4E0));
             entities.add(hudCaption("NO PAINT WHEN STUNNED", cx, y + 28, 0x8892AD));
             return;
         }
-        int count = allActions ? 3 : 1;
+        int count = allActions && !painter ? 3 : 1;
         int total = card.width - 28;
         barWidth = (total - BAR_GAP * (count - 1)) / count;
         int x0 = card.x + 14;
@@ -258,11 +261,11 @@ final class Hud {
         crashed[player] = true;
         playerEntities.get(player).forEach(entity -> entity.setAlpha(entity.getAlpha() * 0.4));
         Text bug = bugs[player];
-        graphics.commitEntityState(0.1, bug);
+        Timeline.commit(graphics, 0.1, bug);
         bug.setAlpha(1, Curve.IMMEDIATE).setScale(2.4, Curve.IMMEDIATE);
-        graphics.commitEntityState(0.1 + Timeline.INSTANT, bug);
+        Timeline.commit(graphics, 0.1 + Timeline.INSTANT, bug);
         bug.setScale(1, Curve.ELASTIC);
-        graphics.commitEntityState(0.4, bug);
+        Timeline.commit(graphics, 0.4, bug);
     }
 
     // ------------------------------------------------------------- bottom bar
@@ -319,13 +322,13 @@ final class Hud {
 
     /** The bars of the attacker cards follow the cooldowns of the robots (they fill up until the action is ready). */
     private void updateCooldowns(List<Robot> robots) {
-        int[] durations = {Rules.DASH_COOLDOWN, Rules.BOMB_COOLDOWN, Rules.SWAP_COOLDOWN};
         double[] times = {Timeline.DASH_END, Timeline.BOMB_START + 0.12, Timeline.SWAP_END};
         for (Robot robot : robots) {
             List<Rectangle> fills = cooldownBars.get(robot.getId());
             if (fills == null || crashed[robot.getOwner()]) {
                 continue;
             }
+            int[] durations = {Rules.dashCooldown(robot.getRole()), Rules.BOMB_COOLDOWN, Rules.SWAP_COOLDOWN};
             int[] cooldowns = {robot.getDashCooldown(), robot.getBombCooldown(), robot.getSwapCooldown()};
             int[] shown = shownBarWidths.get(robot.getId());
             for (int k = 0; k < fills.size(); k++) {
@@ -334,38 +337,48 @@ final class Hud {
                     shown[k] = width;
                     fills.get(k).setWidth(width, Curve.EASE_OUT)
                             .setFillColor(cooldowns[k] == 0 ? Palette.COOLDOWN[k] : Palette.COOLDOWN_DIM[k], Curve.LINEAR);
-                    graphics.commitEntityState(Math.min(1, times[k]), fills.get(k));
+                    Timeline.commit(graphics, Math.min(1, times[k]), fills.get(k));
                 }
             }
         }
     }
 
     /**
-     * Shows the team scores of the end of the turn.
+     * Shows the turn and the team scores of the end of the turn: the turn counter changes when the
+     * turn starts, the scores when the squares start changing colour.
      *
-     * @param start when the bars start growing
+     * @param start when the bars start growing and the scores change
      */
     void update(int turn, int[] score, List<Robot> robots, double start) {
         updateCooldowns(robots);
         turnText.setText(turn == 0 ? "READY" : "TURN " + turn + " / " + Rules.MAX_TURNS);
+        if (turn > 0) {
+            Timeline.commit(graphics, TURN_TEXT_TIME, turnText);
+        }
         for (int i = 0; i < TEAMS; i++) {
             int w = (int) Math.round((double) width * score[i] / paintable);
             if (w != barWidths[i]) {
                 barWidths[i] = w;
-                graphics.commitEntityState(start, bars[i]);
+                Timeline.commit(graphics, start, bars[i]);
                 bars[i].setWidth(w, Curve.EASE_IN_AND_OUT);
                 if (i == 1) {
                     bars[i].setX(x + width - w, Curve.EASE_IN_AND_OUT);
                 }
             }
+            List<Entity<?>> changed = new ArrayList<>();
             String percent = Math.round(100.0 * score[i] / paintable) + "%";
             if (!percent.equals(shownPercents[i])) {
                 shownPercents[i] = percent;
                 percents[i].setText(percent);
+                changed.add(percents[i]);
             }
             if (score[i] != shownScores[i]) {
                 shownScores[i] = score[i];
                 scores[i].setText(String.valueOf(score[i]));
+                changed.add(scores[i]);
+            }
+            if (turn > 0 && !changed.isEmpty()) {
+                Timeline.commit(graphics, start, changed.toArray(new Entity<?>[0]));
             }
         }
     }

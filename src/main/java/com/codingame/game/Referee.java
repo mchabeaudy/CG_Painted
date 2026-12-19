@@ -197,7 +197,7 @@ public class Referee extends AbstractReferee {
         endScreenModule.setTitleRankingsSprite("logo.png");
     }
 
-    /** "TEAM A WINS 40 - 32", "TEAM B DRAW 35 - 35", "TEAM B OUT (crashed)"... */
+    /** "TEAM A WINS 40 - 32", "TEAM B LOSES 32 - 40", "TEAM B DRAW 35 - 35", "TEAM B OUT (crashed)"... */
     private String endScreenText(Player player) {
         int team = Rules.team(player.getIndex());
         String teamName = "TEAM " + (char) ('A' + team);
@@ -207,7 +207,7 @@ public class Referee extends AbstractReferee {
         } else {
             int ownScore = state.teamScore(team);
             int opponentScore = state.teamScore(Rules.opposingTeam(team));
-            String outcome = ownScore > opponentScore ? " WINS " : ownScore == opponentScore ? " DRAW " : " ";
+            String outcome = ownScore > opponentScore ? " WINS " : ownScore == opponentScore ? " DRAW " : " LOSES ";
             text = teamName + outcome + ownScore + " - " + opponentScore;
         }
         return player.isActive() ? text : text + " (crashed)";

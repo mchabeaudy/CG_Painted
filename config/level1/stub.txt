@@ -33,17 +33,17 @@ myTeamScore: number of squares painted by your team
 opponentTeamScore: number of squares painted by the enemy team
 row: one row of the map, from y=0: '#' wall, '.' neutral, '0' painted by your team, '1' painted by the enemy team
 robotCount: number of robots on the map
-robotId: id of the robot
-owner: 0 you, 1 your ally, 2 the enemy with your role, 3 the other enemy
+robotId: id of the robot, which is the id of the player who owns it
+owner: 0 you, 1 your ally, 2 the enemy with your role, 3 the enemy with your ally's role
 robotX: x-coordinate of the robot (0 is the left column)
 robotY: y-coordinate of the robot (0 is the top row)
 stun: number of turns the robot still ignores its commands
-bombCooldown: ATTACKER only, number of turns before the robot can launch a bomb (0 = ready)
-dashCooldown: number of turns before the robot can dash (0 = ready; a PAINTER can only dash from Wood 2)
-swapCooldown: ATTACKER only, number of turns before the robot can swap (0 = ready)
+bombCooldown: always 0 in this league
+dashCooldown: number of turns before the robot can dash (0 = ready; always 0 for a PAINTER in this league)
+swapCooldown: always 0 in this league
 bombCount: number of bombs on the map (always 0 in this league)
 bombId: id of the bomb
-bombOwner: owner of the bomb (0 you, 1 your ally, 2 the enemy with your role, 3 the other enemy)
+bombOwner: owner of the bomb (0 you, 1 your ally, 2 the enemy with your role, 3 the enemy with your ally's role)
 bombX: x-coordinate of the bomb
 bombY: y-coordinate of the bomb
 bombDirection: U, D, L or R

@@ -72,8 +72,8 @@ class ActionTest {
     @ValueSource(strings = {"BOMB UP", "SWAP"})
     void paintersCannotBombOrSwap(String input) throws InvalidAction {
         InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse(input, LAST_LEAGUE, PAINTER));
-        assertTrue(error.getMessage().startsWith("a PAINTER cannot use " + input.split(" ")[0]), error.getMessage());
-        assertTrue(error.getMessage().endsWith("Expected one of: WAIT, MOVE <direction>, MOVE <x> <y>, DASH <direction>"),
+        assertTrue(error.getMessage().startsWith("A painter cannot use " + input.split(" ")[0]), error.getMessage());
+        assertTrue(error.getMessage().endsWith("Expected one of: WAIT, MOVE <dir>, MOVE <x> <y>, DASH <dir>"),
                 error.getMessage());
         assertEquals(ActionType.MOVE, ActionParser.parse("MOVE 3 4", LAST_LEAGUE, PAINTER).getType());
         assertEquals(ActionType.WAIT, ActionParser.parse("WAIT", LAST_LEAGUE, PAINTER).getType());
@@ -84,7 +84,7 @@ class ActionTest {
         assertEquals(ActionType.DASH, ActionParser.parse("DASH LEFT", 2, PAINTER).getType());
         InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse("DASH LEFT", 1, PAINTER));
         assertTrue(error.getMessage().contains("DASH is not available in this league"), error.getMessage());
-        assertTrue(error.getMessage().endsWith("Expected one of: WAIT, MOVE <direction>, MOVE <x> <y>"),
+        assertTrue(error.getMessage().endsWith("Expected one of: WAIT, MOVE <dir>, MOVE <x> <y>"),
                 error.getMessage());
     }
 
@@ -136,7 +136,7 @@ class ActionTest {
         InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse(input, 1, ATTACKER));
         assertTrue(error.getMessage().contains(input.split(" ")[0] + " is not available in this league"),
                 error.getMessage());
-        assertTrue(error.getMessage().endsWith("Expected one of: WAIT, MOVE <direction>, MOVE <x> <y>, DASH <direction>"),
+        assertTrue(error.getMessage().endsWith("Expected one of: WAIT, MOVE <dir>, MOVE <x> <y>, DASH <dir>"),
                 error.getMessage());
     }
 
@@ -171,8 +171,8 @@ class ActionTest {
     @Test
     void unknownCommandIsInvalidWithAClearMessage() {
         InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse("DANCE", LAST_LEAGUE, ATTACKER));
-        assertEquals("Unknown command 'DANCE'. Expected one of: WAIT, MOVE <direction>, MOVE <x> <y>, "
-                + "DASH <direction>, BOMB <direction> [fuse], SWAP", error.getMessage());
+        assertEquals("Unknown command 'DANCE'. Expected one of: WAIT, MOVE <dir>, MOVE <x> <y>, "
+                + "DASH <dir>, BOMB <dir> [fuse], SWAP", error.getMessage());
     }
 
     @ParameterizedTest
