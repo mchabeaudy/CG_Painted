@@ -71,5 +71,5 @@ repository `CG_Painted_private` is the source of truth and holds everything, bos
 (`config/levelN/Boss.java`, `tools/bosses/Boss.template.java`); the CodinGame contribution is built from
 it. The public repository `CG_Painted` is the same project without the boss code: it serves the statement
 images and the referee source linked from the statement. Without the bosses, the boss games of
-`SimulationTest` skip themselves. Publish with `tools/sync_public.sh <public checkout>` from the private
-repository, then push the public checkout.
+`SimulationTest` skip themselves. `docs/review/` (CodinGame reviewer exchanges) is private too. Publish with
+`tools/sync_public.sh <public checkout>` from the private repository, then push the public checkout.

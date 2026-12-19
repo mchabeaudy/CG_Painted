@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Publishes the current commit of the PRIVATE repository (CG_Painted_private, the source of truth,
-# with the league bosses) to the PUBLIC repository (CG_Painted), without the boss code: the bosses are
-# the hidden opponents of the leagues and must not be readable by players.
+# with the league bosses) to the PUBLIC repository (CG_Painted), without the boss code (the bosses are
+# the hidden opponents of the leagues and must not be readable by players) and without docs/review/
+# (reviewer exchanges and internal notes).
 #
 # Usage (from a clean checkout of the private repository):
 #   tools/sync_public.sh <path to a checkout of the public repository> [branch, default main]
@@ -17,7 +18,7 @@ BRANCH=${2:-main}
 PRIVATE=$(git rev-parse --show-toplevel)
 
 # Files that never leave the private repository.
-EXCLUDED='^(config/level[0-9]+/Boss\.java|tools/bosses/Boss\.template\.java)$'
+EXCLUDED='^(config/level[0-9]+/Boss\.java|tools/bosses/Boss\.template\.java|docs/review/.*)$'
 
 if [ -n "$(git -C "$PRIVATE" status --porcelain)" ]; then
     echo "The private checkout has uncommitted changes: commit them first." >&2
