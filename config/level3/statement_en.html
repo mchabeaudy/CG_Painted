@@ -57,11 +57,21 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <div class="statement-rules-content">
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">The map</h3>
 <ul>
-<li>A grid of <const>17</const>&ndash;<const>21</const> columns (odd) by <const>12</const>&ndash;<const>14</const> rows. (<const>0</const>,<const>0</const>) is the <b>top-left</b> square: <var>x</var> grows to the right, <var>y</var> grows <b>downwards</b>.</li>
-<li>Squares are <b>walls</b>, neutral, or painted by a team. The squares where the robots start are already painted.</li>
+<li><div class="statement-new-league-rule">
+A grid of <const>17</const>&ndash;<const>21</const> columns (odd) by <const>12</const>&ndash;<const>14</const> rows. (<const>0</const>,<const>0</const>) is the <b>top-left</b> square: <var>x</var> grows to the right, <var>y</var> grows <b>downwards</b>.
+</div></li>
+<li>Squares are <b>walls</b>, neutral, or painted by a team. The starting square of every robot, attackers included, is already painted in its team's colour.</li>
 <li>The map is <b>symmetric</b> (reflectional or rotational): team <const>0</const> starts on the left, team <const>1</const> on the right.</li>
 <li>Map styles: Arena, Maze, Caves, Rooms, Lanes, Islands. There is always a long straight corridor for bombs.</li>
-<li><b>Portals</b> (about half of the maps) come in linked pairs and work <b>in both directions</b>. A robot that <b>walks</b> onto a portal square with <action>MOVE</action> is teleported to the other portal of the pair in the same turn, unless a robot stands on that exit once every <action>MOVE</action> is resolved (then it stays on the entrance; a robot dashing away from the exit still blocks it). Arriving on a portal does not teleport the robot again: to go back, it must step off and walk onto it again. A <action>DASH</action> or a <action>SWAP</action> never teleports. <i>Example</i>: with portals on (<const>2</const>,<const>3</const>) and (<const>10</const>,<const>3</const>), a robot on (<const>1</const>,<const>3</const>) that sends <action>MOVE RIGHT</action> ends its turn on (<const>10</const>,<const>3</const>), and a robot on (<const>11</const>,<const>3</const>) that sends <action>MOVE LEFT</action> ends its turn on (<const>2</const>,<const>3</const>). A painter that walks onto a portal paints only the <b>exit</b> square, where it ends its turn, not the entrance (it paints the entrance only if it stays there because the exit is taken).</li>
+</ul>
+<h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Portals</h3>
+<ul>
+<li>About half of the maps have portals. They come in linked pairs and work <b>in both directions</b>.</li>
+<li>A robot that <b>walks</b> onto a portal square with <action>MOVE</action> is teleported to the other portal of the pair in the same turn, unless a robot stands on that exit once all moves resolve. In that case, it stays on the entrance. A robot that leaves the exit with <action>DASH</action> or <action>SWAP</action> still blocks teleportation, because moves are resolved first.</li>
+<li>Arriving on a portal does not teleport the robot again: to go back, it must step off and walk onto it again.</li>
+<li>A <action>DASH</action> or a <action>SWAP</action> never teleports.</li>
+<li>A painter that walks onto a portal paints only the <b>exit</b> square, where it ends its turn, not the entrance. It paints the entrance only if it stays there because the exit is occupied.</li>
+<li><i>Example</i>: with portals on (<const>2</const>,<const>3</const>) and (<const>10</const>,<const>3</const>), a robot on (<const>1</const>,<const>3</const>) that sends <action>MOVE RIGHT</action> ends its turn on (<const>10</const>,<const>3</const>), and a robot on (<const>11</const>,<const>3</const>) that sends <action>MOVE LEFT</action> ends its turn on (<const>2</const>,<const>3</const>).</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Movement and collisions</h3>
 <p>Every turn, every robot gets one command and <b>all commands are resolved simultaneously</b>, phase by phase in the order given in <i>Turn order</i>: moves first, then dashes, swaps and bombs.</p>
@@ -74,7 +84,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li>the target is a wall or outside the map;</li>
 <li>two robots want the <b>same square</b>: neither moves;</li>
 <li>two robots want to <b>swap squares</b>: neither moves;</li>
-<li>the target holds a robot that stays. Following a robot that leaves with <action>MOVE</action> works; a robot that leaves with <action>DASH</action> or <action>SWAP</action> still blocks the square, because moves are resolved first.</li>
+<li>the target holds a robot that stays. Following a robot that leaves with <action>MOVE</action> works. A robot that leaves its square with <action>DASH</action> or <action>SWAP</action> still blocks that square, because moves are resolved first.</li>
 <li>Bombs are not obstacles: robots can walk onto them (see <i>BOMB (attacker)</i>).</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Paint and score</h3>
@@ -90,7 +100,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li>All dashers slide at the same time, one square per sub-step.</li>
 <li>A dasher cannot enter a square occupied at the start of the sub-step, even if its occupant is also dashing during that sub-step, with one exception: if the occupant is dashing <b>in the same direction</b> and leaves the square during that sub-step, the dasher follows it (robots dashing in single file advance together). Otherwise the dasher stops, and the occupant is <b>tackled</b> if it is an enemy and the dasher is an attacker.</li>
 <li>Dashers trying to enter the same empty square all stop in front of it, and none of them tackles anyone.</li>
-<li>For example, two enemy attackers dashing towards each other along a clear line, with <const>2</const> empty squares between them, become adjacent after one sub-step and tackle each other in the next one; with <const>3</const> empty squares between them, they both stop one square apart. In general, they tackle each other when an even number of empty squares (at most <const>6</const>) separates them, and both stop one square apart when that number is odd (at most <const>9</const>).</li>
+<li>For example, two enemy attackers dashing towards each other along a clear line, with <const>2</const> empty squares between them, become adjacent after one sub-step and tackle each other in the next one; with <const>3</const> empty squares between them, they both stop one square apart. In general, they tackle each other when an even number of empty squares (at most <const>6</const>) separates them, and both stop one square apart when that number is odd (at most <const>7</const>).</li>
 <li>A tackled enemy is <b>knocked out</b> for the rest of the turn (if it was dashing, it stops at once) and <b>stunned</b> next turn (see <i>Knocked out and stunned</i>).</li>
 <li>A dash ignores portals and bombs: the robot slides over them without any effect. Only the square where it stops matters (see <i>BOMB (attacker)</i>).</li>
 <li>A <b>painter</b>'s <action>DASH</action> works the same way but slides up to <const>2</const> squares, never tackles (an enemy is just an obstacle) and <b>paints every square it crosses</b>, the arrival square included. Cooldown: <const>5</const> turns.</li>
@@ -98,7 +108,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">BOMB (attacker)</h3>
 <ul>
 <li><action>BOMB</action> <var>dir</var> puts a bomb on the robot's square (the robot does not move). The bomb starts rolling on the <b>next</b> turn, <const>2</const> squares per turn (one per sub-step), in a straight line. Cooldown: <const>8</const> turns.</li>
-<li>Optional <var>fuse</var>, a positive integer: the bomb explodes after rolling that many squares. The first word after <var>dir</var> is treated as <var>fuse</var> if it is a positive integer written with digits only (no sign, e.g. <const>3</const> or <const>007</const>); otherwise it is treated as part of the text to display above the robot.</li>
+<li>Optional <var>fuse</var>, a positive integer: the bomb explodes after rolling that many squares. The first word after <var>dir</var> is treated as <var>fuse</var> if it is a positive integer; otherwise it is treated as part of the text to display above the robot.</li>
 <li>A bomb <b>explodes</b> on the last traversable square against a wall or the map edge, on <b>any robot</b> it reaches (regardless of ownership), against another bomb, or when its fuse runs out. The square where it explodes is the <b>impact square</b>.</li>
 <li><b>Traps</b>: before the bombs roll:<ul>
 <li>A bomb immediately explodes if an <b>enemy</b> robot (belonging to the team opposite to the bomb's owner) occupies its square when the trap phase begins.</li>
@@ -110,13 +120,15 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_bomb.png" width="477" height="134" alt="BOMB diagram"><div style="font-size: 12px; font-style: italic;">The bomb rolls right (its path is marked) and hits the wall. It explodes on the last square (yellow star = impact): that square, the square behind it and the two squares beside that one, a T, are painted in the bomb owner's colour.</div></div>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">SWAP (attacker)</h3>
 <ul>
-<li><action>SWAP</action>: the attacker and its closest ally painter (Manhattan distance) exchange places, wherever they are (walls do not matter). Cooldown: <const>6</const> turns.</li>
+<li><div class="statement-new-league-rule">
+<action>SWAP</action>: the attacker and its closest ally painter, measured by Manhattan distance, exchange places wherever they are (walls do not matter). Cooldown: <const>6</const> turns.
+</div></li>
 <li>Use it to pull a stunned painter out of a bomb's path, or to send it to a fresh area.</li>
 </ul>
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_swap.png" width="389" height="46" alt="SWAP diagram"><div style="font-size: 12px; font-style: italic;">The painter paints its new square (unless it is stunned or knocked out).</div></div>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Knocked out and stunned</h3>
 <ul>
-<li><b>Knocked out</b>: a robot tackled by a dasher or hit by an explosion (standing on its impact square) during the turn is knocked out for the rest of that turn. Actions completed before it was knocked out stand (a robot tackled during its own dash stops at once). It cannot perform any further actions, and is stunned from the next turn. The table below summarises the effects on a robot's actions when it is knocked out:<table style="border-collapse: collapse; margin: 6px auto 4px auto;">
+<li><b>Knocked out</b>: a robot tackled by a dasher or hit by an explosion (standing on an impact square) during the turn is knocked out for the rest of that turn. Actions completed before it was knocked out stand. A robot tackled during its own dash stops at once. It cannot perform any further actions, and is stunned from the next turn. The table below summarises the effects on a robot's actions when it is knocked out:<table style="border-collapse: collapse; margin: 6px auto 4px auto;">
 <tr><th style="border: 1px solid rgba(131, 136, 145, .6); padding: 3px 14px; text-align: center; font-weight: 700;">Action</th><th style="border: 1px solid rgba(131, 136, 145, .6); padding: 3px 14px; text-align: center; font-weight: 700;">Tackled robot</th><th style="border: 1px solid rgba(131, 136, 145, .6); padding: 3px 14px; text-align: center; font-weight: 700;">Hit robot</th></tr>
 <tr><td style="border: 1px solid rgba(131, 136, 145, .6); padding: 3px 14px; text-align: center;"><action>MOVE</action></td><td style="border: 1px solid rgba(131, 136, 145, .6); padding: 3px 14px; text-align: center;">&#9989;</td><td style="border: 1px solid rgba(131, 136, 145, .6); padding: 3px 14px; text-align: center;">&#9989;</td></tr>
 <tr><td style="border: 1px solid rgba(131, 136, 145, .6); padding: 3px 14px; text-align: center;"><action>DASH</action></td><td style="border: 1px solid rgba(131, 136, 145, .6); padding: 3px 14px; text-align: center;">&#9989;</td><td style="border: 1px solid rgba(131, 136, 145, .6); padding: 3px 14px; text-align: center;">&#9989;</td></tr>
@@ -133,11 +145,11 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <ul>
 <li>Cooldowns are given in the input: an action is ready when its cooldown is <const>0</const>. Using it sets its cooldown; every cooldown goes down by <const>1</const> at the end of each turn otherwise. A cooldown <var>c</var> means its action can be used every <var>c</var>+1 turns. For example, a cooldown <var>c</var> set on turn <var>t</var> means its action can be used again on turn <var>t</var>+<var>c</var>+1.</li>
 <li>A command on cooldown is valid and does nothing.</li>
-<li>An action that cannot be performed because the robot is knocked out (<action>SWAP</action> or <action>BOMB</action>, see the table in <i>Knocked out and stunned</i>) does not use its cooldown. A <action>DASH</action> uses its cooldown even if the robot cannot move or is tackled at once, and so does a <action>SWAP</action> when no ally painter is left.</li>
+<li>An action that cannot be performed because the robot is knocked out (see the table in <i>Knocked out and stunned</i>) does not use its cooldown. A <action>DASH</action> uses its cooldown even if the robot cannot move or is tackled at once, and so does a <action>SWAP</action> when no ally painter is left.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Invalid and ignored commands</h3>
 <ul>
-<li>An <b>invalid command</b> includes an unknown keyword, a missing or invalid direction/coordinates, a fuse or coordinates that do not fit a 32-bit integer, or a command from the other role (e.g. a painter sending <action>BOMB</action>).</li>
+<li>An <b>invalid command</b> includes an unknown keyword, a missing or invalid direction/coordinates, a fuse or coordinates that do not fit into a 32-bit integer, or a command from the other role (e.g. a painter sending <action>BOMB</action>).</li>
 <li>An invalid command or timeout causes a <b>crash</b>: your robots disappear (they stop being obstacles), your paint stays and counts for your team, your rolling bombs keep rolling. The game continues. If both players of a team crash, the game ends and that team scores <const>-1</const>.</li>
 <li>A command on cooldown, or sent by a stunned robot, is valid and simply does nothing.</li>
 </ul>
@@ -173,7 +185,9 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li><b>Movements</b>, all at once (see <i>Movement and collisions</i>).</li>
 <li><b>Portals</b>: robots that walked onto one are teleported.</li>
 <li><b>Dashes</b> of all robots, painters and attackers: all dashers slide at the same time, one square per sub-step; tackles (see <i>DASH and tackle</i>).</li>
-<li><b>Swaps</b>, except by tackled attackers. With two attackers of a team swapping in the same turn, the lower-id one swaps first with its closest ally painter (Manhattan distance, walls ignored; ties: the painter with the lower id), then the other one swaps with the other painter.</li>
+<li><div class="statement-new-league-rule">
+<b>Swaps</b>, except by tackled attackers. If both attackers on a team swap during a turn, the lower-id attacker swaps first with its closest ally painter. Ties are broken by choosing the lower-id painter. The other attacker then swaps with the other painter.
+</div></li>
 <li><b>Bombs</b>, in three steps:<ol type="a"><li><i>traps</i>: a bomb explodes if an enemy robot occupies its square when the trap phase begins;</li><li><i>rolling</i>, two sub-steps of one square each. In each sub-step, in this order:<ul><li>a bomb whose next square is a wall or outside the map explodes where it is;</li><li>two bombs crossing each other both explode, each on its own square;</li><li>a bomb entering the same square as another bomb, or the square of a bomb exploding in place, explodes on that square;</li><li>the other bombs move one square, through a portal if they enter one, and the fuse goes down by 1;</li><li>a bomb that entered a robot's square explodes there;</li><li>a bomb whose fuse reaches <const>0</const> explodes on its new square;</li></ul></li><li><i>launches</i>: every attacker that executes <action>BOMB</action> and was not knocked out puts a new bomb on its square.</li></ol></li>
 <li><b>Painters</b> that are neither stunned nor knocked out claim their square and the squares they dashed across. These claims and the explosion cones are applied at once. A square claimed by both teams keeps its colour.</li>
 <li><b>Timers</b>: cooldowns and stuns go down by 1; cooldowns of used actions are set, new stuns applied.</li>
@@ -263,6 +277,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li>Response time: <const>1000</const> ms for the first turn, <const>50</const> ms for each following turn.</li>
 <li><const>100</const> turns maximum.</li>
 <li><const>4</const> players (2 teams of 2).</li>
+<li><var>portalCount</var> is <const>0</const>, <const>2</const> or <const>4</const>.</li>
 </ul>
 </div>
 </div>

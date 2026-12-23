@@ -1,6 +1,7 @@
 package com.codingame.game.model;
 
 import com.codingame.game.action.Action;
+import com.codingame.game.action.ActionType;
 
 /**
  * A robot. Player p owns the ids p*k .. p*k+k-1 (k robots per player); its role is the role of its
@@ -111,6 +112,20 @@ public final class Robot {
 
     void setSwapCooldown(int cooldown) {
         this.swapCooldown = cooldown;
+    }
+
+    /** Number of turns before the robot can use this action again (0: ready, or no cooldown). */
+    public int getCooldown(ActionType type) {
+        switch (type) {
+            case BOMB:
+                return bombCooldown;
+            case DASH:
+                return dashCooldown;
+            case SWAP:
+                return swapCooldown;
+            default:
+                return 0;
+        }
     }
 
     /** Command given for the current turn. */

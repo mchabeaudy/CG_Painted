@@ -23,7 +23,9 @@ import java.util.stream.Collectors;
  */
 public final class ActionParser {
 
-    private static final Pattern COORDINATE = Pattern.compile("-?\\d{1,10}");
+    private static final Pattern INTEGER = Pattern.compile("-?\\d+");
+    /** An integer of at most 10 digits, leading zeros aside: it fits a long. */
+    private static final Pattern SHORT_INTEGER = Pattern.compile("-?0*\\d{1,10}");
     /** Digits only, not all zeros: a positive integer without sign. */
     private static final Pattern FUSE = Pattern.compile("0*[1-9]\\d*");
     private static final int MAX_QUOTED_LENGTH = 30;
@@ -87,9 +89,15 @@ public final class ActionParser {
         if (direction.isPresent()) {
             return Action.move(direction.get(), message(words, 2));
         }
-        if (words.length < 3 || !isInt(COORDINATE, words[1]) || !isInt(COORDINATE, words[2])) {
+        if (words.length < 3 || !INTEGER.matcher(words[1]).matches() || !INTEGER.matcher(words[2]).matches()) {
             throw new InvalidAction("Invalid MOVE parameters '" + quote(String.join(" ", words))
                     + "'. Expected MOVE <dir> or MOVE <x> <y> with integer coordinates");
+        }
+        for (String coordinate : new String[] {words[1], words[2]}) {
+            if (!fitsInt(coordinate)) {
+                throw new InvalidAction("Invalid coordinate '" + quote(coordinate) + "' for MOVE: it does not fit into "
+                        + "a 32-bit integer (" + Integer.MIN_VALUE + " to " + Integer.MAX_VALUE + ")");
+            }
         }
         Point target = Point.of(Integer.parseInt(words[1]), Integer.parseInt(words[2]));
         return Action.moveTo(target, message(words, 3));
@@ -115,12 +123,12 @@ public final class ActionParser {
         return Integer.parseInt(digits);
     }
 
-    /** {@code word} has the shape of {@code pattern} and fits a 32-bit integer. */
-    private static boolean isInt(Pattern pattern, String word) {
-        if (!pattern.matcher(word).matches()) {
+    /** {@code integer}, a word that matches {@link #INTEGER}, fits into a 32-bit integer. */
+    private static boolean fitsInt(String integer) {
+        if (!SHORT_INTEGER.matcher(integer).matches()) {
             return false;
         }
-        long value = Long.parseLong(word);
+        long value = Long.parseLong(integer);
         return value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE;
     }
 

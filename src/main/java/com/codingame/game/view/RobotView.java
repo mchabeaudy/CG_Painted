@@ -262,7 +262,7 @@ final class RobotView {
         return entities;
     }
 
-    /** The message of the player, above the robot. */
+    /** The message of the player, above the robot, on one or two lines (see {@link MessageLines}). */
     private Text createMessage() {
         return graphics.createText("")
                 .setFontFamily(Palette.FONT)
@@ -273,8 +273,7 @@ final class RobotView {
                 .setStrokeThickness(4)
                 .setTextAlign(TextAlign.CENTER)
                 .setAnchorX(0.5).setAnchorY(1)
-                .setY(-tile / 2)
-                .setMaxWidth(tile * 5);
+                .setY(-tile / 2);
     }
 
     /** The BUG text of a crash; it lives on the board, not in the robot group (the robot vanishes). */
@@ -561,7 +560,7 @@ final class RobotView {
             refreshCooldown();
         }
         String text = stunnedAtStart ? null : robot.getAction().getMessage();
-        text = text == null ? "" : text;
+        text = text == null ? "" : MessageLines.split(text);
         if (!text.equals(shownMessage)) {
             shownMessage = text;
             message.setText(text);

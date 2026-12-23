@@ -57,7 +57,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">The map</h3>
 <ul>
 <li>A grid of <const>11</const>&ndash;<const>13</const> columns (odd) by <const>7</const>&ndash;<const>9</const> rows. (<const>0</const>,<const>0</const>) is the <b>top-left</b> square: <var>x</var> grows to the right, <var>y</var> grows <b>downwards</b>.</li>
-<li>Squares are <b>walls</b>, neutral, or painted by a team. The squares where the robots start are already painted.</li>
+<li>Squares are <b>walls</b>, neutral, or painted by a team. The starting square of every robot, attackers included, is already painted in its team's colour.</li>
 <li>The map is <b>symmetric</b> (reflectional or rotational): team <const>0</const> starts on the left, team <const>1</const> on the right.</li>
 <li>Map style: Arena.</li>
 </ul>
@@ -72,7 +72,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li>the target is a wall or outside the map;</li>
 <li>two robots want the <b>same square</b>: neither moves;</li>
 <li>two robots want to <b>swap squares</b>: neither moves;</li>
-<li>the target holds a robot that stays. Following a robot that leaves with <action>MOVE</action> works; a robot that leaves with <action>DASH</action> still blocks the square, because moves are resolved first.</li>
+<li>the target holds a robot that stays. Following a robot that leaves with <action>MOVE</action> works. A robot that leaves its square with <action>DASH</action> still blocks that square, because moves are resolved first.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Paint and score</h3>
 <ul>
@@ -85,12 +85,13 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li>All dashers slide at the same time, one square per sub-step.</li>
 <li>A dasher cannot enter a square occupied at the start of the sub-step, even if its occupant is also dashing during that sub-step, with one exception: if the occupant is dashing <b>in the same direction</b> and leaves the square during that sub-step, the dasher follows it (robots dashing in single file advance together). Otherwise the dasher stops, and the occupant is <b>tackled</b> if it is an enemy.</li>
 <li>Dashers trying to enter the same empty square all stop in front of it, and none of them tackles anyone.</li>
-<li>For example, two enemy attackers dashing towards each other along a clear line, with <const>2</const> empty squares between them, become adjacent after one sub-step and tackle each other in the next one; with <const>3</const> empty squares between them, they both stop one square apart. In general, they tackle each other when an even number of empty squares (at most <const>6</const>) separates them, and both stop one square apart when that number is odd (at most <const>9</const>).</li>
+<li>For example, two enemy attackers dashing towards each other along a clear line, with <const>2</const> empty squares between them, become adjacent after one sub-step and tackle each other in the next one; with <const>3</const> empty squares between them, they both stop one square apart. In general, they tackle each other when an even number of empty squares (at most <const>6</const>) separates them, and both stop one square apart when that number is odd (at most <const>7</const>).</li>
 <li>A tackled enemy is <b>knocked out</b> for the rest of the turn (if it was dashing, it stops at once) and <b>stunned</b> next turn (see <i>Knocked out and stunned</i>).</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Knocked out and stunned</h3>
 <ul>
-<li><b>Knocked out</b>: a robot tackled by a dasher during the turn is knocked out for the rest of that turn. Actions completed before it was knocked out stand: its move, and the part of its own dash already done (it stops at once). It cannot perform any further actions (a tackled painter does not paint), and is stunned from the next turn.</li>
+<li><b>Knocked out</b>: a robot tackled by a dasher during the turn is knocked out for the rest of that turn. Actions completed before it was knocked out stand: its move, and the part of its own dash already done (it stops at once). It cannot perform any further actions, and is stunned from the next turn.</li>
+<li>A tackled painter paints nothing this turn.</li>
 <li><b>Stunned</b> (<var>stun</var> &gt; <const>0</const> in the input): the robot <b>ignores its whole command</b> this turn and, if it is a painter, <b>does not paint</b>. Stun lasts <const>1</const> turn after a tackle.</li>
 <li>Stuns <b>do not add up</b>: a tackled robot gets a stun of <const>1</const>.</li>
 </ul>

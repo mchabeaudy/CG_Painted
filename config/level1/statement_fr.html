@@ -57,7 +57,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">La carte</h3>
 <ul>
 <li>Une grille de <const>11</const>&ndash;<const>13</const> colonnes (nombre impair) sur <const>7</const>&ndash;<const>9</const> lignes. (<const>0</const>,<const>0</const>) est la case en <b>haut à gauche</b>&nbsp;: <var>x</var> augmente vers la droite, <var>y</var> augmente <b>vers le bas</b>.</li>
-<li>Les cases sont des <b>murs</b>, neutres, ou peintes par une équipe. Les cases de départ des robots sont déjà peintes.</li>
+<li>Les cases sont des <b>murs</b>, neutres, ou peintes par une équipe. La case de départ de chaque robot, attaquants compris, est déjà peinte de la couleur de son équipe.</li>
 <li>La carte est <b>symétrique</b> (par réflexion ou par rotation)&nbsp;: l’équipe <const>0</const> démarre à gauche, l’équipe <const>1</const> à droite.</li>
 <li>Style de carte&nbsp;: Arena (arène).</li>
 </ul>
@@ -72,7 +72,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <li>la cible est un mur ou hors de la carte&nbsp;;</li>
 <li>deux robots veulent la <b>même case</b>&nbsp;: aucun ne bouge&nbsp;;</li>
 <li>deux robots veulent <b>prendre chacun la case de l’autre</b>&nbsp;: aucun ne bouge&nbsp;;</li>
-<li>la cible est occupée par un robot qui reste sur place. Suivre un robot qui s’en va avec <action>MOVE</action> fonctionne&nbsp;; un robot qui s’en va avec <action>DASH</action> bloque quand même la case, car les déplacements sont résolus en premier.</li>
+<li>la cible est occupée par un robot qui reste sur place. Suivre un robot qui s’en va avec <action>MOVE</action> fonctionne. Un robot qui quitte sa case avec <action>DASH</action> bloque quand même cette case, car les déplacements sont résolus en premier.</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Peinture et score</h3>
 <ul>
@@ -85,12 +85,13 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <li>Tous les robots qui dashent glissent en même temps, une case par sous-étape.</li>
 <li>Un robot qui dashe ne peut pas entrer sur une case occupée au début de la sous-étape, même si son occupant dashe lui aussi pendant cette sous-étape, à une exception près&nbsp;: si l’occupant dashe <b>dans la même direction</b> et quitte la case pendant cette sous-étape, le robot qui dashe le suit (des robots qui dashent en file indienne avancent ensemble). Sinon, le robot qui dashe s’arrête, et l’occupant est <b>plaqué</b> si c’est un ennemi.</li>
 <li>Des robots qui dashent vers la même case vide s’arrêtent tous devant elle, et aucun d’eux ne plaque personne.</li>
-<li>Par exemple, deux attaquants ennemis qui dashent l’un vers l’autre sur une ligne dégagée, avec <const>2</const> cases vides entre eux, deviennent adjacents après une sous-étape et se plaquent mutuellement à la suivante&nbsp;; avec <const>3</const> cases vides entre eux, ils s’arrêtent tous les deux à une case l’un de l’autre. De manière générale, ils se plaquent quand un nombre pair de cases vides (<const>6</const> au plus) les sépare, et s’arrêtent tous les deux à une case l’un de l’autre quand ce nombre est impair (<const>9</const> au plus).</li>
+<li>Par exemple, deux attaquants ennemis qui dashent l’un vers l’autre sur une ligne dégagée, avec <const>2</const> cases vides entre eux, deviennent adjacents après une sous-étape et se plaquent mutuellement à la suivante&nbsp;; avec <const>3</const> cases vides entre eux, ils s’arrêtent tous les deux à une case l’un de l’autre. De manière générale, ils se plaquent quand un nombre pair de cases vides (<const>6</const> au plus) les sépare, et s’arrêtent tous les deux à une case l’un de l’autre quand ce nombre est impair (<const>7</const> au plus).</li>
 <li>Un ennemi plaqué est <b>mis K.O.</b> pour le reste du tour (s’il dashait, il s’arrête aussitôt) et <b>étourdi</b> au tour suivant (voir <i>K.O. et étourdi</i>).</li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">K.O. et étourdi</h3>
 <ul>
-<li><b>K.O.</b>&nbsp;: un robot plaqué par un robot qui dashe pendant le tour est mis K.O. pour le reste de ce tour. Les actions effectuées avant sa mise K.O. restent acquises&nbsp;: son déplacement, et la partie de son propre dash déjà effectuée (il s’arrête aussitôt). Il ne peut plus effectuer aucune action (un peintre plaqué ne peint pas), et il est étourdi à partir du tour suivant.</li>
+<li><b>K.O.</b>&nbsp;: un robot plaqué par un robot qui dashe pendant le tour est mis K.O. pour le reste de ce tour. Les actions effectuées avant sa mise K.O. restent acquises&nbsp;: son déplacement, et la partie de son propre dash déjà effectuée (il s’arrête aussitôt). Il ne peut plus effectuer aucune action, et il est étourdi à partir du tour suivant.</li>
+<li>Un peintre plaqué ne peint rien ce tour-ci.</li>
 <li><b>Étourdi</b> (<var>stun</var> &gt; <const>0</const> en entrée)&nbsp;: le robot <b>ignore toute sa commande</b> ce tour-ci et, si c’est un peintre, <b>ne peint pas</b>. L’étourdissement dure <const>1</const> tour après un plaquage.</li>
 <li>Les étourdissements <b>ne se cumulent pas</b>&nbsp;: un robot plaqué reçoit un étourdissement de <const>1</const>.</li>
 </ul>

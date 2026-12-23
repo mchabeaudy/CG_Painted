@@ -255,4 +255,11 @@ class ParserEdgeCaseTest {
             }
         }
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"MOVE 72057594037927936 -17592186044416", "MOVE 2147483648 0", "MOVE 0 -2147483649"})
+    void aCoordinateTooBigHasItsOwnErrorMessage(String command) {
+        InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse(command, 3, Role.PAINTER));
+        assertTrue(error.getMessage().contains("does not fit into a 32-bit integer"), error.getMessage());
+    }
 }
