@@ -21,7 +21,8 @@ Built with the [CodinGame Game Engine SDK](https://github.com/CodinGame/codingam
 Requires Java 17 and Maven.
 
 ```bash
-mvn verify        # unit tests, map checks, full games between bosses and sample bots
+mvn verify                       # unit tests and map checks (what CodinGame's build runs)
+mvn verify -Dpainted.perf=true   # + full games between bosses and sample bots, speed checks (what the CI runs)
 ```
 
 To watch a game, run `src/test/java/Main.java` from your IDE (test classpath, project root as
@@ -62,7 +63,7 @@ src/test/java           unit tests, Main (local launcher), DemoExporter, BossAre
 src/test/resources/bots sample player bots compiled by the tests
 ```
 
-CI (`.github/workflows/ci.yml`) compiles the bosses when present and runs `mvn verify` on each push and pull request.
+CI (`.github/workflows/ci.yml`) compiles the bosses when present and runs `mvn verify -Dpainted.perf=true` on each push and pull request.
 
 ## Public and private repositories
 
