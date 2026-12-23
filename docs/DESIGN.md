@@ -155,7 +155,7 @@ command and no duo paint; a bomb explodes on any robot it reaches (no relay, no 
 
 One line per robot owned, in increasing robot id order. Keywords are case insensitive, extra
 spaces are tolerated, any text after the parameters is a message displayed above the robot
-(40 characters max).
+(40 characters max, on two lines in the viewer when long).
 
 | Command | Who | League | Effect |
 |---|---|---|---|

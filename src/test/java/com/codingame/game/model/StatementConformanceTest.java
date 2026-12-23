@@ -259,10 +259,10 @@ class StatementConformanceTest {
             if (gap % 2 == 0 && gap <= 6) {
                 assertEquals(Set.of(6, 9), tackled(r), "gap " + gap);
                 assertEquals(1, distance);
-            } else if (gap % 2 == 1 && gap <= 9) {
+            } else if (gap % 2 == 1 && gap <= 7) {
                 assertTrue(tackled(r).isEmpty(), "gap " + gap);
                 assertEquals(2, distance, "one square apart, gap " + gap);
-            } else {
+            } else { // too far apart to meet: each one slides its full range
                 assertTrue(tackled(r).isEmpty(), "gap " + gap);
                 assertEquals(gap - 8 + 1, distance, "gap " + gap);
             }

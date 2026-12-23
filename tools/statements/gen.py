@@ -54,8 +54,9 @@ def ul(items):
 
 
 def new(intro, html):
-    """Highlights what is new in this league (not in league 1: everything is new there)."""
-    if L == intro and L > 1:
+    """Highlights what is new in this league (not in league 1: everything is new there). `intro` is the
+    league, or the tuple of leagues, where the block is new or changes."""
+    if L > 1 and L in (intro if isinstance(intro, tuple) else (intro,)):
         return '<div class="statement-new-league-rule">\n%s\n</div>' % html
     return html
 
@@ -338,16 +339,16 @@ def _rules_map():
     out = []
     out.append(H3 % t('The map', 'La carte'))
     items = [
-        t('A grid of %s&ndash;%s columns (odd) by %s&ndash;%s rows. (%s,%s) is the <b>top-left</b> square: '
+        new((2, 3), t('A grid of %s&ndash;%s columns (odd) by %s&ndash;%s rows. (%s,%s) is the <b>top-left</b> square: '
           '<var>x</var> grows to the right, <var>y</var> grows <b>downwards</b>.'
           % (c(w1), c(w2), c(h1), c(h2), c(0), c(0)),
           'Une grille de %s&ndash;%s colonnes (nombre impair) sur %s&ndash;%s lignes. (%s,%s) est la case en <b>haut à '
           'gauche</b> : <var>x</var> augmente vers la droite, <var>y</var> augmente <b>vers le bas</b>.'
-          % (c(w1), c(w2), c(h1), c(h2), c(0), c(0))),
-        t('Squares are <b>walls</b>, neutral, or painted by a team. The squares where the robots start are '
-          'already painted.',
-          'Les cases sont des <b>murs</b>, neutres, ou peintes par une équipe. Les cases de départ des robots '
-          'sont déjà peintes.'),
+          % (c(w1), c(w2), c(h1), c(h2), c(0), c(0)))),
+        t('Squares are <b>walls</b>, neutral, or painted by a team. The starting square of '
+          'every robot, attackers included, is already painted in its team\'s colour.',
+          'Les cases sont des <b>murs</b>, neutres, ou peintes par une équipe. La case de départ de chaque '
+          'robot, attaquants compris, est déjà peinte de la couleur de son équipe.'),
         t('The map is <b>symmetric</b> (reflectional or rotational): team %s starts on the left, team %s on the '
           'right.' % (c(0), c(1)),
           'La carte est <b>symétrique</b> (par réflexion ou par rotation) : l\'équipe %s démarre à gauche, '
@@ -361,31 +362,43 @@ def _rules_map():
                               'Styles de carte : Arena (arène), Maze (labyrinthe), Caves (grottes), Rooms (salles), '
                               'Lanes (voies), Islands (îlots). Il y a toujours un long couloir droit pour les '
                               'bombes.')))
-        items.append(new(2, t(
-            '<b>Portals</b> (about half of the maps) come in linked pairs and work <b>in both directions</b>. A robot '
-            'that <b>walks</b> onto a portal square with %s is teleported to the other portal of the pair in the '
-            'same turn, unless a robot stands on that exit once every %s is resolved (then it stays on the entrance; '
-            'a robot dashing away from the exit still blocks it). Arriving on a portal does not teleport the robot '
-            'again: to go back, it must step off and walk onto it again. A %s or a %s never teleports. <i>Example</i>: with portals on (%s,%s) and '
-            '(%s,%s), a robot on (%s,%s) that sends %s ends its turn on (%s,%s), and a robot on (%s,%s) that sends '
-            '%s ends its turn on (%s,%s). A painter that walks onto a portal paints only the <b>exit</b> square, '
-            'where it ends its turn, not the entrance (it paints the entrance only if it stays there because '
-            'the exit is taken).'
-            % (act('MOVE'), act('MOVE'), act('DASH'), act('SWAP'), c(2), c(3), c(10), c(3), c(1), c(3),
-               act('MOVE RIGHT'), c(10), c(3), c(11), c(3), act('MOVE LEFT'), c(2), c(3)),
-            'Les <b>portails</b> (environ une carte sur deux) sont liés par paires et fonctionnent <b>dans les deux '
-            'sens</b>. Un robot qui <b>marche</b> sur un portail avec %s est téléporté sur l\'autre portail de la '
-            'paire dans le même tour, sauf si un robot se trouve sur cette sortie une fois tous les %s résolus (il '
-            'reste alors sur l\'entrée ; un robot qui quitte la sortie avec un dash la bloque quand même). Arriver '
-            'sur un portail ne téléporte pas le robot une nouvelle fois : pour revenir, il doit en sortir puis marcher de nouveau dessus. Un %s ou un %s ne téléporte jamais. '
-            '<i>Exemple</i> : avec des portails en (%s,%s) et (%s,%s), un robot en (%s,%s) qui envoie %s finit son '
-            'tour en (%s,%s), et un robot en (%s,%s) qui envoie %s finit son tour en (%s,%s). Un peintre qui marche '
-            'sur un portail ne peint que la case de <b>sortie</b>, où il finit son tour, et non l\'entrée (il ne '
-            'peint l\'entrée que s\'il y reste parce que la sortie est prise).'
-            % (act('MOVE'), act('MOVE'), act('DASH'), act('SWAP'), c(2), c(3), c(10), c(3), c(1), c(3),
-               act('MOVE RIGHT'), c(10), c(3), c(11), c(3), act('MOVE LEFT'), c(2), c(3)))))
     out.append(ul(items))
     return out
+
+
+def _rules_portals():
+    """Rules sub-section: Portals (league 2 and later). Returns the HTML blocks."""
+    if L < 2:
+        return []
+    positions = (c(2), c(3), c(10), c(3), c(1), c(3), act('MOVE RIGHT'), c(10), c(3), c(11), c(3), act('MOVE LEFT'),
+                 c(2), c(3))
+    return [new(2, H3 % t('Portals', 'Portails') + '\n' + ul([
+        t('About half of the maps have portals. They come in linked pairs and work <b>in both directions</b>.',
+          'Environ une carte sur deux a des portails. Ils sont liés par paires et fonctionnent <b>dans les deux '
+          'sens</b>.'),
+        t('A robot that <b>walks</b> onto a portal square with %s is teleported to the other portal of the pair in '
+          'the same turn, unless a robot stands on that exit once all moves resolve. In that case, it stays on the '
+          'entrance. A robot that leaves the exit with %s or %s still blocks teleportation, because moves are '
+          'resolved first.' % (act('MOVE'), act('DASH'), act('SWAP')),
+          'Un robot qui <b>marche</b> sur un portail avec %s est téléporté sur l\'autre portail de la paire dans le '
+          'même tour, sauf si un robot se trouve sur cette sortie une fois tous les déplacements résolus. Dans ce '
+          'cas, il reste sur l\'entrée. Un robot qui quitte la sortie avec %s ou %s bloque quand même la '
+          'téléportation, car les déplacements sont résolus en premier.' % (act('MOVE'), act('DASH'), act('SWAP'))),
+        t('Arriving on a portal does not teleport the robot again: to go back, it must step off and walk onto it '
+          'again.',
+          'Arriver sur un portail ne téléporte pas le robot une nouvelle fois : pour revenir, il doit en sortir puis '
+          'marcher de nouveau dessus.'),
+        t('A %s or a %s never teleports.' % (act('DASH'), act('SWAP')),
+          'Un %s ou un %s ne téléporte jamais.' % (act('DASH'), act('SWAP'))),
+        t('A painter that walks onto a portal paints only the <b>exit</b> square, where it ends its turn, not the '
+          'entrance. It paints the entrance only if it stays there because the exit is occupied.',
+          'Un peintre qui marche sur un portail ne peint que la case de <b>sortie</b>, où il finit son tour, et non '
+          'l\'entrée. Il ne peint l\'entrée que s\'il y reste parce que la sortie est occupée.'),
+        t('<i>Example</i>: with portals on (%s,%s) and (%s,%s), a robot on (%s,%s) that sends %s ends its turn on '
+          '(%s,%s), and a robot on (%s,%s) that sends %s ends its turn on (%s,%s).' % positions,
+          '<i>Exemple</i> : avec des portails en (%s,%s) et (%s,%s), un robot en (%s,%s) qui envoie %s finit son '
+          'tour en (%s,%s), et un robot en (%s,%s) qui envoie %s finit son tour en (%s,%s).' % positions),
+    ]))]
 
 
 def _rules_movement():
@@ -430,11 +443,11 @@ def _rules_movement():
           'deux robots veulent la <b>même case</b> : aucun ne bouge ;'),
         t('two robots want to <b>swap squares</b>: neither moves;',
           'deux robots veulent <b>prendre chacun la case de l\'autre</b> : aucun ne bouge ;'),
-        t('the target holds a robot that stays. Following a robot that leaves with %s works; a robot that leaves '
-          'with %s still blocks the square, because moves are resolved first.'
+        t('the target holds a robot that stays. Following a robot that leaves with %s works. A robot that leaves '
+          'its square with %s still blocks that square, because moves are resolved first.'
           % (act('MOVE'), act('DASH') if L == 1 else '%s or %s' % (act('DASH'), act('SWAP'))),
-          'la cible est occupée par un robot qui reste sur place. Suivre un robot qui s\'en va avec %s fonctionne ; '
-          'un robot qui s\'en va avec %s bloque quand même la case, car les déplacements sont résolus en premier.'
+          'la cible est occupée par un robot qui reste sur place. Suivre un robot qui s\'en va avec %s fonctionne. '
+          'Un robot qui quitte sa case avec %s bloque quand même cette case, car les déplacements sont résolus en premier.'
           % (act('MOVE'), act('DASH') if L == 1 else '%s ou %s' % (act('DASH'), act('SWAP')))),
     ] + ([new(2, t('Bombs are not obstacles: robots can walk onto them (see <i>BOMB (attacker)</i>).',
                    'Les bombes ne sont pas des obstacles : les robots peuvent marcher dessus (voir <i>BOMB (attaquant)</i>).'))]
@@ -447,11 +460,11 @@ def _rules_paint():
     out = []
     out.append(H3 % t('Paint and score', 'Peinture et score'))
     paint = [
-        t('Every painter claims the square it stands on <b>at the end of the turn</b>%s. A new claim replaces any '
+        new(2, t('Every painter claims the square it stands on <b>at the end of the turn</b>%s. A new claim replaces any '
           'previous paint, enemy or allied.' % (', and the squares it dashed across' if L >= 2 else ''),
           'Chaque peintre prend la case où il se trouve <b>à la fin du tour</b>%s. Une nouvelle prise remplace '
           'toute peinture précédente, ennemie ou alliée.' % (', ainsi que les cases traversées par son dash'
-                                                              if L >= 2 else '')),
+                                                              if L >= 2 else ''))),
     ]
     if L >= 2:     # in Wood 3 two painters never claim the same square
         paint.append(new(2, t('If both teams claim the same square on the same turn, it <b>keeps its colour</b>.',
@@ -508,13 +521,13 @@ def _rules_dash():
           'between them, become adjacent after one sub-step and tackle each other in the next one; with %s empty '
           'squares between them, they both stop one square apart. In general, they tackle each other when an '
           'even number of empty squares (at most %s) separates them, and both stop one square apart when that '
-          'number is odd (at most %s).' % (c(2), c(3), c(6), c(9)),
+          'number is odd (at most %s).' % (c(2), c(3), c(6), c(7)),
           'Par exemple, deux attaquants ennemis qui dashent l\'un vers l\'autre sur une ligne dégagée, avec %s '
           'cases vides entre eux, deviennent adjacents après une sous-étape et se plaquent mutuellement à la '
           'suivante ; avec %s cases vides entre eux, ils s\'arrêtent tous les deux à une case l\'un de l\'autre. De '
           'manière générale, ils se plaquent quand un nombre pair de cases vides (%s au plus) les sépare, et s\'arrêtent '
           'tous les deux à une case l\'un de l\'autre quand ce nombre est impair (%s au plus).'
-          % (c(2), c(3), c(6), c(9))),
+          % (c(2), c(3), c(6), c(7))),
         t('A tackled enemy is <b>knocked out</b> for the rest of the turn (if it was dashing, it stops at once) and '
           '<b>stunned</b> next turn (see <i>Knocked out and stunned</i>).',
           'Un ennemi plaqué est <b>mis K.O.</b> pour le reste du tour (s\'il dashait, il s\'arrête aussitôt) et '
@@ -553,13 +566,11 @@ def _rules_bomb():
           '<b>suivant</b>, à raison de %s cases par tour (une par sous-étape), en ligne droite. Recharge : %s tours.'
           % (act('BOMB') + ' <var>dir</var>', c(2), c(BOMB_COOLDOWN))),
         t('Optional <var>fuse</var>, a positive integer: the bomb explodes after rolling that many squares. The '
-          'first word after <var>dir</var> is treated as <var>fuse</var> if it is a positive integer written with '
-          'digits only (no sign, e.g. %s or %s); otherwise it is treated as part of the text to display above '
-          'the robot.' % (c(3), c('007')),
+          'first word after <var>dir</var> is treated as <var>fuse</var> if it is a positive integer; otherwise '
+          'it is treated as part of the text to display above the robot.',
           'Mèche <var>fuse</var> optionnelle, un entier positif : la bombe explose après avoir roulé ce nombre '
           'de cases. Le premier mot après <var>dir</var> est la mèche <var>fuse</var> s\'il s\'agit d\'un entier '
-          'positif écrit uniquement avec des chiffres (sans signe, par ex. %s ou %s) ; sinon, il fait partie du '
-          'texte affiché au-dessus du robot.' % (c(3), c('007'))),
+          'positif ; sinon, il fait partie du texte affiché au-dessus du robot.'),
         t('A bomb <b>explodes</b> on the last traversable square against a wall or the map edge, on <b>any robot</b> '
           'it reaches (regardless of ownership), against another bomb, or when its fuse runs out. The square '
           'where it explodes is the <b>impact square</b>.',
@@ -607,12 +618,12 @@ def _rules_bomb():
                           'propriétaire de la bombe.'), 44))
     bomb.append(H3 % t('SWAP (attacker)', 'SWAP (attaquant)'))
     bomb.append(ul([
-        t('%s: the attacker and %s exchange places, wherever they are (walls do not matter). Cooldown: %s '
-          'turns.' % (act('SWAP'), 'its closest ally painter (Manhattan distance)' if k > 1 else 'its ally painter',
-                     c(6)),
+        new(3, t('%s: the attacker and %s exchange places%s wherever they are (walls do not matter). Cooldown: %s '
+          'turns.' % (act('SWAP'), 'its closest ally painter, measured by Manhattan distance,' if k > 1 else
+                     'its ally painter', '' if k > 1 else ',', c(6)),
           '%s : l\'attaquant et %s échangent leurs places, où qu\'ils soient (les murs ne comptent pas). '
           'Recharge : %s tours.' % (act('SWAP'), 'son peintre allié le plus proche (distance de Manhattan)' if k > 1 else
-                                     'son peintre allié', c(6))),
+                                     'son peintre allié', c(6)))),
         t('Use it to pull a stunned painter out of a bomb\'s path, or to send it to a fresh area.',
           'Utilisez-le pour sortir un peintre étourdi du chemin d\'une bombe, ou pour l\'envoyer vers une zone '
           'encore vierge.'),
@@ -648,46 +659,47 @@ def _rules_stun():
     out.append(H3 % t('Knocked out and stunned', 'K.O. et étourdi'))
     if L >= 2:
         out.append(ul([
-            t('<b>Knocked out</b>: a robot tackled by a dasher or hit by an explosion (standing on its impact '
-              'square) during the turn is knocked out for the rest of that turn. Actions completed before it was knocked out stand (a robot tackled '
-              'during its own dash stops at once). It cannot perform any further actions, and is stunned from the '
+            new(2, t('<b>Knocked out</b>: a robot tackled by a dasher or hit by an explosion (standing on an impact '
+              'square) during the turn is knocked out for the rest of that turn. Actions completed before it was knocked out stand. A robot tackled '
+              'during its own dash stops at once. It cannot perform any further actions, and is stunned from the '
               'next turn. The table below summarises the effects on a robot\'s actions when it is knocked out:'
               + knocked_out_table(),
               '<b>K.O.</b> : un robot plaqué par un robot qui dashe ou touché par une explosion (parce qu\'il se '
-              'trouve sur sa case d\'impact) pendant le tour est mis K.O. pour le reste de ce tour. Les actions effectuées avant sa mise K.O. restent acquises (un robot '
-              'plaqué pendant son propre dash s\'arrête aussitôt). Il ne peut plus effectuer aucune action, et il '
+              'trouve sur une case d\'impact) pendant le tour est mis K.O. pour le reste de ce tour. Les actions effectuées avant sa mise K.O. restent acquises. Un robot '
+              'plaqué pendant son propre dash s\'arrête aussitôt. Il ne peut plus effectuer aucune action, et il '
               'est étourdi à partir du tour suivant. Le tableau ci-dessous résume les effets d\'une mise K.O. sur '
-              'les actions d\'un robot :' + knocked_out_table()),
-            t('A tackled painter can still be moved by its ally\'s %s (swaps are resolved after dashes), but it '
+              'les actions d\'un robot :' + knocked_out_table())),
+            new(2, t('A tackled painter can still be moved by its ally\'s %s (swaps are resolved after dashes), but it '
               'paints nothing this turn.' % act('SWAP'),
               'Un peintre plaqué peut encore être déplacé par le %s de son allié (les échanges sont résolus après '
-              'les dashs), mais il ne peint rien ce tour-ci.' % act('SWAP')),
-            t('<b>Stunned</b> (<var>stun</var> &gt; %s in the input): the robot <b>ignores its whole command</b> '
+              'les dashs), mais il ne peint rien ce tour-ci.' % act('SWAP'))),
+            new(2, t('<b>Stunned</b> (<var>stun</var> &gt; %s in the input): the robot <b>ignores its whole command</b> '
               'this turn (no %s, %s, %s or %s) and, if it is a painter, <b>does not paint</b>. Stun lasts %s '
               'turns after a bomb, %s turn after a tackle.'
               % (c(0), act('MOVE'), act('DASH'), act('BOMB'), act('SWAP'), c(3), c(1)),
               '<b>Étourdi</b> (<var>stun</var> &gt; %s en entrée) : le robot <b>ignore toute sa commande</b> ce '
               'tour-ci (ni %s, ni %s, ni %s, ni %s) et, si c\'est un peintre, <b>ne peint pas</b>. '
               'L\'étourdissement dure %s tours après une bombe, %s tour après un plaquage.'
-              % (c(0), act('MOVE'), act('DASH'), act('BOMB'), act('SWAP'), c(3), c(1))),
-            t('Stuns <b>do not add up</b>. A robot hit by an explosion gets a stun of exactly %s, even if it was '
+              % (c(0), act('MOVE'), act('DASH'), act('BOMB'), act('SWAP'), c(3), c(1)))),
+            new(2, t('Stuns <b>do not add up</b>. A robot hit by an explosion gets a stun of exactly %s, even if it was '
               'already stunned, is hit by several bombs, or is tackled and hit in the same turn. A tackled robot '
               'gets a stun of %s, unless its remaining stun is longer.' % (c(3), c(1)),
               'Les étourdissements <b>ne se cumulent pas</b>. Un robot touché par une explosion reçoit un '
               'étourdissement d\'exactement %s, même s\'il était déjà étourdi, s\'il est touché par plusieurs '
               'bombes, ou s\'il est plaqué et touché au même tour. Un robot plaqué reçoit un étourdissement de %s, '
-              'sauf si son étourdissement restant est plus long.' % (c(3), c(1))),
+              'sauf si son étourdissement restant est plus long.' % (c(3), c(1)))),
         ]))
     else:
         out.append(ul([
             t('<b>Knocked out</b>: a robot tackled by a dasher during the turn is knocked out for the rest of that '
               'turn. Actions completed before it was knocked out stand: its move, and the part of its own dash '
-              'already done (it stops at once). It cannot perform any further actions (a tackled painter does not '
-              'paint), and is stunned from the next turn.',
+              'already done (it stops at once). It cannot perform any further actions, and '
+              'is stunned from the next turn.',
               '<b>K.O.</b> : un robot plaqué par un robot qui dashe pendant le tour est mis K.O. pour le reste de ce '
               'tour. Les actions effectuées avant sa mise K.O. restent acquises : son déplacement, et la partie de '
-              'son propre dash déjà effectuée (il s\'arrête aussitôt). Il ne peut plus effectuer aucune action (un '
-              'peintre plaqué ne peint pas), et il est étourdi à partir du tour suivant.'),
+              'son propre dash déjà effectuée (il s\'arrête aussitôt). Il ne peut plus effectuer aucune action, et '
+              'il est étourdi à partir du tour suivant.'),
+            t('A tackled painter paints nothing this turn.', 'Un peintre plaqué ne peint rien ce tour-ci.'),
             t('<b>Stunned</b> (<var>stun</var> &gt; %s in the input): the robot <b>ignores its whole command</b> '
               'this turn and, if it is a painter, <b>does not paint</b>. Stun lasts %s turn after a tackle.'
               % (c(0), c(1)),
@@ -721,14 +733,14 @@ def _rules_cooldowns():
         (t('A %s uses its cooldown even if the robot cannot move or is tackled at once.' % act('DASH'),
            'Un %s utilise sa recharge même si le robot ne peut pas bouger ou est plaqué aussitôt.'
            % act('DASH')) if L == 1 else
-         t('An action that cannot be performed because the robot is knocked out (%s or %s, see the table in '
+         new(2, t('An action that cannot be performed because the robot is knocked out (see the table in '
            '<i>Knocked out and stunned</i>) does not use its cooldown. A %s uses its cooldown even if the '
            'robot cannot move or is tackled at once, and so does a %s when no ally painter is left.'
-           % (act('SWAP'), act('BOMB'), act('DASH'), act('SWAP')),
-           'Une action qui ne peut pas être effectuée parce que le robot est K.O. (%s ou %s, voir le tableau de '
+           % (act('DASH'), act('SWAP')),
+           'Une action qui ne peut pas être effectuée parce que le robot est K.O. (voir le tableau de '
            '<i>K.O. et étourdi</i>) n\'utilise pas sa recharge. Un %s utilise sa recharge même si le '
            'robot ne peut pas bouger ou est plaqué aussitôt, de même qu\'un %s quand il ne reste aucun peintre '
-           'allié.' % (act('SWAP'), act('BOMB'), act('DASH'), act('SWAP')))),
+           'allié.' % (act('DASH'), act('SWAP'))))),
     ]))
     return out
 
@@ -741,7 +753,7 @@ def _rules_invalid():
         t('An <b>invalid command</b> includes an unknown keyword, a missing or invalid direction/coordinates, %s.'
           % ('or a command not available to your role in this league (e.g. a painter sending %s)' % act('DASH')
              if L == 1 else
-             'a fuse or coordinates that do not fit a 32-bit integer, or a command from the other role (e.g. a '
+             'a fuse or coordinates that do not fit into a 32-bit integer, or a command from the other role (e.g. a '
              'painter sending %s)' % act('BOMB')),
           'Une <b>commande invalide</b> peut être un mot-clé inconnu, une direction ou des coordonnées manquantes ou '
           'invalides, %s.'
@@ -764,7 +776,7 @@ def _rules_invalid():
 
 def rules_section():
     out = []
-    for part in (_rules_map, _rules_movement, _rules_paint, _rules_dash, _rules_bomb, _rules_stun,
+    for part in (_rules_map, _rules_portals, _rules_movement, _rules_paint, _rules_dash, _rules_bomb, _rules_stun,
                  _rules_cooldowns, _rules_invalid):
         out.extend(part())
     return '''<!-- RULES -->
@@ -829,15 +841,15 @@ def expert():
           'per sub-step; tackles (see <i>DASH and tackle</i>).',
           '<b>Dash</b> de tous les robots, peintres et attaquants : tous les robots qui dashent glissent en même temps, '
           'une case par sous-étape ; plaquages (voir <i>DASH et plaquage</i>).'),
-        t('<b>Swaps</b>, except by tackled attackers.%s'
-          % (' With two attackers of a team swapping in the same turn, the lower-id one swaps first with its '
-             'closest ally painter (Manhattan distance, walls ignored; ties: the painter with the lower id), then '
-             'the other one swaps with the other painter.' if k > 1 else ''),
-          '<b>Échanges</b>, sauf ceux des attaquants plaqués.%s'
-          % (' Quand les deux attaquants d\'une équipe échangent au même tour, celui dont l\'id est le plus bas '
-             'échange en premier avec son peintre allié le plus proche (distance de Manhattan, murs ignorés ; en '
-             'cas d\'égalité, le peintre dont l\'id est le plus bas), puis l\'autre échange avec l\'autre peintre.'
-             if k > 1 else '')),
+        t('<b>Swaps</b>, except by tackled attackers.', '<b>Échanges</b>, sauf ceux des attaquants plaqués.')
+        if k == 1 else
+        new(3, t('<b>Swaps</b>, except by tackled attackers. If both attackers on a team swap during a turn, the '
+                 'lower-id attacker swaps first with its closest ally painter. Ties are broken by choosing the '
+                 'lower-id painter. The other attacker then swaps with the other painter.',
+                 '<b>Échanges</b>, sauf ceux des attaquants plaqués. Si les deux attaquants d\'une équipe échangent '
+                 'au même tour, celui dont l\'id est le plus bas échange en premier avec son peintre allié le plus '
+                 'proche. En cas d\'égalité, c\'est le peintre dont l\'id est le plus bas. L\'autre attaquant échange '
+                 'ensuite avec l\'autre peintre.')),
         t('<b>Bombs</b>, in three steps:<ol type="a">'
           '<li><i>traps</i>: a bomb explodes if an enemy robot occupies its square when the trap phase begins;</li>'
           '<li><i>rolling</i>, two sub-steps of one square each. In each sub-step, in this order:<ul>'
@@ -1103,7 +1115,9 @@ def protocol():
        ul([t('Response time: %s ms for the first turn, %s ms for each following turn.' % (c(1000), c(50)),
              'Temps de réponse : %s ms pour le premier tour, %s ms pour chacun des tours suivants.' % (c(1000), c(50))),
            t('%s turns maximum.' % c(100), '%s tours maximum.' % c(100)),
-           t('%s players (2 teams of 2).' % c(4), '%s joueurs (2 équipes de 2).' % c(4))]))
+           t('%s players (2 teams of 2).' % c(4), '%s joueurs (2 équipes de 2).' % c(4))]
+          + ([t('<var>portalCount</var> is %s, %s or %s.' % (c(0), c(2), c(4)),
+                '<var>portalCount</var> vaut %s, %s ou %s.' % (c(0), c(2), c(4)))] if L >= 2 else [])))
 
 
 def statement():

@@ -387,6 +387,8 @@ class RefereeRobustnessTest {
                 Assumptions.abort("a chaos bot timed out (overloaded machine?): " + result.summaries);
             }
             assertTrue(result.views.size() > Rules.MAX_TURNS, "the game lasts " + Rules.MAX_TURNS + " turns");
+            assertTrue(result.summaries.stream().anyMatch(line -> line != null
+                    && line.matches("(?s).*robot \\d+: \\w+ ignored \\((stunned|cooldown \\d+)\\).*")), "ignored commands");
             for (int player = 0; player < Rules.PLAYER_COUNT; player++) {
                 assertTrue(result.scores.get(player) > 0, "scores " + result.scores);
             }
