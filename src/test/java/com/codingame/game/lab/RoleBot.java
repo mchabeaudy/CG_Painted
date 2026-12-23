@@ -408,8 +408,9 @@ final class RoleBot implements LabBot {
                 List<Integer> path = new ArrayList<>();
                 while (len < Rules.PAINTER_DASH_RANGE) {
                     int nx = p % width + DX[d], ny = p / width + DY[d];
-                    if (!inside(nx, ny) || wall[ny * width + nx] || occupant[ny * width + nx] >= 0
-                            || reserved[ny * width + nx]) {
+                    boolean jumps = len == 0 && inside(nx, ny) && wall[ny * width + nx] && !mods.contains("nojump");
+                    if (!jumps && (!inside(nx, ny) || wall[ny * width + nx] || occupant[ny * width + nx] >= 0
+                            || reserved[ny * width + nx])) {
                         break;
                     }
                     p = ny * width + nx;

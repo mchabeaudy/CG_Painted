@@ -18,10 +18,10 @@ public final class Rules {
     public static final int DASH_COOLDOWN = 2;
     /** Most squares a dash covers. */
     public static final int DASH_RANGE = 4;
-    /** Most squares a painter's dash covers (a painter dash never tackles). */
+    /** Most squares a painter's dash covers, a wall it jumps over included (a painter dash never tackles). */
     public static final int PAINTER_DASH_RANGE = 2;
     /** Cooldown given to a painter that just dashed. */
-    public static final int PAINTER_DASH_COOLDOWN = 5;
+    public static final int PAINTER_DASH_COOLDOWN = 7;
     /** Stun given to an enemy robot tackled by a dash. */
     public static final int TACKLE_STUN = 1;
     /** Cooldown given to a robot that just swapped places with its painter. */

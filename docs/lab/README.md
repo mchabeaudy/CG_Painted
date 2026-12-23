@@ -8,7 +8,7 @@ repository and remain in the git history (`git show 9b269e3:docs/lab/<file>`).
 **What is current.** The game as it is today is described in [`../DESIGN.md`](../DESIGN.md). Experiments 1 to 5
 tested rule variants that were removed from the engine afterwards (`RuleOptions`, relay, wake-up, duo, amplifier,
 crates, barrier), so their command lines and bot names no longer exist: read them as history only. Experiments 6
-and 7 were measured with the real rules and can be reproduced with the commands below.
+to 8 were measured with the real rules and can be reproduced with the commands below.
 
 ## Index
 
@@ -20,6 +20,7 @@ and 7 were measured with the real rules and can be reproduced with the commands 
 | 5 | `exp5_crates.txt` | Destructible / pushable crates (replacing BARRIER) | Rejected |
 | 6 | `exp6_balance_complexity.txt` | Balance review of the real game + complexity evaluation | BOMB cooldown 7 -> 8, DASH cooldown 3 -> 2 **adopted** |
 | 7 | `exp7_painter_dash.txt` | Painter dash (league 2+, range 2, cooldown 5, no tackle, paints its trail) | **Adopted** |
+| 8 | table below | Painter dash that jumps over an adjacent wall, cooldown 5, 6 or 7 | **Adopted** with cooldown 7 |
 
 Win rates count draws as half; "mirror" runs give team 1 the symmetric image of team 0 (fairness probe).
 
@@ -37,7 +38,7 @@ java -cp $CP com.codingame.game.lab.Lab mirror 3 100 boss3,R-strong-boss   # sam
 ```
 
 Bots: `boss1-3` (generated bosses, `BossLabBot`), `random`, `idle` (WAIT), `minimal` (`MinimalLabBot`, what a
-beginner writes in the first hour), `R-<strong|weak>-<boss|hunter|terr|guard|weak|idle>[-nodash|-noswap|-nobomb|-nofuse]`
+beginner writes in the first hour), `R-<strong|weak>-<boss|hunter|terr|guard|weak|idle>[-nodash|-noswap|-nobomb|-nofuse|-nopdash|-nojump]`
 (`RoleBot`: painter quality and attacker style, kit actions removable). `A+B` gives bot A the painter seat
 and bot B the attacker seat. `-Dlab.matrix=true` prints every pairing, `-Dlab.threads=N`,
 `-Dlab.width=a-b`, `-Dlab.height=a-b` override the run settings.
@@ -102,3 +103,16 @@ only 16-17% against one with it (must-use). Painter share 68 → 72%, painter do
 close games 20 → 16%, seats and boss ladder unchanged, style spread smaller (terr 79 → 71, guard 45 → 50) but hunter vs terr 44.7 → 34.5%
 (L2), 39.3 → 33.4% (L3) (hunting stays viable, ~58-60% vs the group). Range 3 rejected (coverage 78-82%), cooldown 4 too strong, 6 ≈ 5.
 Adopted: PAINTER_DASH_RANGE 2, PAINTER_DASH_COOLDOWN 5.
+
+### 8. Painter dash over walls — adopted (cooldown 5 → 7)
+`R-strong-boss` against the same bot without the jump (`-nojump`) and without painter dash (`-nopdash`), win rate over
+the whole pool, 200 seeds x both sides in league 2 and 60 in league 3:
+
+| Cooldown | L2 jump | L2 no jump | L2 no dash | L3 jump | L3 no jump | L3 no dash | boss3 vs boss2 (L3) |
+|---|---|---|---|---|---|---|---|
+| 5 | 74.5% | 39.8% | 11.3% | 76.0% | 39.2% | 8.8% | 61.7% |
+| 6 | 71.4% | 40.9% | 16.3% | 77.3% | 35.8% | 9.6% | 65.8% |
+| 7 | 70.8% | 42.0% | 16.4% | 67.9% | 50.8% | 13.3% | 69.2% |
+
+The jump is a skill worth learning; 7 keeps it from dominating and spreads the bosses best. Coverage (74% L2, 79% L3)
+and painter downtime (6-7%) do not change.

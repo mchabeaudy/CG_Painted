@@ -163,7 +163,8 @@ public final class GameState {
         Set<Integer> knockedOutIds = new HashSet<>(tackledIds);
         knockedOutIds.addAll(bombing.hitRobotIds());
         // 7. Painters claim their square and their dash trail.
-        List<PaintPhase.Claim> paintClaims = PaintPhase.claims(robots, orders, knockedOutIds, dashes.events());
+        List<PaintPhase.Claim> paintClaims = PaintPhase.claims(robots, orders, knockedOutIds,
+                dashes.events(), board);
         // 8. Every claim of steps 6 and 7 is painted at once.
         Set<Point> repainted = applyPaint(paintClaims, bombing.blasts());
         // 9. Cooldowns and stuns.

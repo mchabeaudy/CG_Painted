@@ -44,13 +44,13 @@ of a league and of a role come from `ActionType` (`isAvailableFor(league, role)`
 `League.hasBombs()` is derived from it. League 1 already has the whole role split: the painter
 paints, the attacker can only hunt the enemy painter with `DASH` (a tackled painter loses its paint
 and its next turn). League 2 gives the attacker its paint weapon (bombs) and the painter rescue
-(swap) and a short `DASH` of its own (2 squares, no tackle, paints its trail); league 3 doubles the robots.
+(swap) and a short `DASH` of its own (2 squares, no tackle, paints its trail, may jump over a wall to escape); league 3 doubles the robots.
 
 ## 3. Turn resolution
 
 Constants (`Rules`): `MAX_TURNS = 100`, `BOMB_COOLDOWN = 8`, `STUN_DURATION = 3`, `BOMB_SPEED = 2`
 (squares per turn), `MIN_FUSE = 1`, `NO_FUSE = -1`, `DASH_COOLDOWN = 2`, `DASH_RANGE = 4`,
-`TACKLE_STUN = 1`, `SWAP_COOLDOWN = 6`, `PAINTER_DASH_RANGE = 2`, `PAINTER_DASH_COOLDOWN = 5`. Bomb cooldown 8 and dash cooldown 2 (were 7 and 3) come from
+`TACKLE_STUN = 1`, `SWAP_COOLDOWN = 6`, `PAINTER_DASH_RANGE = 2`, `PAINTER_DASH_COOLDOWN = 7`. Bomb cooldown 8 and dash cooldown 2 (were 7 and 3) come from
 docs/lab, experiment 6: they make painter hunting competitive with pure territory bombing.
 
 Before the turn is resolved the referee sends its input to every player still in the game, reads
@@ -88,7 +88,10 @@ out, the game ends there. Then, in this order (`GameState.playTurn`, one phase c
    they meet on adjacent squares and tackle each other; with an odd number g ≤ 7 they both stop
    one square apart; with g = 8 each slides its 4 squares and they end adjacent without a tackle.
    A dash ignores portals and bombs. Every obeyed dash uses the cooldown (`DASH_COOLDOWN`, painter: `PAINTER_DASH_COOLDOWN`), even if the
-   robot could not move. A painter's dash **never tackles**: a robot (enemy or not) is just an obstacle (but a
+   robot could not move. **Painters jump walls:** when the square next to a painter is a wall, its next square in the
+   first sub-step is the one just behind the wall; the same rules then apply to that square (wall, edge or robot there:
+   it stays), and the jump uses its two squares of range. A wall one square further stops it. The wall is not painted.
+   Attackers never cross walls. A painter's dash **never tackles**: a robot (enemy or not) is just an obstacle (but a
    painter can be followed in file). It is simultaneous with the attackers' dashes, so a painter can be tackled
    by a dash of the same turn: it stops at once and, being knocked out, paints nothing (see step 7).
 5. **Swaps** (`SwapPhase`). Every `SWAP` with swap cooldown 0, from a robot not tackled this turn,
@@ -164,7 +167,7 @@ spaces are tolerated, any text after the parameters is a message displayed above
 | `MOVE x y` | all | 1 | one step along a shortest path to (x,y). Walls are obstacles, robots are ignored, portals are used. If (x,y) is a wall, outside the board, unreachable or the robot's square: no move |
 | `DASH UP\|DOWN\|LEFT\|RIGHT` | attackers | 1 | slide up to 4 squares, tackle the enemy robot it stops against (cooldown 2) |
 | `BOMB UP\|DOWN\|LEFT\|RIGHT [n]` | attackers | 2 | launch a rolling bomb (whole turn, no move; cooldown 8). Optional fuse n ≥ 1: the bomb explodes after rolling n squares |
-| `DASH UP\|DOWN\|LEFT\|RIGHT` | painters | 2 | slide up to 2 squares, paint every square crossed and the arrival square, never tackle (cooldown 5) |
+| `DASH UP\|DOWN\|LEFT\|RIGHT` | painters | 2 | slide up to 2 squares, paint every square crossed and the arrival square, jump over an adjacent wall, never tackle (cooldown 7) |
 | `SWAP` | attackers | 2 | exchange squares with the closest painter robot of the team (cooldown 6) |
 
 Painters paint automatically: there is no paint command. Ties between shortest paths of `MOVE x y`
@@ -260,16 +263,20 @@ bomb drops on its launcher's square, wears an arrow for its direction and its fu
 square by square from the next turn), explosion rings and shake, stun stars, portal swirl, bump
 when blocked, crashed robots disintegrating (pixels and a big "BUG" text, the player's card greyed
 out). A robot stunned at the start of the turn shows neither its ignored message nor its ignored
-action. Roles are readable at a glance: each role has its own robot sprite, tinted in the player's
+action. Roles are readable at a glance: each role has its own robot sprite, lightly tinted in the player's
 colour (painter: round body with a paint roller, on a round disc; attacker: armoured body with a bomb
 launcher, on a spiked ring), and each player card in the side panel shows the role and
-its actions (cooldowns). Dashes (slide, tackle hit effect, stun), swaps (the two robots trade
+a frame per robot: id, cooldown bars, stun. Portals are violet or green, never a team colour, and
+flare when they are used. Dashes (slide, tackle hit effect, stun), swaps (the two robots trade
 squares) and painter paint are animated in turn order. Continuous motion stays fluid across turns:
 a robot that only walks keeps walking until the end of the frame (constant speed when it keeps its
 direction, short acceleration otherwise), and a bomb already rolling travels at constant speed
 without pausing between its two sub-steps (it has arrived when it explodes); the phases are
-only the moments of the events. Options: DEBUG (coordinates, ids), ROBOT
-MESSAGES. Tooltips on robots (role, cooldowns), bombs, portals.
+only the moments of the events. Paint is one brushed metal sheet per player (4 x 4 squares, continuous
+reflections); neighbouring walls are joined and some show light wear, which depends only on the
+square. Messages are in a bubble that stays on the board. With several robots per player, ids are
+always visible, on the robots and before their cooldown bars. Options: DEBUG (coordinates, ids),
+ROBOT MESSAGES. Tooltips on robots (role, cooldowns), bombs, portals.
 
 The model exposes for the viewer (`TurnResult`, events in `model/event`): crashes (player, removed
 robots and their last squares), robots stunned at the start of the turn, moves, portal jumps,

@@ -7,6 +7,7 @@ import com.codingame.game.Player;
 import com.codingame.game.map.MapStyle;
 import com.codingame.game.model.Board;
 import com.codingame.game.model.Bomb;
+import com.codingame.game.model.Cell;
 import com.codingame.game.model.GameState;
 import com.codingame.game.model.Point;
 import com.codingame.game.model.Portal;
@@ -32,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -102,6 +104,9 @@ public class Viewer {
 
     private final Map<Integer, RobotView> robotViews = new HashMap<>();
     private final List<PortalView> portalViews = new ArrayList<>();
+    private final Map<Point, PortalView> portalsBySquare = new HashMap<>();
+    /** Portals used this turn and when. */
+    private final Map<PortalView, Double> flares = new LinkedHashMap<>();
     private final List<BombView> bombViews = new ArrayList<>();
     private final Map<Integer, BombView> bombsById = new HashMap<>();
 
@@ -146,7 +151,8 @@ public class Viewer {
         // painters are created last, so they are drawn over the attackers (their STUN labels stay readable
         // when an attacker tackles them)
         state.getRobots().stream().sorted(Comparator.comparing(Robot::isPainter)).forEach(r -> robotViews.put(r.getId(),
-                new RobotView(boardContext, effects, r, bombsEnabled)));
+                new RobotView(boardContext, effects, r, bombsEnabled,
+                        state.getRobots().size() > Rules.PLAYER_COUNT)));
         initBombs();
         floor = new Floor(boardContext, board);
         floor.create();
@@ -158,8 +164,10 @@ public class Viewer {
     private void initPortals() {
         List<Portal> portals = state.getPortals();
         for (int i = 0; i < portals.size(); i++) {
-            // the two portals of a pair share their sprite
-            portalViews.add(new PortalView(boardContext, portals.get(i), (i / 2) % PortalView.SPRITE_COUNT));
+            // the two portals of a pair share their colour
+            PortalView view = new PortalView(boardContext, portals.get(i), (i / 2) % PortalView.COLOR_COUNT);
+            portalViews.add(view);
+            portalsBySquare.put(portals.get(i).getPosition(), view);
         }
     }
 
@@ -178,7 +186,7 @@ public class Viewer {
         hud = new Hud(graphics, layout, board.paintableCount());
         hud.initPlayers(players, state.getRobots(), bombsEnabled);
         hud.initBar(x, y, grid.width(), style, board.getWidth(), board.getHeight(), ZOrder.HUD);
-        hud.update(0, scores(), state.getRobots(), 0);
+        hud.update(0, scores(), 0);
     }
 
     /** Coordinates along the top and left borders, only displayed in debug mode. */
@@ -225,7 +233,10 @@ public class Viewer {
         robotViews.values().forEach(RobotView::startUpdate);
         showCrashes(result.getCrashes());
         animateMoves(result);
-        result.getPortalJumps().forEach(jump -> robotViews.get(jump.getRobotId()).jump(jump));
+        result.getPortalJumps().forEach(jump -> {
+            robotViews.get(jump.getRobotId()).jump(jump);
+            flare(jump.getEntrance(), jump.getExit(), PORTAL_IN);
+        });
         animateDashes(result.getDashes());
         animateSwaps(result.getSwaps());
         animatePaints(result, schedule);
@@ -234,6 +245,8 @@ public class Viewer {
             Point p = change.getPoint();
             floor.paint(p, change.getAfter(), schedule.timeOf(p, PAINT_TIME));
         }
+        flares.forEach((view, time) -> view.flare(time));
+        flares.clear();
         portalViews.forEach(PortalView::idle);
         effects.applyShakes();
         Set<Integer> stunned = Set.copyOf(result.getStunnedRobotIds());
@@ -242,7 +255,7 @@ public class Viewer {
         for (SquareChange change : result.getChanges()) {
             firstPaint = Math.min(firstPaint, schedule.timeOf(change.getPoint(), PAINT_TIME));
         }
-        hud.update(result.getTurn(), scores(), state.getRobots(), firstPaint);
+        hud.update(result.getTurn(), scores(), firstPaint);
         robotViews.values().forEach(RobotView::endUpdate);
         frameOpen = false;
     }
@@ -259,6 +272,12 @@ public class Viewer {
                 }
             }
         }
+    }
+
+    /** Both portals flare once per turn, at the first passage. */
+    private void flare(Point entrance, Point exit, double time) {
+        flares.merge(portalsBySquare.get(entrance), time, Math::min);
+        flares.merge(portalsBySquare.get(exit), time, Math::min);
     }
 
     private int[] scores() {
@@ -330,7 +349,12 @@ public class Viewer {
             int owner = state.getRobot(dash.getRobotId()).getOwner();
             view.face(dash.getDirection(), 0);
             if (dash.getLength() > 0) {
-                view.dashTo(dash.getTo(), DASH_START, DASH_END);
+                boolean jump = board.get(dash.getFrom().add(dash.getDirection())) == Cell.WALL;
+                if (jump) {
+                    view.jumpTo(dash.getTo(), DASH_START, DASH_END);
+                } else {
+                    view.dashTo(dash.getTo(), DASH_START, DASH_END);
+                }
                 effects.streak(grid.center(dash.getFrom()), grid.center(dash.getTo()), owner, DASH_START, DASH_END);
                 effects.ring(grid.center(dash.getFrom()), Palette.PLAYER_LIGHT[owner], DASH_START,
                         DASH_START + DASH_RING_DURATION, 0.2, 1.2);
@@ -388,8 +412,12 @@ public class Viewer {
                     int id = move.getBombId();
                     int number = rolled.merge(id, 1, Integer::sum);
                     int explosion = explosionSubSteps.getOrDefault(id, -1);
-                    view.roll(move, rollStart(number, rollCounts.get(id), explosion),
+                    double start = rollStart(number, rollCounts.get(id), explosion);
+                    view.roll(move, start,
                             rollEnd(number, rollCounts.get(id), explosion));
+                    if (move.isPortalJump()) {
+                        flare(move.getEntry(), move.getTo(), start);
+                    }
                 }
             }
             for (Explosion explosion : result.getExplosions()) {

@@ -95,11 +95,11 @@ class ProtocolSemanticsTest {
         command(s, 0, "DASH RIGHT");
         s.playTurn(1);
         assertEquals("2", robotLine(s, 2, ATTACKER_2)[6], "attacker dash cooldown");
-        assertEquals("5", robotLine(s, 0, 0)[6], "painter dash cooldown");
+        assertEquals("7", robotLine(s, 0, 0)[6], "painter dash cooldown");
         s.playTurn(2);
         s.playTurn(3);
         assertEquals("0", robotLine(s, 2, ATTACKER_2)[6], "attacker dash ready on turn 1 + 2 + 1");
-        assertEquals("3", robotLine(s, 0, 0)[6]);
+        assertEquals("5", robotLine(s, 0, 0)[6]);
         command(s, ATTACKER_2, "SWAP");
         s.playTurn(4);
         assertEquals("6", robotLine(s, 2, ATTACKER_2)[7], "swap cooldown");

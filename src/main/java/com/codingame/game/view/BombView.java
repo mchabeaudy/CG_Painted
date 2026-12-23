@@ -20,7 +20,7 @@ import com.codingame.gameengine.module.entities.Text;
 import java.util.Map;
 
 /**
- * A bomb of the pool: a ball tinted with its owner's colour, with an arrow on its edge for its
+ * A bomb of the pool: a steel ball splashed with its owner's paint, with a burning fuse, an arrow on its edge for its
  * direction and its fuse written on it. It rests where it was launched, then really
  * rolls (its rotation follows the distance travelled) from the next turn on.
  */
@@ -43,7 +43,12 @@ final class BombView {
     private final Grid grid;
     private final int tile;
     private final Group group;
-    private final Sprite sprite;
+    /** The ball and its paint: they roll. */
+    private final Group ball;
+    private final Sprite paint;
+    /** Light, cap and fuse, over the ball: they do not turn. */
+    private final Sprite light;
+    private final Sprite spark;
     private final Sprite glow;
     private final Sprite halo;
     private final Text fuseText;
@@ -51,6 +56,7 @@ final class BombView {
     private final Group arrowPivot;
     private final Polygon arrow;
     private double angle;
+    private boolean sparkLarge;
     /** Last colour and direction drawn: unchanged values are not set again (smaller replay). */
     private int tint = -1;
     private Direction pointing;
@@ -62,7 +68,7 @@ final class BombView {
         this.graphics = ctx.graphics();
         this.grid = ctx.grid();
         this.tile = ctx.tile();
-        int size = tile * 7 / 10;
+        int size = tile * 72 / 100;
         // dark disc under the bomb: it stays readable on squares of its own colour
         Circle backdrop = graphics.createCircle().setRadius(tile * 38 / 100)
                 .setFillColor(0x05070B).setFillAlpha(0.6).setLineWidth(0);
@@ -72,9 +78,12 @@ final class BombView {
         halo = graphics.createSprite().setImage("ring.png")
                 .setBaseWidth(tile * 9 / 10).setBaseHeight(tile * 9 / 10)
                 .setAnchor(0.5);
-        sprite = graphics.createSprite().setImage("bomb.png")
-                .setBaseWidth(size).setBaseHeight(size)
-                .setAnchor(0.5);
+        // the entities of a group are drawn in their creation order: the steel, then the paint on it
+        Sprite steel = layer("bomb.png", size);
+        paint = layer("bomb-paint.png", size);
+        ball = graphics.createGroup(steel, paint);
+        light = layer("bomb-light.png", size);
+        spark = layer("spark.png", size * 45 / 100).setX(size * 40 / 100).setY(-size * 39 / 100);
         arrow = graphics.createPolygon()
                 .addPoint(tile / 2, 0)
                 .addPoint(tile * 3 / 10, -tile * 13 / 100)
@@ -91,22 +100,26 @@ final class BombView {
                 .setAnchor(0.5)
                 .setY(tile / 14)
                 .setAlpha(0);
-        group = graphics.createGroup(backdrop, glow, halo, sprite, arrowPivot, fuseText).setAlpha(0).setZIndex(ZOrder.BOMB);
+        group = graphics.createGroup(backdrop, glow, halo, ball, light, spark, arrowPivot, fuseText).setAlpha(0).setZIndex(ZOrder.BOMB);
         ctx.add(group);
+    }
+
+    private Sprite layer(String image, int size) {
+        return graphics.createSprite().setImage(image).setBaseWidth(size).setBaseHeight(size).setAnchor(0.5);
     }
 
     /** A new bomb drops onto the launcher's square, pointing its direction, and stays there. */
     void launch(BombLaunch launch, double time) {
         Point p = launch.getFrom();
         fuse = launch.getFuse();
-        commit(graphics, time, group, halo, glow, fuseText, arrowPivot, arrow);
+        commit(graphics, time, group, halo, glow, paint, fuseText, arrowPivot, arrow);
         group.setX(grid.centerX(p.getX()), Curve.IMMEDIATE)
                 .setY(grid.centerY(p.getY()) - (int) (tile * DROP_HEIGHT), Curve.IMMEDIATE)
                 .setScale(1.2, Curve.IMMEDIATE).setAlpha(1, Curve.IMMEDIATE);
         tint(Palette.PLAYER[launch.getPlayer()]);
         point(launch.getDirection());
         showFuse();
-        commit(graphics, time + INSTANT, group, halo, glow, fuseText, arrowPivot, arrow);
+        commit(graphics, time + INSTANT, group, halo, glow, paint, fuseText, arrowPivot, arrow);
         group.setY(grid.centerY(p.getY()), Curve.ELASTIC).setScale(1, Curve.EASE_OUT);
         commit(graphics, time + DROP_DURATION, group);
     }
@@ -115,7 +128,7 @@ final class BombView {
     void roll(BombMove move, double start, double end) {
         int sign = move.getTo().getX() + move.getTo().getY() > move.getFrom().getX() + move.getFrom().getY()
                 ? 1 : -1;
-        commit(graphics, start, group, sprite);
+        commit(graphics, start, group, ball);
         if (move.isPortalJump()) {
             // rolls into the entry portal while shrinking, then pops out of the linked portal
             double mid = (start + end) / 2;
@@ -124,19 +137,19 @@ final class BombView {
             group.setX(grid.centerX(in.getX()), Curve.LINEAR).setY(grid.centerY(in.getY()), Curve.LINEAR)
                     .setScale(0.05, Curve.EASE_IN);
             angle += sign * ROLL_ANGLE / 2;
-            sprite.setRotation(angle, Curve.LINEAR);
-            commit(graphics, mid - INSTANT, group, sprite);
+            ball.setRotation(angle, Curve.LINEAR);
+            commit(graphics, mid - INSTANT, group, ball);
             group.setX(grid.centerX(out.getX()), Curve.IMMEDIATE).setY(grid.centerY(out.getY()), Curve.IMMEDIATE);
             commit(graphics, mid, group);
             group.setScale(1, Curve.ELASTIC);
             angle += sign * ROLL_ANGLE / 2;
-            sprite.setRotation(angle, Curve.LINEAR);
-            commit(graphics, end, group, sprite);
+            ball.setRotation(angle, Curve.LINEAR);
+            commit(graphics, end, group, ball);
         } else {
             group.setX(grid.centerX(move.getTo().getX()), Curve.LINEAR).setY(grid.centerY(move.getTo().getY()), Curve.LINEAR);
             angle += sign * ROLL_ANGLE;
-            sprite.setRotation(angle, Curve.LINEAR);
-            commit(graphics, end, group, sprite);
+            ball.setRotation(angle, Curve.LINEAR);
+            commit(graphics, end, group, ball);
         }
         if (fuse > 0) {
             commit(graphics, end - INSTANT, fuseText);
@@ -150,15 +163,16 @@ final class BombView {
         commit(graphics, time, group);
         group.setScale(1.8, Curve.EASE_OUT).setAlpha(0, Curve.EASE_OUT);
         commit(graphics, Math.min(1, time + 0.1), group);
-        ctx.tooltips().removeTooltipText(sprite);
+        ctx.tooltips().removeTooltipText(light);
     }
 
-    /** The ball is black: its owner's colour is the halo, the glow and the arrow. */
+    /** The colour of the owner: the paint on the ball, the halo, the glow and the arrow. */
     private void tint(int color) {
         if (color == tint) {
             return;
         }
         tint = color;
+        paint.setTint(color, Curve.IMMEDIATE);
         halo.setTint(color, Curve.IMMEDIATE);
         glow.setTint(color, Curve.IMMEDIATE);
         arrow.setFillColor(color, Curve.IMMEDIATE);
@@ -172,6 +186,12 @@ final class BombView {
         arrowPivot.setRotation(ARROW_ANGLE.get(direction), Curve.IMMEDIATE);
     }
 
+    /** The spark grows and shrinks while it turns, from one turn to the next. */
+    private void crackle() {
+        sparkLarge = !sparkLarge;
+        spark.setScale(sparkLarge ? 1.35 : 0.8, Curve.ELASTIC).setRotation(sparkLarge ? 1.2 : 0, Curve.LINEAR);
+    }
+
     private void showFuse() {
         fuseText.setText(fuse >= 0 ? String.valueOf(fuse) : "").setAlpha(fuse >= 0 ? 1 : 0, Curve.IMMEDIATE);
     }
@@ -179,6 +199,7 @@ final class BombView {
     /** End of turn: the state of the bomb as the players see it (colour, direction, fuse) and tooltip. */
     void refresh(Bomb bomb) {
         fuse = bomb.getFuse();
+        crackle();
         showFuse();
         tint(Palette.PLAYER[bomb.getOwner()]);
         point(bomb.getDirection());
@@ -187,7 +208,7 @@ final class BombView {
                 + (bomb.getFuse() >= 0 ? ", fuse " + bomb.getFuse() : "");
         if (!tooltip.equals(shownTooltip)) {
             shownTooltip = tooltip;
-            ctx.tooltips().setTooltipText(sprite, tooltip);
+            ctx.tooltips().setTooltipText(light, tooltip);
         }
     }
 }

@@ -18,7 +18,6 @@ import com.codingame.gameengine.module.entities.RoundedRectangle;
 import com.codingame.gameengine.module.entities.Sprite;
 import com.codingame.gameengine.module.entities.Text.FontWeight;
 import com.codingame.gameengine.module.entities.Text;
-import com.codingame.gameengine.module.entities.TextBasedEntity.TextAlign;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -69,7 +68,7 @@ final class RobotView {
     private final Sprite sprite;
     private final Sprite stars;
     private final Sprite hitGlow;
-    private final Text message;
+    private final MessageBubble message;
     private final Group stunLabel;
     private final Text stunText;
     /** Dash, bomb and swap bars of an attacker (empty for painters). */
@@ -84,16 +83,17 @@ final class RobotView {
     private boolean starsShown;
     private double starRotation;
     private boolean tinted;
-    private String shownMessage = "";
     private String shownStun = "";
     private String shownTooltip = "";
-    private boolean messageBelow;
     private boolean removed;
     /** Frames since the crash (BUG text): 0 during the crash frame, -1 when there was no crash. */
     private int bugAge = -1;
 
-    /** @param bombsEnabled bombs and swaps exist in this league (the attacker has the three bars) */
-    RobotView(BoardContext ctx, Effects effects, Robot robot, boolean bombsEnabled) {
+    /**
+     * @param bombsEnabled bombs and swaps exist in this league (the attacker has the three bars)
+     * @param idShown the id of the robot is always visible (otherwise: in debug mode only)
+     */
+    RobotView(BoardContext ctx, Effects effects, Robot robot, boolean bombsEnabled, boolean idShown) {
         this.ctx = ctx;
         this.graphics = ctx.graphics();
         this.grid = ctx.grid();
@@ -115,7 +115,7 @@ final class RobotView {
         stunText = createStunText();
         stunLabel = createStunLabel(stunText);
         cooldownWidth = tile * 82 / 100;
-        message = createMessage();
+        message = new MessageBubble(graphics, grid, Palette.PLAYER[robot.getOwner()]);
         Group idBadge = createIdBadge();
         Entity<?> shadow = createShadow().setZIndex(LAYER_SHADOW);
         Entity<?> base = createBase().setZIndex(LAYER_BASE);
@@ -124,8 +124,8 @@ final class RobotView {
         stars.setZIndex(LAYER_STARS);
         idBadge.setZIndex(LAYER_ID_BADGE);
         stunLabel.setZIndex(LAYER_STUN_LABEL);
-        message.setZIndex(LAYER_MESSAGE);
-        group = graphics.createGroup(shadow, base, hitGlow, sprite, stars, idBadge, stunLabel, message)
+        message.group().setZIndex(LAYER_MESSAGE);
+        group = graphics.createGroup(shadow, base, hitGlow, sprite, stars, idBadge, stunLabel, message.group())
                 .setX(grid.centerX(robot.getPosition().getX()))
                 .setY(grid.centerY(robot.getPosition().getY()))
                 .setZIndex(ZOrder.ROBOT);
@@ -136,8 +136,10 @@ final class RobotView {
         bug = createBug();
         ctx.add(bug);
 
-        ctx.toggles().displayOnToggleState(idBadge, Viewer.DEBUG_TOGGLE, true);
-        ctx.toggles().displayOnToggleState(message, Viewer.MESSAGES_TOGGLE, true);
+        if (!idShown) {
+            ctx.toggles().displayOnToggleState(idBadge, Viewer.DEBUG_TOGGLE, true);
+        }
+        ctx.toggles().displayOnToggleState(message.group(), Viewer.MESSAGES_TOGGLE, true);
         refreshTooltip(false);
     }
 
@@ -157,11 +159,20 @@ final class RobotView {
     private Group createBase() {
         int owner = robot.getOwner();
         int ringWidth = Math.max(4, tile / 12);
-        Group base = graphics.createGroup(
+        // dark halo, then a white outline: robots stand out of the paint of their own colour
+        Group base = graphics.createGroup(graphics.createSprite().setImage("glow.png")
+                .setBaseWidth(tile * 215 / 100).setBaseHeight(tile * 215 / 100)
+                .setAnchor(0.5).setTint(0x000000).setAlpha(0.85));
+        if (!robot.isPainter()) {
+            base.add(graphics.createSprite().setImage("spikes.png")
+                    .setBaseWidth(tile * 142 / 100).setBaseHeight(tile * 142 / 100)
+                    .setAnchor(0.5));
+        }
+        base.add(
                 graphics.createCircle()
                         .setRadius(tile * 47 / 100)
                         .setFillColor(Palette.PLAYER_DARK[owner]).setAlpha(0.85)
-                        .setLineColor(0xFFFFFF).setLineWidth(ringWidth + 4),
+                        .setLineColor(0xFFFFFF).setLineWidth(ringWidth + 8),
                 graphics.createCircle()
                         .setRadius(tile * 47 / 100)
                         .setFillAlpha(0)
@@ -174,7 +185,7 @@ final class RobotView {
         return base;
     }
 
-    /** The robot id in the top right corner (debug mode only). */
+    /** The robot id in the top right corner. */
     private Group createIdBadge() {
         int radius = Math.max(9, tile / 5);
         return graphics.createGroup(
@@ -262,20 +273,6 @@ final class RobotView {
         return entities;
     }
 
-    /** The message of the player, above the robot, on one or two lines (see {@link MessageLines}). */
-    private Text createMessage() {
-        return graphics.createText("")
-                .setFontFamily(Palette.FONT)
-                .setFontSize(Math.max(16, Math.min(26, tile * 2 / 5)))
-                .setFontWeight(FontWeight.BOLD)
-                .setFillColor(0xFFFFFF)
-                .setStrokeColor(0x000000)
-                .setStrokeThickness(4)
-                .setTextAlign(TextAlign.CENTER)
-                .setAnchorX(0.5).setAnchorY(1)
-                .setY(-tile / 2);
-    }
-
     /** The BUG text of a crash; it lives on the board, not in the robot group (the robot vanishes). */
     private Text createBug() {
         return graphics.createText("BUG")
@@ -344,6 +341,17 @@ final class RobotView {
         group.setX(grid.centerX(p.getX()), Curve.EASE_OUT)
                 .setY(grid.centerY(p.getY()), Curve.EASE_OUT);
         commit(graphics, end, group);
+    }
+
+    /** A painter's dash over a wall: the robot grows while it is above the wall, then lands. */
+    void jumpTo(Point p, double start, double end) {
+        double mid = (start + end) / 2;
+        dashTo(p, start, end);
+        commit(graphics, start, sprite);
+        sprite.setScale(1.5, Curve.EASE_OUT);
+        commit(graphics, mid, sprite);
+        sprite.setScale(1, Curve.EASE_IN);
+        commit(graphics, end, sprite);
     }
 
     /**
@@ -560,17 +568,7 @@ final class RobotView {
             refreshCooldown();
         }
         String text = stunnedAtStart ? null : robot.getAction().getMessage();
-        text = text == null ? "" : MessageLines.split(text);
-        if (!text.equals(shownMessage)) {
-            shownMessage = text;
-            message.setText(text);
-        }
-        // on the top row there is no room above the robot
-        boolean below = robot.getPosition().getY() == 0;
-        if (below != messageBelow) {
-            messageBelow = below;
-            message.setAnchorY(below ? 0 : 1).setY(below ? tile / 2 : -tile / 2);
-        }
+        message.show(text == null ? "" : text, robot.getPosition().getX(), robot.getPosition().getY());
         refreshTooltip(stunnedAtStart);
     }
 

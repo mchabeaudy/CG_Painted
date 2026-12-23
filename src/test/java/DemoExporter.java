@@ -15,7 +15,7 @@ import javax.tools.ToolProvider;
  *
  * <pre>
  * Usage: DemoExporter [league] [seed] [noise] [noiseSeed] [out]
- * (default: league 3, seed 20, noise 0.12, noiseSeed 5: a close game with dashes, tackles,
+ * (default: league 3, seed 23, noise 0.12, noiseSeed 5: a close game with dashes, tackles,
  * bombs, swaps and portal jumps; noise 0 gives the mirror game of the plain bosses). With noise > 0 every seat
  * gets its own random stream (noiseSeed * 10 + seat) and plays a random step instead of its plan with that
  * probability, so the demo is not a mirror image.
@@ -50,7 +50,7 @@ public class DemoExporter {
 
     public static void main(String[] args) throws Exception {
         int league = args.length > 0 ? Integer.parseInt(args[0]) : 3;
-        long seed = args.length > 1 ? Long.parseLong(args[1]) : 20L;
+        long seed = args.length > 1 ? Long.parseLong(args[1]) : 23L;
         double noise = args.length > 2 ? Double.parseDouble(args[2]) : 0.12;
         long noiseSeed = args.length > 3 ? Long.parseLong(args[3]) : 5L;
         Path out = args.length > 4 ? Paths.get(args[4]) : Paths.get("src", "main", "resources", "view", "demo.js");

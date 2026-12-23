@@ -8,7 +8,7 @@ import java.util.Set;
 
 /**
  * Step 7 of the turn: every painter robot claims the square it stands on (after movement, portals,
- * dashes and swaps) and every square it slid through during its dash, unless it was stunned at the
+ * dashes and swaps) and every square it slid through during its dash (not the wall it jumped over), unless it was stunned at the
  * start of the turn or knocked out during the turn (tackled by a dash or hit by an explosion).
  * Claims are applied with the bomb cones, all at once, by {@link PaintBatch} (step 8).
  */
@@ -32,11 +32,11 @@ final class PaintPhase {
 
     /** @param knockedOutIds robots tackled or hit by an explosion this turn */
     static List<Claim> claims(List<Robot> robots, Orders orders, Set<Integer> knockedOutIds,
-            List<DashEvent> dashes) {
+            List<DashEvent> dashes, Board board) {
         List<Claim> claims = new ArrayList<>();
         for (Robot robot : robots) {
             if (robot.isPainter() && !orders.isStunned(robot) && !knockedOutIds.contains(robot.getId())) {
-                List<Point> trail = dashTrail(robot, dashes);
+                List<Point> trail = dashTrail(robot, dashes, board);
                 for (Point p : trail) {
                     claims.add(new Claim(robot, p));
                 }
@@ -54,14 +54,16 @@ final class PaintPhase {
      * then paints its new square too). The start square is not claimed (the painter ended the
      * previous turn there).
      */
-    private static List<Point> dashTrail(Robot painter, List<DashEvent> dashes) {
+    private static List<Point> dashTrail(Robot painter, List<DashEvent> dashes, Board board) {
         List<Point> trail = new ArrayList<>();
         for (DashEvent dash : dashes) {
             if (dash.getRobotId() == painter.getId()) {
                 Point p = dash.getFrom();
                 for (int i = 1; i <= dash.getLength(); i++) {
                     p = p.add(dash.getDirection());
-                    trail.add(p);
+                    if (board.isWalkable(p)) {
+                        trail.add(p);
+                    }
                 }
             }
         }

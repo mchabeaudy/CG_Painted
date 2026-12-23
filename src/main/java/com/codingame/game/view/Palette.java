@@ -10,8 +10,8 @@ final class Palette {
      * Allies have close shades: a deep and a lighter one.
      */
     static final int[] PLAYER = {BLUE, ORANGE, 0x42B8FF, 0xFFAE24};
-    /** Tint of the robot sprites (white and grey art): the player colour, brightened so that robots stand out of their base. */
-    static final int[] ROBOT = {0x5C8CFF, 0xFF8444, 0x6CC8FF, 0xFFC04A};
+    /** Tint of the robot sprites (white and grey art): light metal with a hint of the player colour, to stand out of the paint. */
+    static final int[] ROBOT = {0xD6E2FF, 0xFFDCC8, 0xDDF3FF, 0xFFEFC8};
     /** Lighter versions, for texts and glows. */
     static final int[] PLAYER_LIGHT = {0x8FB3FF, 0xFFB085, 0xA6DEFF, 0xFFD58A};
     static final int[] PLAYER_DARK = {0x0B2556, 0x5C2305, 0x0B3A5C, 0x5C3A05};
@@ -21,6 +21,9 @@ final class Palette {
     static final int BACKDROP = 0x0B0E14;
     static final int TRACK = 0x1A2030;
     static final int OUTLINE = 0x05070B;
+    /** Player cards of the side panels. */
+    static final int CARD = 0x0C1018;
+    static final int CARD_LINE = 0x4A5570;
     static final int STUN_TINT = 0x8A8FA8;
     static final int STAR_YELLOW = 0xFFE24A;
     /** Crash: the BUG text and the glitching robot. */
@@ -36,8 +39,9 @@ final class Palette {
     /** Names of the three actions, in the order of the bars. */
     static final String[] COOLDOWN_NAMES = {"DASH", "BOMB", "SWAP"};
 
-    /** Swirl tint of each portal pair. */
-    static final int[] PORTAL_GLOW = {0xD9822B, 0x1D6FD6};
+    /** Colour of each portal pair: neither a blue nor an orange, which are the teams. */
+    static final int[] PORTAL = {0xB05CFF, 0x34E282};
+    static final int[] PORTAL_LIGHT = {0xDDB8FF, 0xA8FFD0};
 
     /** Lato is the CodinGame font, the others are fallbacks. */
     static final String FONT = "Lato, Arial, Helvetica, sans-serif";

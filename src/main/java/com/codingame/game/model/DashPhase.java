@@ -20,7 +20,9 @@ import java.util.stream.Collectors;
  * its start:
  *
  * <ul>
- * <li>a dasher whose next square is a wall or outside the board stops;</li>
+ * <li>a dasher whose next square is a wall or outside the board stops; a <b>painter</b> that has not moved yet
+ * jumps over a wall instead: the square just behind the wall is then its next square (if that one is a wall too,
+ * or outside the board, it stops), and the jump uses its two squares of range;</li>
  * <li>a dasher whose next square holds a robot stops, and an enemy robot there is <b>tackled</b> by an
  * attacker, except when that robot is itself dashing in the <b>same direction</b> during this sub-step
  * (dash in file): the dasher then follows it into its square if it leaves it, and otherwise stops
@@ -58,8 +60,8 @@ final class DashPhase {
             }
         }
         List<Robot> sliding = new ArrayList<>(starts.keySet());
-        for (int squaresDone = 0; squaresDone < Rules.DASH_RANGE && !sliding.isEmpty(); squaresDone++) {
-            sliding = slideOneSquare(withRangeLeft(sliding, squaresDone), robots, victimIds);
+        for (int subStep = 1; subStep <= Rules.DASH_RANGE && !sliding.isEmpty(); subStep++) {
+            sliding = slideOneSquare(withRangeLeft(sliding, starts), starts, robots, victimIds);
         }
         List<DashEvent> events = new ArrayList<>();
         Set<Integer> dasherIds = new LinkedHashSet<>();
@@ -76,9 +78,20 @@ final class DashPhase {
         return new Outcome(events, dasherIds, tackledIds);
     }
 
-    /** The dashers whose range (it depends on the role) is longer than the squares already covered. */
-    private static List<Robot> withRangeLeft(List<Robot> dashers, int squaresDone) {
-        return dashers.stream().filter(r -> squaresDone < Rules.dashRange(r.getRole())).collect(Collectors.toList());
+    /** The dashers whose range (it depends on the role) is longer than the distance already covered. */
+    private static List<Robot> withRangeLeft(List<Robot> dashers, Map<Robot, Point> starts) {
+        return dashers.stream()
+                .filter(r -> starts.get(r).manhattan(r.getPosition()) < Rules.dashRange(r.getRole()))
+                .collect(Collectors.toList());
+    }
+
+    /** The square the dasher enters next if it can: the adjacent one, or the one behind a wall that a painter jumps over. */
+    private Point nextSquare(Robot robot, Point start) {
+        Direction direction = robot.getAction().getDirection();
+        Point next = robot.getPosition().add(direction);
+        boolean jumps = robot.isPainter() && robot.getPosition().equals(start)
+                && board.inBounds(next) && board.get(next) == Cell.WALL;
+        return jumps ? next.add(direction) : next;
     }
 
     /**
@@ -87,15 +100,18 @@ final class DashPhase {
      * @param victimIds filled with the robot each dasher tackles
      * @return the dashers that moved and keep sliding
      */
-    private List<Robot> slideOneSquare(List<Robot> sliding, List<Robot> robots, Map<Robot, Integer> victimIds) {
+    private List<Robot> slideOneSquare(List<Robot> sliding, Map<Robot, Point> starts, List<Robot> robots,
+            Map<Robot, Integer> victimIds) {
         Map<Point, Robot> occupants = new HashMap<>();
         robots.forEach(r -> occupants.put(r.getPosition(), r));
         Set<Robot> slidingSet = new HashSet<>(sliding);
+        Map<Robot, Point> nextSquares = new HashMap<>();
         Map<Robot, Point> wanted = new LinkedHashMap<>();
         Map<Robot, Robot> leaders = new LinkedHashMap<>();
         Set<Robot> tackledNow = new HashSet<>();
         for (Robot robot : sliding) {
-            Point next = robot.getPosition().add(robot.getAction().getDirection());
+            Point next = nextSquare(robot, starts.get(robot));
+            nextSquares.put(robot, next);
             Robot there = occupants.get(next);
             if (there != null) {
                 if (slidingSet.contains(there)
@@ -124,7 +140,7 @@ final class DashPhase {
         List<Robot> moved = new ArrayList<>();
         for (Robot robot : sliding) {
             if (leaves.get(robot)) {
-                robot.setPosition(robot.getPosition().add(robot.getAction().getDirection()));
+                robot.setPosition(nextSquares.get(robot));
                 moved.add(robot);
             }
         }

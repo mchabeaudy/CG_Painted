@@ -216,6 +216,78 @@ class DashTest {
         assertEquals("....", row(tackled), "a knocked out painter paints no trail either");
     }
 
+    /** The painter 0 dashes right. */
+    private static GameState painterDashesRight(String... map) {
+        GameState state = state(map);
+        command(state, 0, "DASH RIGHT");
+        return state;
+    }
+
+    @Test
+    void painterJumpsOverAWallAndDoesNotPaintIt() {
+        GameState state = painterDashesRight("a#...");
+        TurnResult result = state.playTurn(1);
+        assertEquals(Point.of(2, 0), state.getRobot(0).getPosition(), "just behind the wall, no further");
+        assertEquals(".#0..", row(state));
+        assertEquals(Rules.PAINTER_DASH_COOLDOWN, state.getRobot(0).getDashCooldown());
+        assertEquals(Point.of(2, 0), onlyDash(result).getTo());
+    }
+
+    @Test
+    void painterDoesNotJumpOntoAWallARobotOrOutsideTheMap() {
+        for (String map : List.of("a##..", "a#A..", "a#d..", "a#")) {
+            GameState state = painterDashesRight(map);
+            TurnResult result = state.playTurn(1);
+            assertEquals(Point.of(0, 0), state.getRobot(0).getPosition(), map);
+            assertTrue(result.getTackledRobotIds().isEmpty(), map);
+            assertEquals(Rules.PAINTER_DASH_COOLDOWN, state.getRobot(0).getDashCooldown(), "the dash is used: " + map);
+        }
+    }
+
+    @Test
+    void attackerNeverCrossesAWall() {
+        GameState state = state("d#A..");
+        command(state, 6, "DASH RIGHT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(Point.of(0, 0), state.getRobot(6).getPosition());
+        assertTrue(result.getTackledRobotIds().isEmpty());
+    }
+
+    @Test
+    void painterJumpEscapesAnAttackerTwoSquaresAwayButNotAnAdjacentOne() {
+        GameState escape = painterDashesRight("D.a#..");
+        command(escape, 9, "DASH RIGHT");
+        assertTrue(escape.playTurn(1).getTackledRobotIds().isEmpty());
+        assertEquals(Point.of(4, 0), escape.getRobot(0).getPosition());
+        assertEquals(Point.of(2, 0), escape.getRobot(9).getPosition(), "the attacker stops before the wall");
+
+        GameState side = painterDashesRight(
+                "D....",
+                "a#...");
+        command(side, 9, "DASH DOWN");
+        assertEquals(List.of(0), side.playTurn(1).getTackledRobotIds());
+        assertEquals(Point.of(0, 1), side.getRobot(0).getPosition(), "tackled in the first sub-step: no jump");
+    }
+
+    @Test
+    void contestedLandingSquareStopsBothRobots() {
+        GameState state = painterDashesRight("a#.D.");
+        command(state, 9, "DASH LEFT");
+        TurnResult result = state.playTurn(1);
+        assertEquals(Point.of(0, 0), state.getRobot(0).getPosition());
+        assertEquals(Point.of(3, 0), state.getRobot(9).getPosition());
+        assertTrue(result.getTackledRobotIds().isEmpty());
+    }
+
+    @Test
+    void painterJumpsBehindARobotDashingAwayInTheSameDirection() {
+        GameState state = painterDashesRight("a#d....");
+        command(state, 6, "DASH RIGHT");
+        state.playTurn(1);
+        assertEquals(Point.of(2, 0), state.getRobot(0).getPosition());
+        assertEquals(Point.of(6, 0), state.getRobot(6).getPosition());
+    }
+
     @Test
     void stunnedPainterCannotDash() {
         GameState state = state("a....");
