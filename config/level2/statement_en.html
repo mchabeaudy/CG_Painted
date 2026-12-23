@@ -29,7 +29,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li><action>MOVE</action> <var>dir</var> &mdash; one step <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> or <action>RIGHT</action></li>
 <li><action>MOVE</action> <var>x</var> <var>y</var> &mdash; one step towards square (<var>x</var>, <var>y</var>) by the shortest path</li>
 <li><div class="statement-new-league-rule">
-<action>DASH</action> <var>dir</var> &mdash; slide up to <const>2</const> squares, painting each one (no tackle), or jump over a wall
+<action>DASH</action> <var>dir</var> &mdash; slide up to <const>2</const> squares, painting each one (no tackle), or jump over an adjacent wall
 </div></li>
 </ul>
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_move.png" width="336" height="40" alt="MOVE diagram"><div style="font-size: 12px; font-style: italic;"><action>MOVE RIGHT</action>: the new square is painted</div></div>
@@ -127,7 +127,12 @@ A dash ignores portals and bombs: the robot slides over them without any effect.
 A <b>painter</b>'s <action>DASH</action> works the same way but slides up to <const>2</const> squares, never tackles (an enemy is just an obstacle) and <b>paints every square it crosses</b>, the arrival square included. Cooldown: <const>7</const> turns.
 </div></li>
 <li><div class="statement-new-league-rule">
-<b>Only a painter can dash over a wall</b>, an attacker never can. If the square next to the painter in the direction of its <action>DASH</action> is a wall, the painter <b>jumps over it</b> in the first sub-step and its dash ends on the square just behind the wall. The wall is not painted. The painter does not move if that square is another wall or outside the map; if a robot stands there, the rules above apply. If the wall is not next to the painter but one square further, the painter stops before it.
+<b>Only a painter can dash over a wall</b>, an attacker never can. If the square next to the painter in the direction of its <action>DASH</action> is a wall, the painter <b>jumps over it</b> in the first sub-step and its dash ends on the square just behind the wall:<ul>
+<li>the wall is not painted;</li>
+<li>the painter stays in place if the square behind the wall is another wall or outside the map;</li>
+<li>if that square is occupied, or if another dasher tries to enter it in the same sub-step, the rules above apply to it as to any other square;</li>
+<li>a wall two squares away is not jumped over: the painter slides one square and stops in front of it.</li>
+</ul>
 </div></li>
 </ul>
 <div class="statement-new-league-rule">
