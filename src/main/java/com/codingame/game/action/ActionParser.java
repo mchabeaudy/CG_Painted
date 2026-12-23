@@ -63,7 +63,7 @@ public final class ActionParser {
             case DASH:
                 return Action.dash(direction(words, type), message(words, 2));
             case SWAP:
-                return Action.swap(message(words, 1));
+                return parseSwap(words);
             case WAIT:
             default:
                 return Action.waitAction(message(words, 1));
@@ -111,6 +111,16 @@ public final class ActionParser {
             return Action.bomb(direction, Rules.NO_FUSE, message(words, 2));
         }
         return Action.bomb(direction, parseFuse(words[2]), message(words, 3));
+    }
+
+    /** {@code SWAP robotId}: any 32-bit integer; the game decides whether it is a robot to swap with. */
+    private static Action parseSwap(String[] words) throws InvalidAction {
+        if (words.length < 2 || !INTEGER.matcher(words[1]).matches() || !fitsInt(words[1])) {
+            throw new InvalidAction((words.length < 2 ? "SWAP must be followed by a robot id"
+                    : "Invalid robot id '" + quote(words[1]) + "' for SWAP")
+                    + ". Expected SWAP <robotId> with the id of an ally painter robot");
+        }
+        return Action.swap(Integer.parseInt(words[1]), message(words, 2));
     }
 
     /** A positive integer (see {@link #FUSE}) that must fit a 32-bit integer. */

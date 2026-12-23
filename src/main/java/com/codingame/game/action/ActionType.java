@@ -13,7 +13,7 @@ public enum ActionType {
     MOVE(1, true, 1, "MOVE <dir>, MOVE <x> <y>"),
     DASH(1, true, 2, "DASH <dir>"),
     BOMB(2, false, 2, "BOMB <dir> [fuse]"),
-    SWAP(2, false, 2, "SWAP");
+    SWAP(2, false, 2, "SWAP <robotId>");
 
     private final int firstLeague;
     private final boolean allowedForPainters;

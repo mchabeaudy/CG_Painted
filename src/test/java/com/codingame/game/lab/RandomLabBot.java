@@ -32,7 +32,7 @@ public class RandomLabBot implements LabBot {
             } else if (v.myRole == 1 && level >= 2 && roll < 6) {
                 out.add("BOMB " + dir);
             } else if (v.myRole == 1 && level >= 2 && roll < 7) {
-                out.add("SWAP");
+                out.add("SWAP " + ((v.myId ^ 2) * v.k + random.nextInt(v.k)));
             } else {
                 out.add(roll < 10 ? "WAIT" : "MOVE " + dir);
             }

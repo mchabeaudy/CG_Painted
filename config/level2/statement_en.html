@@ -47,7 +47,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <action>BOMB</action> <var>dir</var> [<var>fuse</var>] &mdash; launch a rolling bomb; the optional <var>fuse</var> is a positive integer
 </div></li>
 <li><div class="statement-new-league-rule">
-<action>SWAP</action> &mdash; swap places with an ally painter
+<action>SWAP</action> <var>robotId</var> &mdash; swap places with the ally painter that has this id
 </div></li>
 </ul>
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_dash.png" width="336" height="40" alt="DASH diagram"><div style="font-size: 12px; font-style: italic;"><action>DASH RIGHT</action>: tackles the enemy painter!</div></div>
@@ -154,7 +154,9 @@ A <b>painter</b>'s <action>DASH</action> works the same way but slides up to <co
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_bomb.png" width="477" height="134" alt="BOMB diagram"><div style="font-size: 12px; font-style: italic;">The bomb rolls right (its path is marked) and hits the wall. It explodes on the last square (yellow star = impact): that square, the square behind it and the two squares beside that one, a T, are painted in the bomb owner's colour.</div></div>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">SWAP (attacker)</h3>
 <ul>
-<li><action>SWAP</action>: the attacker and its ally painter exchange places, wherever they are (walls do not matter). Cooldown: <const>6</const> turns.</li>
+<li><action>SWAP</action> <var>robotId</var>: the attacker and the ally painter whose id is <var>robotId</var> exchange places, wherever they are (distance and walls do not matter). Cooldown: <const>6</const> turns.</li>
+<li><var>robotId</var> is the id given in the input, on a line whose <var>owner</var> is <const>1</const> (your ally). In this league, your ally has only one robot.</li>
+<li>If no ally painter on the map has this id, nobody moves but the cooldown is used.</li>
 <li>Use it to pull a stunned painter out of a bomb's path, or to send it to a fresh area.</li>
 </ul>
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_swap.png" width="389" height="46" alt="SWAP diagram"><div style="font-size: 12px; font-style: italic;">The painter paints its new square (unless it is stunned or knocked out).</div></div>
@@ -187,12 +189,12 @@ Stuns <b>do not add up</b>. A robot hit by an explosion gets a stun of exactly <
 <li>Cooldowns are given in the input: an action is ready when its cooldown is <const>0</const>. Using it sets its cooldown; every cooldown goes down by <const>1</const> at the end of each turn otherwise. A cooldown <var>c</var> means its action can be used every <var>c</var>+1 turns. For example, a cooldown <var>c</var> set on turn <var>t</var> means its action can be used again on turn <var>t</var>+<var>c</var>+1.</li>
 <li>A command on cooldown is valid and does nothing.</li>
 <li><div class="statement-new-league-rule">
-An action that cannot be performed because the robot is knocked out (see the table in <i>Knocked out and stunned</i>) does not use its cooldown. A <action>DASH</action> uses its cooldown even if the robot cannot move or is tackled at once, and so does a <action>SWAP</action> when no ally painter is left.
+An action that cannot be performed because the robot is knocked out (see the table in <i>Knocked out and stunned</i>) does not use its cooldown. A <action>DASH</action> uses its cooldown even if the robot cannot move or is tackled at once, and so does a <action>SWAP</action> whose id is not that of an ally painter on the map.
 </div></li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Invalid and ignored commands</h3>
 <ul>
-<li>An <b>invalid command</b> includes an unknown keyword, a missing or invalid direction/coordinates, a fuse or coordinates that do not fit into a 32-bit integer, or a command from the other role (e.g. a painter sending <action>BOMB</action>).</li>
+<li>An <b>invalid command</b> includes an unknown keyword, a missing or invalid direction/coordinates, a missing or invalid robot id for <action>SWAP</action>, a fuse, id or coordinates that do not fit into a 32-bit integer, or a command from the other role (e.g. a painter sending <action>BOMB</action>).</li>
 <li>An invalid command or timeout causes a <b>crash</b>: your robots disappear (they stop being obstacles), your paint stays and counts for your team, your rolling bombs keep rolling. The game continues. If both players of a team crash, the game ends and that team scores <const>-1</const>.</li>
 <li>A command on cooldown, or sent by a stunned robot, is valid and simply does nothing.</li>
 </ul>
@@ -301,7 +303,7 @@ An action that cannot be performed because the robot is knocked out (see the tab
 <li><action>MOVE</action> <var>x</var> <var>y</var></li>
 <li><action>DASH</action> <var>dir</var></li>
 <li><action>BOMB</action> <var>dir</var> [<var>fuse</var>]</li>
-<li><action>SWAP</action></li>
+<li><action>SWAP</action> <var>robotId</var></li>
 </ul>
 <ul>
 <li>Keywords and directions are case-insensitive.</li>

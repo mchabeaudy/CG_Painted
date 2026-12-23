@@ -126,7 +126,7 @@ class DashTest {
 
         GameState swap = state("a.d.D.A");
         command(swap, 6, "DASH RIGHT");
-        command(swap, 9, "SWAP");
+        command(swap, 9, "SWAP 3");
         result = swap.playTurn(1);
         assertTrue(result.getSwaps().isEmpty());
         assertEquals(0, swap.getRobot(9).getSwapCooldown());

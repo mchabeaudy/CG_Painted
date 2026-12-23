@@ -100,7 +100,7 @@ class ProtocolSemanticsTest {
         s.playTurn(3);
         assertEquals("0", robotLine(s, 2, ATTACKER_2)[6], "attacker dash ready on turn 1 + 2 + 1");
         assertEquals("5", robotLine(s, 0, 0)[6]);
-        command(s, ATTACKER_2, "SWAP");
+        command(s, ATTACKER_2, "SWAP 0");
         s.playTurn(4);
         assertEquals("6", robotLine(s, 2, ATTACKER_2)[7], "swap cooldown");
     }

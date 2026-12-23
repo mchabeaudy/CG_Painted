@@ -67,8 +67,8 @@ class ParserEdgeCaseTest {
 
     @Test
     void messageWordsAreKeptAfterEveryCommand() throws InvalidAction {
-        assertEquals("a b", ActionParser.parse("SWAP a b", 2, A).getMessage());
-        assertEquals("UP", ActionParser.parse("SWAP UP", 2, A).getMessage());
+        assertEquals("a b", ActionParser.parse("SWAP 0 a b", 2, A).getMessage());
+        assertEquals("7", ActionParser.parse("SWAP 1 7", 2, A).getMessage());
         assertEquals("3 4", ActionParser.parse("MOVE LEFT 3 4", 1, P).getMessage());
         assertEquals("5", ActionParser.parse("MOVE 1 2 5", 1, P).getMessage());
         assertEquals("7", ActionParser.parse("DASH UP 7", 1, A).getMessage(), "DASH has no numeric parameter");
@@ -157,7 +157,7 @@ class ParserEdgeCaseTest {
 
     @Test
     void everyCommandOfTheStatementIsAcceptedExactlyWhereItIsAvailable() {
-        String[] commands = {"WAIT", "MOVE UP", "MOVE 1 1", "DASH UP", "BOMB UP", "BOMB UP 2", "SWAP"};
+        String[] commands = {"WAIT", "MOVE UP", "MOVE 1 1", "DASH UP", "BOMB UP", "BOMB UP 2", "SWAP 0"};
         for (int league = 1; league <= 3; league++) {
             for (Role role : Role.values()) {
                 for (String command : commands) {

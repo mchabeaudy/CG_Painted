@@ -217,7 +217,7 @@ class SimulationTest {
     @Test
     void attackerCommandsAreValidFromLeague2() {
         assertCleanGame(play(2, 5L, "fixed WAIT", "boss2", "fixed BOMB UP", "boss2"));
-        assertCleanGame(play(3, 5L, "fixed MOVE LEFT", "boss3", "fixed SWAP", "boss3"));
+        assertCleanGame(play(3, 5L, "fixed MOVE LEFT", "boss3", "fixed SWAP 0", "boss3"));
         assertCleanGame(play(1, 5L, "fixed WAIT", "boss1", "fixed DASH UP", "boss1"));
     }
 

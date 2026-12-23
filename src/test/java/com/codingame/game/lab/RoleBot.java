@@ -12,6 +12,7 @@ import static com.codingame.game.lab.View.SWAP_CD;
 import com.codingame.game.model.Rules;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -86,6 +87,7 @@ final class RoleBot implements LabBot {
 
     @Override
     public List<String> turn(List<String> lines) {
+        swapTargets.clear();
         v.parse(lines);
         wall = v.wall;
         occupant = v.occupant;
@@ -587,23 +589,37 @@ final class RoleBot implements LabBot {
         return kit != null ? kit : walkOrBomb(me, cur, ownPainters, enemyPainters, enemyAttackers);
     }
 
-    /** SWAP to rescue the painter from a bomb, or to move it from an empty area to a rich one. */
+    /** Painters that my robots already swap this turn. */
+    private final Set<Integer> swapTargets = new HashSet<>();
+
+    /** SWAP with a stunned painter in a bomb's path (rescue), or with one in an empty area while mine is rich. */
     String swap(int[] me, int cur, List<Integer> ownPainters) {
         if (me[SWAP_CD] != 0 || !enabled("swap") || ownPainters.isEmpty()) {
             return null;
         }
-        int best = -1, bestDistance = 99;
+        if (danger[cur]) {
+            return null;
+        }
+        int best = -1;
+        double bestNeed = 0;
         for (int i : ownPainters) {
-            int d = manhattan(cur, cellOf(robots[i]));
-            if (d < bestDistance) {
-                bestDistance = d;
-                best = i;
+            int painterCell = cellOf(robots[i]);
+            double region = regionValue(painterCell), need = 0;
+            if (danger[painterCell] && robots[i][STUN] > 0) {
+                need = 100;
+            } else if (manhattan(cur, painterCell) >= 4 && region <= 2 && regionValue(cur) >= 8) {
+                need = 10 - region;
+            }
+            if (need > bestNeed && !swapTargets.contains(robots[i][View.ID])) {
+                bestNeed = need;
+                best = robots[i][View.ID];
             }
         }
-        int painterCell = cellOf(robots[best]);
-        boolean rescue = danger[painterCell] && !danger[cur] && robots[best][STUN] > 0;
-        boolean relocate = bestDistance >= 4 && regionValue(painterCell) <= 2 && regionValue(cur) >= 8 && !danger[cur];
-        return rescue || relocate ? "SWAP" : null;
+        if (best < 0) {
+            return null;
+        }
+        swapTargets.add(best);
+        return "SWAP " + best;
     }
 
     /** DASH into an enemy robot in line within range (enemy painters first). */

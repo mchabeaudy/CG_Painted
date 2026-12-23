@@ -407,7 +407,7 @@ class StatementConformanceTest {
         void painterDashThenSwappedPaintsItsDashArrivalAndItsNewSquare() {
             GameState s = state("a.....#d");
             command(s, 0, "DASH RIGHT");
-            command(s, 6, "SWAP");
+            command(s, 6, "SWAP 0");
             s.playTurn(1);
             assertEquals(Point.of(7, 0), pos(s, 0));
             assertEquals(Point.of(2, 0), pos(s, 6));
@@ -569,7 +569,7 @@ class StatementConformanceTest {
             addBomb(s, 3, Point.of(6, 0), Direction.UP);
             // d stands on an enemy bomb? impossible at turn start (trap): instead check swap then trap
             command(s, 9, "DASH RIGHT");
-            command(s, 6, "SWAP");
+            command(s, 6, "SWAP 0");
             TurnResult r = s.playTurn(1);
             assertEquals(Set.of(2 - 2), tackled(r), "painter a tackled");
             assertTrue(hit(r).contains(0), "a swapped onto the enemy bomb square is trapped");
@@ -581,7 +581,7 @@ class StatementConformanceTest {
             GameState s = state("Dd...a");
             // D (enemy) tries to step into d's square while d swaps away
             command(s, 9, "MOVE RIGHT");
-            command(s, 6, "SWAP");
+            command(s, 6, "SWAP 0");
             s.playTurn(1);
             assertEquals(Point.of(0, 0), pos(s, 9));
             assertEquals(Point.of(5, 0), pos(s, 6));
@@ -594,41 +594,32 @@ class StatementConformanceTest {
     class Swap {
 
         @Test
-        void closestByManhattanIgnoringWalls() {
+        void namedPainterEvenWhenTheOtherIsCloser() {
             GameState s = state("a#d...b");
-            command(s, 6, "SWAP");
+            command(s, 6, "SWAP 1");
             s.playTurn(1);
-            assertEquals(Point.of(2, 0), pos(s, 0), "a is at distance 2, b at 4");
+            assertEquals(Point.of(2, 0), pos(s, 1), "b, although a is closer");
+            assertEquals(Point.of(6, 0), pos(s, 6));
+            assertEquals(Point.of(0, 0), pos(s, 0));
         }
 
         @Test
-        void twoAttackersTwoPaintersLowerIdFirstThenTheOther() {
-            // d(6) and e(7) both closest to a(0); d picks a, e gets b even though b is far
-            GameState s = state("bde.a....");
-            s.getRobot(1).setPosition(Point.of(8, 0));
-            s.getRobot(0).setPosition(Point.of(0, 0));
-            command(s, 6, "SWAP");
-            command(s, 7, "SWAP");
+        void twoAttackersNamingTheSamePainterMoveItTwice() {
+            GameState s = state("a..d..e");
+            command(s, 6, "SWAP 0");
+            command(s, 7, "SWAP 0");
             s.playTurn(1);
-            assertEquals(Point.of(1, 0), pos(s, 0));
-            assertEquals(Point.of(0, 0), pos(s, 6));
-            assertEquals(Point.of(2, 0), pos(s, 1));
-            assertEquals(Point.of(8, 0), pos(s, 7));
-        }
-
-        @Test
-        void tieBrokenByLowerPainterId() {
-            GameState s = state("b.d.a");
-            command(s, 6, "SWAP");
-            s.playTurn(1);
-            assertEquals(Point.of(2, 0), pos(s, 0), "a (id 0) wins the tie over b (id 1)");
+            assertEquals(Point.of(0, 0), pos(s, 6), "first swap: a and d");
+            assertEquals(Point.of(3, 0), pos(s, 7), "second swap: e and a, which now stands on d's square");
+            assertEquals(Point.of(6, 0), pos(s, 0));
+            assertEquals("......0", row(s), "the painter only paints its last square");
         }
 
         @Test
         void tackledAttackerDoesNotSwapAndKeepsItsSwapReady() {
             GameState s = state("D.d...a");
             command(s, 9, "DASH RIGHT");
-            command(s, 6, "SWAP");
+            command(s, 6, "SWAP 0");
             s.playTurn(1);
             assertEquals(Point.of(2, 0), pos(s, 6));
             assertEquals(0, s.getRobot(6).getSwapCooldown(), "a swap not performed does not use the cooldown");
@@ -638,7 +629,7 @@ class StatementConformanceTest {
         void tackledPainterCanBeSwappedButPaintsNothing() {
             GameState s = state("D.a...d");
             command(s, 9, "DASH RIGHT");
-            command(s, 6, "SWAP");
+            command(s, 6, "SWAP 0");
             s.playTurn(1);
             assertEquals(Point.of(6, 0), pos(s, 0));
             assertEquals(".......", row(s));
@@ -649,7 +640,7 @@ class StatementConformanceTest {
         void swapWithoutPainterUsesTheCooldown() {
             GameState s = state("d...a");
             s.crash(0);
-            command(s, 6, "SWAP");
+            command(s, 6, "SWAP 0");
             s.playTurn(1);
             assertEquals(Rules.SWAP_COOLDOWN, s.getRobot(6).getSwapCooldown());
         }
@@ -657,7 +648,7 @@ class StatementConformanceTest {
         @Test
         void swappedPainterPaintsItsNewSquare() {
             GameState s = state("a...d");
-            command(s, 6, "SWAP");
+            command(s, 6, "SWAP 0");
             s.playTurn(1);
             assertEquals("....0", row(s));
         }
@@ -678,7 +669,7 @@ class StatementConformanceTest {
         void hitAttackerSwapStands() {
             GameState s = state("a...d.#");
             addBomb(s, 3, Point.of(2, 0), Direction.LEFT); // enemy bomb rolling left towards a
-            command(s, 6, "SWAP");
+            command(s, 6, "SWAP 0");
             TurnResult r = s.playTurn(1);
             assertEquals(Point.of(0, 0), pos(s, 6));
             assertEquals(Set.of(6), hit(r), "after the swap the attacker is on (0,0) and the bomb reaches it");
@@ -932,7 +923,7 @@ class StatementConformanceTest {
         void cooldownSetOnTurnTIsReadyOnTurnTPlusCPlusOne(String which) {
             GameState s = state("a.........", "d.........");
             int id = which.equals("PDASH") ? 0 : 6;
-            String cmd = which.equals("BOMB") ? "BOMB RIGHT" : which.equals("SWAP") ? "SWAP"
+            String cmd = which.equals("BOMB") ? "BOMB RIGHT" : which.equals("SWAP") ? "SWAP 0"
                     : which.equals("DASH") ? "DASH RIGHT" : "DASH RIGHT";
             int c = which.equals("BOMB") ? 8 : which.equals("SWAP") ? 6 : which.equals("DASH") ? 2 : Rules.PAINTER_DASH_COOLDOWN;
             command(s, id, cmd);
