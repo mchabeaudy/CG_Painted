@@ -13,50 +13,53 @@ import com.codingame.game.model.Rules;
  * MOVE x y [message]
  * DASH UP|DOWN|LEFT|RIGHT [message]             (attackers; painters from league 2)
  * BOMB UP|DOWN|LEFT|RIGHT [fuse] [message]      (attackers, league 2+)
- * SWAP [message]                                (attackers, league 2+)
+ * SWAP robotId [message]                        (attackers, league 2+)
  * </pre>
  */
 public final class Action {
 
     public static final int MAX_MESSAGE_LENGTH = 40;
+    public static final int NO_ROBOT = -1;
     public static final Action WAIT_ACTION = waitAction(null);
 
     private final ActionType type;
     private final Direction direction;
     private final Point target;
     private final int fuse;
+    private final int robotId;
     private final String message;
 
-    private Action(ActionType type, Direction direction, Point target, int fuse, String message) {
+    private Action(ActionType type, Direction direction, Point target, int fuse, int robotId, String message) {
         this.type = type;
         this.direction = direction;
         this.target = target;
         this.fuse = fuse;
+        this.robotId = robotId;
         this.message = message;
     }
 
     static Action waitAction(String message) {
-        return new Action(ActionType.WAIT, null, null, Rules.NO_FUSE, message);
+        return new Action(ActionType.WAIT, null, null, Rules.NO_FUSE, NO_ROBOT, message);
     }
 
     static Action move(Direction direction, String message) {
-        return new Action(ActionType.MOVE, direction, null, Rules.NO_FUSE, message);
+        return new Action(ActionType.MOVE, direction, null, Rules.NO_FUSE, NO_ROBOT, message);
     }
 
     static Action moveTo(Point target, String message) {
-        return new Action(ActionType.MOVE, null, target, Rules.NO_FUSE, message);
+        return new Action(ActionType.MOVE, null, target, Rules.NO_FUSE, NO_ROBOT, message);
     }
 
     static Action bomb(Direction direction, int fuse, String message) {
-        return new Action(ActionType.BOMB, direction, null, fuse, message);
+        return new Action(ActionType.BOMB, direction, null, fuse, NO_ROBOT, message);
     }
 
     static Action dash(Direction direction, String message) {
-        return new Action(ActionType.DASH, direction, null, Rules.NO_FUSE, message);
+        return new Action(ActionType.DASH, direction, null, Rules.NO_FUSE, NO_ROBOT, message);
     }
 
-    static Action swap(String message) {
-        return new Action(ActionType.SWAP, null, null, Rules.NO_FUSE, message);
+    static Action swap(int robotId, String message) {
+        return new Action(ActionType.SWAP, null, null, Rules.NO_FUSE, robotId, message);
     }
 
     public ActionType getType() {
@@ -78,6 +81,11 @@ public final class Action {
         return fuse;
     }
 
+    /** Robot named by SWAP robotId (any integer the player wrote), {@link #NO_ROBOT} for the other commands. */
+    public int getRobotId() {
+        return robotId;
+    }
+
     /** Optional message to display, may be null. */
     public String getMessage() {
         return message;
@@ -91,7 +99,7 @@ public final class Action {
         if (target != null) {
             return type + " " + target.getX() + " " + target.getY();
         }
-        return type.toString();
+        return type == ActionType.SWAP ? type + " " + robotId : type.toString();
     }
 
     @Override

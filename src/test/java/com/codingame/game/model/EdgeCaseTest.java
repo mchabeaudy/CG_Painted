@@ -71,7 +71,7 @@ class EdgeCaseTest {
     void robotCannotEnterTheSquareOfAnAttackerThatSwapsAwayLaterInTheTurn() {
         GameState state = state("Ad..a");
         command(state, 3, "MOVE RIGHT");
-        command(state, 6, "SWAP");
+        command(state, 6, "SWAP 0");
         state.playTurn(1);
         assertEquals(Point.of(0, 0), pos(state, 3));
         assertEquals(Point.of(4, 0), pos(state, 6));
@@ -175,7 +175,7 @@ class EdgeCaseTest {
         // "A DASH or a SWAP never teleports"
         GameState state = state("a.P.P.d");
         place(state, 6, 4, 0);
-        command(state, 6, "SWAP");
+        command(state, 6, "SWAP 0");
         TurnResult result = state.playTurn(1);
         assertEquals(Point.of(4, 0), pos(state, 0));
         assertEquals(Point.of(0, 0), pos(state, 6));
@@ -298,7 +298,7 @@ class EdgeCaseTest {
     void swapIgnoresWalls() {
         // "the attacker and its closest ally painter exchange places, wherever they are (walls do not matter)"
         GameState state = state("a#d");
-        command(state, 6, "SWAP");
+        command(state, 6, "SWAP 0");
         state.playTurn(1);
         assertEquals(Point.of(2, 0), pos(state, 0));
         assertEquals(Point.of(0, 0), pos(state, 6));
@@ -308,7 +308,7 @@ class EdgeCaseTest {
     @Test
     void swapOnCooldownIsValidAndDoesNothing() {
         GameState state = state("a..d");
-        command(state, 6, "SWAP");
+        command(state, 6, "SWAP 0");
         assertEquals(1, state.playTurn(1).getSwaps().size());
         for (int turn = 2; turn <= 1 + Rules.SWAP_COOLDOWN; turn++) {
             assertEquals(Rules.SWAP_COOLDOWN - (turn - 2), state.getRobot(6).getSwapCooldown(), "turn " + turn);
@@ -324,7 +324,7 @@ class EdgeCaseTest {
         GameState state = state(".a....d");
         addBomb(state, 3, Point.of(2, 0), Direction.UP);
         command(state, 0, "MOVE RIGHT");
-        command(state, 6, "SWAP");
+        command(state, 6, "SWAP 0");
         TurnResult result = state.playTurn(1);
         assertEquals(Point.of(6, 0), pos(state, 0));
         assertEquals(Point.of(2, 0), pos(state, 6));

@@ -94,12 +94,11 @@ out, the game ends there. Then, in this order (`GameState.playTurn`, one phase c
    Attackers never cross walls. A painter's dash **never tackles**: a robot (enemy or not) is just an obstacle (but a
    painter can be followed in file). It is simultaneous with the attackers' dashes, so a painter can be tackled
    by a dash of the same turn: it stops at once and, being knocked out, paints nothing (see step 7).
-5. **Swaps** (`SwapPhase`). Every `SWAP` with swap cooldown 0, from a robot not tackled this turn,
-   exchanges the robot's square with a painter robot of its team: in increasing robot id order,
-   each attacker robot takes the closest painter robot of its team (Manhattan distance, ties:
-   lowest id) not swapped yet this turn. Every obeyed swap uses the cooldown (even with no painter
-   left to swap with). Robot ids of the two teams correspond through the map symmetry, so the tie
-   rule is team-symmetric.
+5. **Swaps** (`SwapPhase`). Every `SWAP robotId` with swap cooldown 0, from a robot not tackled this turn,
+   exchanges the robot's square with the painter robot of its team whose id it names (wherever it is). Swaps are
+   resolved one after the other in increasing attacker id order, so a painter named by both attackers is moved twice.
+   Every obeyed swap uses the cooldown, even when the id is not the one of a painter robot of the team on the board
+   (enemy, attacker, unknown id, crashed ally): nothing moves then.
 6. **Bombs** (league 2+, `BombPhase`), in this order:
    1. **Trap.** A bomb whose square holds a robot of the **other team** (it walked, jumped, dashed
       or swapped onto it) explodes there (sub-step 0). A bomb sharing its square with a robot of
@@ -168,7 +167,7 @@ spaces are tolerated, any text after the parameters is a message displayed above
 | `DASH UP\|DOWN\|LEFT\|RIGHT` | attackers | 1 | slide up to 4 squares, tackle the enemy robot it stops against (cooldown 2) |
 | `BOMB UP\|DOWN\|LEFT\|RIGHT [n]` | attackers | 2 | launch a rolling bomb (whole turn, no move; cooldown 8). Optional fuse n ≥ 1: the bomb explodes after rolling n squares |
 | `DASH UP\|DOWN\|LEFT\|RIGHT` | painters | 2 | slide up to 2 squares, paint every square crossed and the arrival square, jump over an adjacent wall, never tackle (cooldown 7) |
-| `SWAP` | attackers | 2 | exchange squares with the closest painter robot of the team (cooldown 6) |
+| `SWAP robotId` | attackers | 2 | exchange squares with the painter robot of the team that has this id (cooldown 6) |
 
 Painters paint automatically: there is no paint command. Ties between shortest paths of `MOVE x y`
 are broken by the order in which the neighbours are explored: LEFT, RIGHT, UP, DOWN for team 0,
@@ -182,6 +181,9 @@ The fuse is the third word when it is a positive integer written with digits onl
 `007` is 7); it must then fit a 32-bit integer (`BOMB UP 2147483648` is invalid, like `MOVE` with too
 big coordinates). Any other third word starts the message: `BOMB UP go`, `BOMB UP +3`, `BOMB UP 0`,
 `BOMB UP -2`, `BOMB UP 1.5` have no fuse.
+
+The robot id of `SWAP` is mandatory: a missing id, a word that is not an integer or an integer over 32 bits is an invalid
+command. Any other integer is valid (an ally may crash on the very turn it is named).
 
 Invalid commands (unknown keyword, missing/invalid parameter, command not available in the league,
 attacker command from a painter: "A painter cannot use BOMB"; `DASH` from a painter in league 1: "not available in this league") crash the player with a clear

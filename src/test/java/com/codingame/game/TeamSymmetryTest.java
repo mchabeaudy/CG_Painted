@@ -44,10 +44,11 @@ class TeamSymmetryTest {
             for (int turn = 1; turn <= Rules.MAX_TURNS; turn++) {
                 for (Robot robot : state.getRobots()) {
                     if (robot.getTeam() == 0) {
-                        String command = randomCommand(random, robot, level, state.getBoard());
+                        String command = randomCommand(random, robot, level, state.getBoard(),
+                                league.getRobotsPerPlayer());
                         robot.setAction(ActionParser.parse(command, level, robot.getRole()));
                         Robot image = state.getRobot(robot.getId() + league.getRobotsPerPlayer());
-                        image.setAction(ActionParser.parse(mirror(command, map), level, image.getRole()));
+                        image.setAction(ActionParser.parse(mirror(command, map, league.getRobotsPerPlayer()), level, image.getRole()));
                     }
                 }
                 state.playTurn(turn);
@@ -57,7 +58,8 @@ class TeamSymmetryTest {
     }
 
     /** A random command among those the robot may give in the league. */
-    private static String randomCommand(Random random, Robot robot, int level, Board board) {
+    private static String randomCommand(Random random, Robot robot, int level, Board board,
+            int robotsPerPlayer) {
         String keyword;
         do {
             keyword = KEYWORDS[random.nextInt(KEYWORDS.length)];
@@ -71,6 +73,8 @@ class TeamSymmetryTest {
                 return "MOVE " + random.nextInt(board.getWidth()) + " " + random.nextInt(board.getHeight());
             case "BOMB":
                 return "BOMB " + direction + (random.nextBoolean() ? "" : " " + (1 + random.nextInt(6)));
+            case "SWAP": // any robot: ally painters, but also ids that cannot be swapped with
+                return "SWAP " + random.nextInt(Rules.PLAYER_COUNT * robotsPerPlayer);
             default:
                 return keyword;
         }
@@ -81,7 +85,7 @@ class TeamSymmetryTest {
         return type.isAvailableFor(level, robot.getRole());
     }
 
-    private static String mirror(String command, GeneratedMap map) {
+    private static String mirror(String command, GeneratedMap map, int robotsPerPlayer) {
         String[] words = command.split(" ");
         if (words.length == 1) {
             return command;
@@ -89,6 +93,11 @@ class TeamSymmetryTest {
         if (words.length == 3 && words[0].equals("MOVE")) {
             Point target = map.mirror(Point.of(Integer.parseInt(words[1]), Integer.parseInt(words[2])));
             return "MOVE " + target.getX() + " " + target.getY();
+        }
+        if (words[0].equals("SWAP")) {
+            int id = Integer.parseInt(words[1]);
+            int owner = id / robotsPerPlayer;
+            return "SWAP " + ((owner ^ 1) * robotsPerPlayer + id % robotsPerPlayer);
         }
         words[1] = mirror(Direction.valueOf(words[1]), map.getSymmetry()).name();
         return String.join(" ", words);

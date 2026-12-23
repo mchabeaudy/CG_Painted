@@ -58,7 +58,7 @@ class TeamTest {
     void swapWithACrashedPainterDoesNothing() {
         GameState state = state("a..d");
         state.crash(0);
-        command(state, 6, "SWAP");
+        command(state, 6, "SWAP 0");
         assertTrue(state.playTurn(1).getSwaps().isEmpty());
         assertEquals(Point.of(3, 0), state.getRobot(6).getPosition());
     }

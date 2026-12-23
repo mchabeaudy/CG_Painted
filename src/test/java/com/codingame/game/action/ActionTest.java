@@ -62,10 +62,19 @@ class ActionTest {
 
     @Test
     void parsesSwap() throws InvalidAction {
-        Action action = ActionParser.parse("SWAP help", 2, ATTACKER);
+        Action action = ActionParser.parse("SWAP 1 help", 2, ATTACKER);
         assertEquals(ActionType.SWAP, action.getType());
-        assertEquals("SWAP", action.instruction());
+        assertEquals("SWAP 1", action.instruction());
+        assertEquals(1, action.getRobotId());
         assertEquals("help", action.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SWAP", "SWAP help", "SWAP 1.5", "SWAP +1", "SWAP 2147483648", "SWAP -2147483649", "SWAP UP"})
+    void swapNeedsARobotId(String input) {
+        InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse(input, 2, ATTACKER));
+        assertTrue(error.getMessage().endsWith("Expected SWAP <robotId> with the id of an ally painter robot"),
+                error.getMessage());
     }
 
     @ParameterizedTest
@@ -172,7 +181,7 @@ class ActionTest {
     void unknownCommandIsInvalidWithAClearMessage() {
         InvalidAction error = assertThrows(InvalidAction.class, () -> ActionParser.parse("DANCE", LAST_LEAGUE, ATTACKER));
         assertEquals("Unknown command 'DANCE'. Expected one of: WAIT, MOVE <dir>, MOVE <x> <y>, "
-                + "DASH <dir>, BOMB <dir> [fuse], SWAP", error.getMessage());
+                + "DASH <dir>, BOMB <dir> [fuse], SWAP <robotId>", error.getMessage());
     }
 
     @ParameterizedTest

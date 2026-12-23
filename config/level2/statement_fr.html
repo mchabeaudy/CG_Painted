@@ -47,7 +47,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <action>BOMB</action> <var>dir</var> [<var>fuse</var>] &mdash; lancer une bombe roulante&nbsp;; la mèche <var>fuse</var>, optionnelle, est un entier positif
 </div></li>
 <li><div class="statement-new-league-rule">
-<action>SWAP</action> &mdash; échanger sa place avec un peintre allié
+<action>SWAP</action> <var>robotId</var> &mdash; échanger sa place avec le peintre allié qui a cet id
 </div></li>
 </ul>
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_dash.png" width="336" height="40" alt="DASH diagram"><div style="font-size: 12px; font-style: italic;"><action>DASH RIGHT</action>&nbsp;: plaque le peintre ennemi&nbsp;!</div></div>
@@ -154,7 +154,9 @@ Le <action>DASH</action> d’un <b>peintre</b> fonctionne de la même façon mai
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_bomb.png" width="477" height="134" alt="BOMB diagram"><div style="font-size: 12px; font-style: italic;">La bombe roule vers la droite (son chemin est marqué) et atteint le mur. Elle explose sur la dernière case (étoile jaune = impact)&nbsp;: cette case, la case derrière elle et les deux cases voisines de celle-ci, en T, sont peintes de la couleur du propriétaire de la bombe.</div></div>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">SWAP (attaquant)</h3>
 <ul>
-<li><action>SWAP</action>&nbsp;: l’attaquant et son peintre allié échangent leurs places, où qu’ils soient (les murs ne comptent pas). Recharge&nbsp;: <const>6</const> tours.</li>
+<li><action>SWAP</action> <var>robotId</var>&nbsp;: l’attaquant et le peintre allié dont l’id est <var>robotId</var> échangent leurs places, où qu’ils soient (ni la distance ni les murs ne comptent). Recharge&nbsp;: <const>6</const> tours.</li>
+<li><var>robotId</var> est l’id donné en entrée, sur une ligne où <var>owner</var> vaut <const>1</const> (votre allié). Dans cette ligue, votre allié n’a qu’un seul robot.</li>
+<li>Si aucun peintre allié présent sur la carte n’a cet id, personne ne bouge mais la recharge est utilisée.</li>
 <li>Utilisez-le pour sortir un peintre étourdi du chemin d’une bombe, ou pour l’envoyer vers une zone encore vierge.</li>
 </ul>
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_swap.png" width="389" height="46" alt="SWAP diagram"><div style="font-size: 12px; font-style: italic;">Le peintre peint sa nouvelle case (sauf s’il est étourdi ou K.O.).</div></div>
@@ -187,12 +189,12 @@ Les étourdissements <b>ne se cumulent pas</b>. Un robot touché par une explosi
 <li>Les recharges sont données en entrée&nbsp;: une action est prête quand sa recharge vaut <const>0</const>. L’utiliser fixe sa recharge&nbsp;; sinon chaque recharge baisse de <const>1</const> à la fin de chaque tour. Une recharge <var>c</var> signifie que son action peut être utilisée tous les <var>c</var>+1 tours. Par exemple, avec une recharge <var>c</var> fixée au tour <var>t</var>, l’action peut de nouveau être utilisée au tour <var>t</var>+<var>c</var>+1.</li>
 <li>Une commande en recharge est valide et ne fait rien.</li>
 <li><div class="statement-new-league-rule">
-Une action qui ne peut pas être effectuée parce que le robot est K.O. (voir le tableau de <i>K.O. et étourdi</i>) n’utilise pas sa recharge. Un <action>DASH</action> utilise sa recharge même si le robot ne peut pas bouger ou est plaqué aussitôt, de même qu’un <action>SWAP</action> quand il ne reste aucun peintre allié.
+Une action qui ne peut pas être effectuée parce que le robot est K.O. (voir le tableau de <i>K.O. et étourdi</i>) n’utilise pas sa recharge. Un <action>DASH</action> utilise sa recharge même si le robot ne peut pas bouger ou est plaqué aussitôt, de même qu’un <action>SWAP</action> dont l’id n’est pas celui d’un peintre allié présent sur la carte.
 </div></li>
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Commandes invalides et ignorées</h3>
 <ul>
-<li>Une <b>commande invalide</b> peut être un mot-clé inconnu, une direction ou des coordonnées manquantes ou invalides, une mèche ou des coordonnées qui ne tiennent pas dans un entier 32 bits, ou une commande de l’autre rôle (par ex. un peintre qui envoie <action>BOMB</action>).</li>
+<li>Une <b>commande invalide</b> peut être un mot-clé inconnu, une direction ou des coordonnées manquantes ou invalides, un id de robot manquant ou invalide pour <action>SWAP</action>, une mèche, un id ou des coordonnées qui ne tiennent pas dans un entier 32 bits, ou une commande de l’autre rôle (par ex. un peintre qui envoie <action>BOMB</action>).</li>
 <li>Une commande invalide ou un dépassement du temps imparti provoque un <b>plantage</b>&nbsp;: vos robots disparaissent (ils ne sont plus des obstacles), votre peinture reste et compte pour votre équipe, vos bombes continuent de rouler. La partie continue. Si les deux joueurs d’une équipe plantent, la partie s’arrête et cette équipe obtient un score de <const>-1</const>.</li>
 <li>Une commande en recharge, ou envoyée par un robot étourdi, est valide et ne fait simplement rien.</li>
 </ul>
@@ -301,7 +303,7 @@ Une action qui ne peut pas être effectuée parce que le robot est K.O. (voir le
 <li><action>MOVE</action> <var>x</var> <var>y</var></li>
 <li><action>DASH</action> <var>dir</var></li>
 <li><action>BOMB</action> <var>dir</var> [<var>fuse</var>]</li>
-<li><action>SWAP</action></li>
+<li><action>SWAP</action> <var>robotId</var></li>
 </ul>
 <ul>
 <li>Les mots-clés et les directions ne sont pas sensibles à la casse.</li>

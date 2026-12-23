@@ -441,7 +441,7 @@ class BombTest {
     void attackerHitByABombJustAfterSwappingHasStillSwapped() {
         GameState state = state("d...a.D");
         addBomb(state, 3, Point.of(6, 0), Direction.LEFT);
-        command(state, 6, "SWAP");
+        command(state, 6, "SWAP 0");
         TurnResult result = state.playTurn(1);
         assertEquals(1, result.getSwaps().size(), "swaps are resolved before the bombs");
         assertEquals(Point.of(4, 0), state.getRobot(6).getPosition());

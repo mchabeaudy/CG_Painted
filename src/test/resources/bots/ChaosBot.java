@@ -76,6 +76,9 @@ class Player {
                     case "BOMB":
                         command = "BOMB " + direction + (random.nextBoolean() ? " " + (1 + random.nextInt(8)) : "");
                         break;
+                    case "SWAP":
+                        command = "SWAP " + (random.nextInt(4 * k + 2) - 1);
+                        break;
                     default:
                         command = keyword;
                 }

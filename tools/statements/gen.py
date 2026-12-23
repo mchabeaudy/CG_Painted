@@ -284,7 +284,9 @@ def roles_section():
             t('launch a rolling bomb; the optional <var>fuse</var> is a positive integer',
               'lancer une bombe roulante ; la mèche <var>fuse</var>, optionnelle, est un entier positif'))))
         attacker_cmds.append(new(2, '%s &mdash; %s' % (
-            act('SWAP'), t('swap places with an ally painter', 'échanger sa place avec un peintre allié'))))
+            '%s <var>robotId</var>' % act('SWAP'),
+            t('swap places with the ally painter that has this id',
+              'échanger sa place avec le peintre allié qui a cet id'))))
     painter = role_box(
         PAINTER_COLOR, t('PAINTER', 'PEINTRE'), 0,
         t('players %s and %s.' % (c(0), c(1)), 'joueurs %s et %s.' % (c(0), c(1))),
@@ -642,12 +644,19 @@ def _rules_bomb():
                           'propriétaire de la bombe.'), 44))
     bomb.append(H3 % t('SWAP (attacker)', 'SWAP (attaquant)'))
     bomb.append(ul([
-        new(3, t('%s: the attacker and %s exchange places%s wherever they are (walls do not matter). Cooldown: %s '
-          'turns.' % (act('SWAP'), 'its closest ally painter, measured by Manhattan distance,' if k > 1 else
-                     'its ally painter', '' if k > 1 else ',', c(6)),
-          '%s : l\'attaquant et %s échangent leurs places, où qu\'ils soient (les murs ne comptent pas). '
-          'Recharge : %s tours.' % (act('SWAP'), 'son peintre allié le plus proche (distance de Manhattan)' if k > 1 else
-                                     'son peintre allié', c(6)))),
+        t('%s: the attacker and the ally painter whose id is <var>robotId</var> exchange places, wherever they are '
+          '(distance and walls do not matter). Cooldown: %s turns.' % (act('SWAP') + ' <var>robotId</var>', c(6)),
+          '%s : l\'attaquant et le peintre allié dont l\'id est <var>robotId</var> échangent leurs places, où qu\'ils '
+          'soient (ni la distance ni les murs ne comptent). Recharge : %s tours.'
+          % (act('SWAP') + ' <var>robotId</var>', c(6))),
+        new(3, t('<var>robotId</var> is the id given in the input, on a line whose <var>owner</var> is %s%s.'
+          % (c(1), ' (your ally): choose either of its two painters' if k > 1 else
+             ' (your ally). In this league, your ally has only one robot'),
+          '<var>robotId</var> est l\'id donné en entrée, sur une ligne où <var>owner</var> vaut %s%s.'
+          % (c(1), ' (votre allié) : choisissez l\'un ou l\'autre de ses deux peintres' if k > 1 else
+             ' (votre allié). Dans cette ligue, votre allié n\'a qu\'un seul robot'))),
+        t('If no ally painter on the map has this id, nobody moves but the cooldown is used.',
+          'Si aucun peintre allié présent sur la carte n\'a cet id, personne ne bouge mais la recharge est utilisée.'),
         t('Use it to pull a stunned painter out of a bomb\'s path, or to send it to a fresh area.',
           'Utilisez-le pour sortir un peintre étourdi du chemin d\'une bombe, ou pour l\'envoyer vers une zone '
           'encore vierge.'),
@@ -759,12 +768,12 @@ def _rules_cooldowns():
            % act('DASH')) if L == 1 else
          new(2, t('An action that cannot be performed because the robot is knocked out (see the table in '
            '<i>Knocked out and stunned</i>) does not use its cooldown. A %s uses its cooldown even if the '
-           'robot cannot move or is tackled at once, and so does a %s when no ally painter is left.'
+           'robot cannot move or is tackled at once, and so does a %s whose id is not that of an ally painter on the map.'
            % (act('DASH'), act('SWAP')),
            'Une action qui ne peut pas être effectuée parce que le robot est K.O. (voir le tableau de '
            '<i>K.O. et étourdi</i>) n\'utilise pas sa recharge. Un %s utilise sa recharge même si le '
-           'robot ne peut pas bouger ou est plaqué aussitôt, de même qu\'un %s quand il ne reste aucun peintre '
-           'allié.' % (act('DASH'), act('SWAP'))))),
+           'robot ne peut pas bouger ou est plaqué aussitôt, de même qu\'un %s dont l\'id n\'est pas celui '
+           'd\'un peintre allié présent sur la carte.' % (act('DASH'), act('SWAP'))))),
     ]))
     return out
 
@@ -777,14 +786,14 @@ def _rules_invalid():
         t('An <b>invalid command</b> includes an unknown keyword, a missing or invalid direction/coordinates, %s.'
           % ('or a command not available to your role in this league (e.g. a painter sending %s)' % act('DASH')
              if L == 1 else
-             'a fuse or coordinates that do not fit into a 32-bit integer, or a command from the other role (e.g. a '
-             'painter sending %s)' % act('BOMB')),
+             'a missing or invalid robot id for %s, a fuse, id or coordinates that do not fit into a 32-bit integer, or a command from the other role (e.g. a '
+             'painter sending %s)' % (act('SWAP'), act('BOMB'))),
           'Une <b>commande invalide</b> peut être un mot-clé inconnu, une direction ou des coordonnées manquantes ou '
           'invalides, %s.'
           % ('ou une commande non disponible pour votre rôle dans cette ligue (par ex. un peintre qui envoie %s)'
              % act('DASH') if L == 1 else
-             'une mèche ou des coordonnées qui ne tiennent pas dans un entier 32 bits, ou une commande de l\'autre '
-             'rôle (par ex. un peintre qui envoie %s)' % act('BOMB'))),
+             'un id de robot manquant ou invalide pour %s, une mèche, un id ou des coordonnées qui ne tiennent pas dans un entier 32 bits, ou une commande de l\'autre '
+             'rôle (par ex. un peintre qui envoie %s)' % (act('SWAP'), act('BOMB')))),
         t('An invalid command or timeout causes a <b>crash</b>: your robots disappear (they stop being obstacles), '
           'your paint stays and counts for your team%s. The game continues. If both players of a team crash, the '
           'game ends and that team scores %s.' % (', your rolling bombs keep rolling' if L >= 2 else '', c(-1)),
@@ -867,13 +876,12 @@ def expert():
           'une case par sous-étape ; plaquages (voir <i>DASH et plaquage</i>).'),
         t('<b>Swaps</b>, except by tackled attackers.', '<b>Échanges</b>, sauf ceux des attaquants plaqués.')
         if k == 1 else
-        new(3, t('<b>Swaps</b>, except by tackled attackers. If both attackers on a team swap during a turn, the '
-                 'lower-id attacker swaps first with its closest ally painter. Ties are broken by choosing the '
-                 'lower-id painter. The other attacker then swaps with the other painter.',
-                 '<b>Échanges</b>, sauf ceux des attaquants plaqués. Si les deux attaquants d\'une équipe échangent '
-                 'au même tour, celui dont l\'id est le plus bas échange en premier avec son peintre allié le plus '
-                 'proche. En cas d\'égalité, c\'est le peintre dont l\'id est le plus bas. L\'autre attaquant échange '
-                 'ensuite avec l\'autre peintre.')),
+        new(3, t('<b>Swaps</b>, except by tackled attackers, one after the other in increasing attacker id order. If '
+                 'both attackers of a team name the same painter, it is moved twice: the second attacker swaps with it '
+                 'on the square where the first swap put it.',
+                 '<b>Échanges</b>, sauf ceux des attaquants plaqués, l\'un après l\'autre par id d\'attaquant croissant. '
+                 'Si les deux attaquants d\'une équipe désignent le même peintre, il est déplacé deux fois : le second '
+                 'attaquant échange avec lui sur la case où le premier échange l\'a mis.')),
         t('<b>Bombs</b>, in three steps:<ol type="a">'
           '<li><i>traps</i>: a bomb explodes if an enemy robot occupies its square when the trap phase begins;</li>'
           '<li><i>rolling</i>, two sub-steps of one square each. In each sub-step, in this order:<ul>'
@@ -1079,7 +1087,7 @@ def protocol():
     commands = [act('WAIT'), '%s <var>dir</var>' % act('MOVE'), '%s <var>x</var> <var>y</var>' % act('MOVE'),
                 '%s <var>dir</var>' % act('DASH')]
     if L >= 2:
-        commands += ['%s <var>dir</var> [<var>fuse</var>]' % act('BOMB'), act('SWAP')]
+        commands += ['%s <var>dir</var> [<var>fuse</var>]' % act('BOMB'), '%s <var>robotId</var>' % act('SWAP')]
     out_notes = [
         t('Keywords and directions are case-insensitive.',
           'Les mots-clés et les directions ne sont pas sensibles à la casse.'),
@@ -1168,9 +1176,9 @@ def welcome():
 </div>
 ''' % (t('Welcome to %s!' % wood(2), 'Bienvenue en %s !' % wood(2)),
        t('<b>Attackers</b> now have %s (rolling bombs that paint a T-shaped cone and stun) and %s '
-         '(swap places with an ally painter).' % (act('BOMB'), act('SWAP')),
+         '(swap places with the ally painter whose id you give).' % (act('BOMB'), act('SWAP')),
          'Les <b>attaquants</b> disposent maintenant de %s (bombes roulantes qui peignent un cône en T et '
-         'étourdissent) et de %s (échanger sa place avec un peintre allié).' % (act('BOMB'), act('SWAP'))),
+         'étourdissent) et de %s (échanger sa place avec le peintre allié dont vous donnez l\'id).' % (act('BOMB'), act('SWAP'))),
        t('Painters get a short %s that can jump over a wall. Maps come in <b>6 styles</b>, are bigger, and <b>portals</b> may teleport your '
          'robots!' % act('DASH'),
          'Les peintres obtiennent un %s court qui peut sauter par-dessus un mur. Les cartes, plus grandes, existent en <b>6 styles</b>, et des '
@@ -1197,7 +1205,7 @@ def stub_text(width, level):
         out_painter += ' | DASH UP|DOWN|LEFT|RIGHT'
         out_attacker = out_painter
     if level >= 2:
-        out_attacker += ' | BOMB UP|DOWN|LEFT|RIGHT [fuse] | SWAP'
+        out_attacker += ' | BOMB UP|DOWN|LEFT|RIGHT [fuse] | SWAP robotId'
     zero = ' (always 0 in this league)' if level == 1 else ''
     if level <= 2:
         robot_id = 'id of the robot, which is the id of the player who owns it'

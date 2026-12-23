@@ -96,7 +96,7 @@ class RefereeRobustnessTest {
                 command = "BOMB " + direction + (random.nextBoolean() ? " " + (1 + random.nextInt(8)) : "");
                 break;
             case SWAP:
-                command = "SWAP";
+                command = "SWAP " + (random.nextInt(10) - 1);
                 break;
             case WAIT:
             default:
