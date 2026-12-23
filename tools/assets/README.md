@@ -1,18 +1,24 @@
 # Viewer assets
 
-`make_assets.py` draws the procedural PNG sprites of the viewer with Pillow: paint, ground, wall, shadow,
-splash, ring, glow, pixel, burst, brush, fist, spikes, streak, stroke, stun, swirl, bomb and gloss, and the
+`make_assets.py` draws the procedural PNG sprites of the viewer with Pillow: ground, shadow,
+splash, ring, glow, pixel, burst, brush, fist, spikes, streak, stroke, stun, vortex, portals, bomb (in layers: ball, paint, light, spark) and gloss, and the
 robots: `robot-painter-{t,r,b,l}.png` (roller robot with a paint can) and `robot-attacker-{t,r,b,l}.png` (armoured
 robot with a helmet and a bomb launcher), one image per facing. They are white and grey art, tinted in the viewer
-with `Palette.ROBOT` (the colour of the player), so allies and teams share the same eight images.
+with `Palette.ROBOT` (light metal with a hint of the player colour), so allies and teams share the same eight images.
+
+`make_metal.py` draws the brushed metal: one paint sheet per player (`paint-<player>.png`, 4 x 4 squares whose reflections
+are continuous), the walls (`wall-<sides>.png`, one per combination of joined neighbours) and the light wear laid over
+some walls (`wear-<n>.png`), and the two side columns of `background.png` (steel plates, painted plates of the scores).
 
 ```
-pip install pillow
+pip install pillow numpy
 python3 tools/assets/make_assets.py src/main/resources/view/assets
+python3 tools/assets/make_metal.py src/main/resources/view/assets
 ```
 
-The other files of `src/main/resources/view/assets` are not generated: `background.png`, `logo.png`, the portals `tp-01.png` / `tp-02.png` and the bitmap font
-`font/americanCaptain.*`. `config/level2/wall.png` and `tp.png` are the images of the league 2 welcome page.
+The other files of `src/main/resources/view/assets` are not generated: the frame of the board in `background.png`, `logo.png` and the bitmap font
+`font/americanCaptain.*`. `config/level2/wall.png` and `tp.png`, the images of the league 2 welcome page, are drawn by
+`tools/statements/gen.py` like the images of the statements.
 
 ## Covers
 

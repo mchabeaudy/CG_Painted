@@ -2,7 +2,7 @@
 <!-- LEAGUE ALERT -->
 <div style="color: #7cc576; background-color: rgba(124, 197, 118, .1); padding: 14px 20px; margin: 0 15px 10px 15px; text-align: left;">
 <span class="statement-league-alert-content">
-<b>Nouveau en Bois 2.</b> L’attaquant obtient <action>BOMB</action> et <action>SWAP</action>, le peintre un <action>DASH</action> court. Tous les styles de carte, des <b>portails</b> et des cartes plus grandes.
+<b>Nouveau en Bois 2.</b> L’attaquant obtient <action>BOMB</action> et <action>SWAP</action>, le peintre un <action>DASH</action> court qui peut sauter un mur. Tous les styles de carte, des <b>portails</b> et des cartes plus grandes.
 </span>
 </div>
 
@@ -29,7 +29,7 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 <li><action>MOVE</action> <var>dir</var> &mdash; un pas <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> ou <action>RIGHT</action></li>
 <li><action>MOVE</action> <var>x</var> <var>y</var> &mdash; un pas vers la case (<var>x</var>, <var>y</var>) par le plus court chemin</li>
 <li><div class="statement-new-league-rule">
-<action>DASH</action> <var>dir</var> &mdash; glisser jusqu’à <const>2</const> cases en les peignant (pas de plaquage)
+<action>DASH</action> <var>dir</var> &mdash; glisser jusqu’à <const>2</const> cases en les peignant (pas de plaquage), ou sauter un mur
 </div></li>
 </ul>
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_move.png" width="336" height="40" alt="MOVE diagram"><div style="font-size: 12px; font-style: italic;"><action>MOVE RIGHT</action>&nbsp;: la nouvelle case est peinte</div></div>
@@ -114,7 +114,7 @@ Les cônes d’explosion sont aussi des prises, appliquées en même temps que c
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH et plaquage</h3>
 <ul>
-<li><action>DASH</action> <var>dir</var> fait glisser le robot en ligne droite, jusqu’à <const>4</const> cases, une case à la fois. Il s’arrête avant un mur, le bord de la carte ou un robot (voir plus bas). Recharge&nbsp;: <const>2</const> tours.</li>
+<li><action>DASH</action> <var>dir</var> fait glisser le robot en ligne droite, jusqu’à <const>4</const> cases, une case à la fois. Il s’arrête avant un mur (seul un peintre peut en sauter un, voir plus bas), le bord de la carte ou un robot (voir plus bas). Recharge&nbsp;: <const>2</const> tours.</li>
 <li>Tous les robots qui dashent glissent en même temps, une case par sous-étape.</li>
 <li>Un robot qui dashe ne peut pas entrer sur une case occupée au début de la sous-étape, même si son occupant dashe lui aussi pendant cette sous-étape, à une exception près&nbsp;: si l’occupant dashe <b>dans la même direction</b> et quitte la case pendant cette sous-étape, le robot qui dashe le suit (des robots qui dashent en file indienne avancent ensemble). Sinon, le robot qui dashe s’arrête, et l’occupant est <b>plaqué</b> si c’est un ennemi et que le robot qui dashe est un attaquant.</li>
 <li>Des robots qui dashent vers la même case vide s’arrêtent tous devant elle, et aucun d’eux ne plaque personne.</li>
@@ -124,9 +124,15 @@ Les cônes d’explosion sont aussi des prises, appliquées en même temps que c
 Un dash ignore les portails et les bombes&nbsp;: le robot glisse dessus sans effet. Seule la case où il s’arrête compte (voir <i>BOMB (attaquant)</i>).
 </div></li>
 <li><div class="statement-new-league-rule">
-Le <action>DASH</action> d’un <b>peintre</b> fonctionne de la même façon mais glisse jusqu’à <const>2</const> cases, ne plaque jamais (un ennemi est un simple obstacle) et <b>peint toutes les cases traversées</b>, case d’arrivée comprise. Recharge&nbsp;: <const>5</const> tours.
+Le <action>DASH</action> d’un <b>peintre</b> fonctionne de la même façon mais glisse jusqu’à <const>2</const> cases, ne plaque jamais (un ennemi est un simple obstacle) et <b>peint toutes les cases traversées</b>, case d’arrivée comprise. Recharge&nbsp;: <const>7</const> tours.
+</div></li>
+<li><div class="statement-new-league-rule">
+<b>Seul un peintre peut dasher par-dessus un mur</b>, un attaquant ne le peut jamais. Si la case voisine du peintre dans la direction de son <action>DASH</action> est un mur, le peintre <b>saute par-dessus</b> dès la première sous-étape et son dash se termine sur la case juste derrière le mur. Le mur n’est pas peint. Le peintre ne bouge pas si cette case est un autre mur ou se trouve hors de la carte&nbsp;; si un robot s’y trouve, les règles ci-dessus s’appliquent. Si le mur n’est pas voisin du peintre mais une case plus loin, le peintre s’arrête devant.
 </div></li>
 </ul>
+<div class="statement-new-league-rule">
+<div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_jump.png" width="260" height="40" alt="JUMP diagram"><div style="font-size: 12px; font-style: italic;">Peintre uniquement, <action>DASH RIGHT</action>&nbsp;: il saute par-dessus le mur</div></div>
+</div>
 <div class="statement-new-league-rule">
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">BOMB (attaquant)</h3>
 <ul>

@@ -2,7 +2,7 @@
 <!-- LEAGUE ALERT -->
 <div style="color: #7cc576; background-color: rgba(124, 197, 118, .1); padding: 14px 20px; margin: 0 15px 10px 15px; text-align: left;">
 <span class="statement-league-alert-content">
-<b>New in Wood 2.</b> The attacker gets <action>BOMB</action> and <action>SWAP</action>, the painter a short <action>DASH</action>. All map styles, <b>portals</b> and bigger maps.
+<b>New in Wood 2.</b> The attacker gets <action>BOMB</action> and <action>SWAP</action>, the painter a short <action>DASH</action> that can jump over a wall. All map styles, <b>portals</b> and bigger maps.
 </span>
 </div>
 
@@ -29,7 +29,7 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 <li><action>MOVE</action> <var>dir</var> &mdash; one step <action>UP</action>, <action>DOWN</action>, <action>LEFT</action> or <action>RIGHT</action></li>
 <li><action>MOVE</action> <var>x</var> <var>y</var> &mdash; one step towards square (<var>x</var>, <var>y</var>) by the shortest path</li>
 <li><div class="statement-new-league-rule">
-<action>DASH</action> <var>dir</var> &mdash; slide up to <const>2</const> squares, painting each one (no tackle)
+<action>DASH</action> <var>dir</var> &mdash; slide up to <const>2</const> squares, painting each one (no tackle), or jump over a wall
 </div></li>
 </ul>
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_move.png" width="336" height="40" alt="MOVE diagram"><div style="font-size: 12px; font-style: italic;"><action>MOVE RIGHT</action>: the new square is painted</div></div>
@@ -114,7 +114,7 @@ Explosion cones are claims too, applied at the same time as the painters' claims
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">DASH and tackle</h3>
 <ul>
-<li><action>DASH</action> <var>dir</var> slides the robot in a straight line, up to <const>4</const> squares, one square at a time. It stops before a wall, the map edge or a robot (see below). Cooldown: <const>2</const> turns.</li>
+<li><action>DASH</action> <var>dir</var> slides the robot in a straight line, up to <const>4</const> squares, one square at a time. It stops before a wall (only a painter can jump over one, see below), the map edge or a robot (see below). Cooldown: <const>2</const> turns.</li>
 <li>All dashers slide at the same time, one square per sub-step.</li>
 <li>A dasher cannot enter a square occupied at the start of the sub-step, even if its occupant is also dashing during that sub-step, with one exception: if the occupant is dashing <b>in the same direction</b> and leaves the square during that sub-step, the dasher follows it (robots dashing in single file advance together). Otherwise the dasher stops, and the occupant is <b>tackled</b> if it is an enemy and the dasher is an attacker.</li>
 <li>Dashers trying to enter the same empty square all stop in front of it, and none of them tackles anyone.</li>
@@ -124,9 +124,15 @@ Explosion cones are claims too, applied at the same time as the painters' claims
 A dash ignores portals and bombs: the robot slides over them without any effect. Only the square where it stops matters (see <i>BOMB (attacker)</i>).
 </div></li>
 <li><div class="statement-new-league-rule">
-A <b>painter</b>'s <action>DASH</action> works the same way but slides up to <const>2</const> squares, never tackles (an enemy is just an obstacle) and <b>paints every square it crosses</b>, the arrival square included. Cooldown: <const>5</const> turns.
+A <b>painter</b>'s <action>DASH</action> works the same way but slides up to <const>2</const> squares, never tackles (an enemy is just an obstacle) and <b>paints every square it crosses</b>, the arrival square included. Cooldown: <const>7</const> turns.
+</div></li>
+<li><div class="statement-new-league-rule">
+<b>Only a painter can dash over a wall</b>, an attacker never can. If the square next to the painter in the direction of its <action>DASH</action> is a wall, the painter <b>jumps over it</b> in the first sub-step and its dash ends on the square just behind the wall. The wall is not painted. The painter does not move if that square is another wall or outside the map; if a robot stands there, the rules above apply. If the wall is not next to the painter but one square further, the painter stops before it.
 </div></li>
 </ul>
+<div class="statement-new-league-rule">
+<div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_jump.png" width="260" height="40" alt="JUMP diagram"><div style="font-size: 12px; font-style: italic;">Painter only, <action>DASH RIGHT</action>: it jumps over the wall</div></div>
+</div>
 <div class="statement-new-league-rule">
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">BOMB (attacker)</h3>
 <ul>

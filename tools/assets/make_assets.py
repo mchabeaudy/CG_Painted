@@ -1,4 +1,4 @@
-"""Generates the Painted viewer assets (white tintable paint art, dark sci-fi ground)."""
+"""Generates the Painted viewer sprites (white and grey art, dark sci-fi ground); paint and walls: make_metal.py."""
 import math, random, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
@@ -39,41 +39,6 @@ def dgrad(size, a, b):
     g.putdata([int(a + (b - a) * ((x + y) / (w + h - 2))) for y in range(h) for x in range(w)])
     return g
 
-# ------------------------------------------------------------ paint tile (white, tintable)
-def paint_tile():
-    S = 96 * SS
-    size = (S, S)
-    inset, r = 3 * SS, 20 * SS
-    shape = rounded_mask(size, inset, r)
-    # vertical shading: bright top, darker bottom (reads as a glossy blob of paint)
-    lum = vgrad(size, 255, 175)
-    # darker rim all around
-    rim = shape.filter(ImageFilter.GaussianBlur(6 * SS))
-    lum = ImageChops.multiply(lum, Image.eval(rim, lambda v: 150 + v * 105 // 255))
-    # inner bevel: light top-left inner edge
-    shifted = ImageChops.offset(shape, 3 * SS, 3 * SS)
-    edge = ImageChops.subtract(shape, shifted).filter(ImageFilter.GaussianBlur(1.5 * SS))
-    lum = ImageChops.add(lum, Image.eval(edge, lambda v: v // 2))
-    # dark bottom-right inner edge
-    shifted2 = ImageChops.offset(shape, -3 * SS, -3 * SS)
-    edge2 = ImageChops.subtract(shape, shifted2).filter(ImageFilter.GaussianBlur(1.5 * SS))
-    lum = ImageChops.subtract(lum, Image.eval(edge2, lambda v: v // 3))
-    # brush texture
-    tex = noise((S // (12 * SS), S // (4 * SS)), 14, 0, 3).resize(size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(2 * SS))
-    lum = ImageChops.add(lum, tex, 1, -128)
-    img = Image.merge('RGBA', (lum, lum, lum, shape))
-    white = [Image.new('L', size, 255)] * 3
-    gloss = Image.new('L', size, 0)
-    ImageDraw.Draw(gloss).rounded_rectangle([12 * SS, 9 * SS, 84 * SS, 36 * SS], 14 * SS, fill=120)
-    gloss = ImageChops.multiply(gloss.filter(ImageFilter.GaussianBlur(4 * SS)), shape)
-    img = Image.alpha_composite(img, Image.merge('RGBA', (*white, gloss)))
-    dot = Image.new('L', size, 0)
-    ImageDraw.Draw(dot).ellipse([15 * SS, 12 * SS, 29 * SS, 21 * SS], fill=230)
-    dot = dot.filter(ImageFilter.GaussianBlur(1.5 * SS))
-    img = Image.alpha_composite(img, Image.merge('RGBA', (*white, dot)))
-    save(img, 'paint.png', (96, 96))
-
-# ------------------------------------------------------------ ground tile (dark metal plate)
 def ground_tile():
     S = 96 * SS
     size = (S, S)
@@ -96,37 +61,6 @@ def ground_tile():
     r = ImageChops.add(r, n, 1, -128); g = ImageChops.add(g, n, 1, -128); b = ImageChops.add(b, n, 1, -128)
     img = Image.merge('RGBA', (r, g, b, a))
     save(img.convert('RGB'), 'ground.png', (96, 96), colors=64)
-
-# ------------------------------------------------------------ wall (raised steel block)
-def wall_tile():
-    S = 96 * SS
-    size = (S, S)
-    img = Image.new('RGBA', size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    # dark outline / side
-    d.rounded_rectangle([1 * SS, 1 * SS, S - 1 - 1 * SS, S - 1 - 1 * SS], 10 * SS, fill=(22, 26, 34, 255))
-    # side (bottom thickness)
-    d.rounded_rectangle([3 * SS, 3 * SS, S - 1 - 3 * SS, S - 1 - 3 * SS], 9 * SS, fill=(70, 80, 98, 255))
-    # top face with gradient
-    top = Image.new('RGBA', size, (0, 0, 0, 0))
-    face_mask = rounded_mask(size, 0, 0)
-    face_mask = Image.new('L', size, 0)
-    ImageDraw.Draw(face_mask).rounded_rectangle([5 * SS, 4 * SS, S - 1 - 5 * SS, S - 1 - 12 * SS], 8 * SS, fill=255)
-    gl = vgrad(size, 175, 120)
-    face = Image.merge('RGBA', (Image.eval(gl, lambda v: v * 0.86), Image.eval(gl, lambda v: v * 0.92), gl, face_mask))
-    img = Image.alpha_composite(img, face)
-    d = ImageDraw.Draw(img)
-    # top highlight edge
-    d.rounded_rectangle([5 * SS, 4 * SS, S - 1 - 5 * SS, S - 1 - 12 * SS], 8 * SS, outline=(205, 215, 232, 255), width=2 * SS)
-    # inner recessed panel with chevrons
-    d.rounded_rectangle([20 * SS, 17 * SS, S - 1 - 20 * SS, S - 1 - 26 * SS], 5 * SS, fill=(88, 99, 120, 255), outline=(60, 68, 84, 255), width=2 * SS)
-    for i in range(3):
-        y = (30 + i * 10) * SS
-        d.line([30 * SS, y, 48 * SS, y - 6 * SS, 66 * SS, y], fill=(130, 142, 165, 255), width=3 * SS)
-    # rivets on face
-    for cx, cy in [(12, 11), (84, 11), (12, 74), (84, 74)]:
-        d.ellipse([(cx - 3) * SS, (cy - 3) * SS, (cx + 3) * SS, (cy + 3) * SS], fill=(95, 105, 125, 255), outline=(215, 222, 235, 255), width=SS)
-    save(img, 'wall.png', (96, 96))
 
 def wall_shadow():
     S = 96 * SS
@@ -353,80 +287,127 @@ def stun():
         star(d, x, y, 15 * SS, (255, 226, 70, 255), (120, 70, 0, 255))
     save(img, 'stun.png', (96, 96))
 
-def swirl():
+def vortex():
+    """three-armed spiral (white, tinted), looks the same after a third of a turn"""
     S = 128 * SS
-    size = (S, S)
-    m = Image.new('L', size, 0)
+    m = Image.new('L', (S, S), 0)
     d = ImageDraw.Draw(m)
     c = S / 2
     for arm in range(3):
         base = arm * 2 * math.pi / 3
-        pts = []
-        for i in range(60):
-            t = i / 59
-            a = base + t * 3.2
-            r = (6 + 52 * t) * SS
-            pts.append((c + r * math.cos(a), c + r * math.sin(a)))
-        for i in range(len(pts) - 1):
-            w = int((2 + 9 * (1 - abs(i / 59 - 0.45) * 1.8)) * SS)
-            d.line([pts[i], pts[i + 1]], fill=int(255 * (1 - i / 70)), width=max(SS, w))
-    m = m.filter(ImageFilter.GaussianBlur(2 * SS))
-    img = Image.merge('RGBA', (Image.new('L', size, 255),) * 3 + (m,))
-    save(img, 'swirl.png', (128, 128))
+        for i in range(260):
+            t = i / 259
+            a = base + 4.4 * t ** 0.8
+            r = (4 + 54 * t) * SS
+            w = (1.5 + 8.5 * math.sin(math.pi * min(1, t * 1.05)) ** 0.8) * SS
+            x, y = c + r * math.cos(a), c + r * math.sin(a)
+            d.ellipse([x - w, y - w, x + w, y + w], fill=int(255 * (1 - 0.75 * t)))
+    m = m.filter(ImageFilter.GaussianBlur(1.6 * SS))
+    img = Image.merge('RGBA', (Image.new('L', (S, S), 255),) * 3 + (m,))
+    save(img, 'vortex.png', (128, 128))
+
+PORTAL_COLORS = ((176, 92, 255), (52, 226, 130))  # Palette.PORTAL
+
+def portal():
+    """steel ring with eight lamps in the colour of the pair, around a dark opening"""
+    S = 128 * SS
+    c = S / 2
+    for pair, color in enumerate(PORTAL_COLORS):
+        img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        def disc(r, fill, dy=0):
+            d.ellipse([c - r * SS, c - r * SS + dy * SS, c + r * SS, c + r * SS + dy * SS], fill=fill)
+        disc(63, (9, 11, 16, 255))
+        disc(61, (52, 60, 78, 255))
+        disc(60, (150, 161, 182, 255), -0.8)
+        disc(58, (96, 107, 129, 255))
+        disc(45, (150, 161, 182, 255), 0.8)
+        disc(44, (9, 11, 16, 255))
+        disc(42, tuple(v // 6 for v in color) + (255,))
+        glow = Image.new('L', (S, S), 0)
+        g = ImageDraw.Draw(glow)
+        for k in range(8):
+            a = k * math.pi / 4 + math.pi / 8
+            x, y = c + 51.5 * SS * math.cos(a), c + 51.5 * SS * math.sin(a)
+            r = 5.5 * SS
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(9, 11, 16, 255))
+            r = 4 * SS
+            d.ellipse([x - r, y - r, x + r, y + r], fill=tuple(v + (255 - v) // 2 for v in color) + (255,))
+            r = 7 * SS
+            g.ellipse([x - r, y - r, x + r, y + r], fill=170)
+        glow = glow.filter(ImageFilter.GaussianBlur(3 * SS))
+        img = Image.alpha_composite(img, Image.merge('RGBA', [Image.new('L', (S, S), v) for v in color] + [glow.point(lambda v: v * 2 // 3)]))
+        save(img, 'portal-%d.png' % pair, (128, 128))
 
 def bomb():
+    """the bomb in layers: steel ball and its paint (tinted), which roll; light and fuse, which do not; spark"""
     S = 128 * SS
-    img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    size = (S, S)
+    c, r = S / 2, 50 * SS
+    body = Image.new('L', size, 0)
+    ImageDraw.Draw(body).ellipse([c - r, c - r, c + r, c + r], fill=255)
+    # ball: dark steel, two bands and bolts, so that one sees it roll
+    img = Image.new('RGBA', size, (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    cx, cy, r = 58 * SS, 76 * SS, 38 * SS
-    # shadow
-    sh = Image.new('L', (S, S), 0)
-    ImageDraw.Draw(sh).ellipse([cx - r + 4 * SS, cy + r - 10 * SS, cx + r - 4 * SS, cy + r + 8 * SS], fill=110)
-    sh = sh.filter(ImageFilter.GaussianBlur(4 * SS))
-    img = Image.alpha_composite(img, Image.merge('RGBA', (Image.new('L', (S, S), 0),) * 3 + (sh,)))
-    d = ImageDraw.Draw(img)
-    # body
-    d.ellipse([cx - r - 2 * SS, cy - r - 2 * SS, cx + r + 2 * SS, cy + r + 2 * SS], fill=(10, 10, 16, 255))
-    body = Image.new('L', (S, S), 0)
-    ImageDraw.Draw(body).ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
-    shade = Image.new('L', (S, S), 0)
-    ImageDraw.Draw(shade).ellipse([cx - r * 0.9, cy - r * 0.95, cx + r * 0.5, cy + r * 0.45], fill=255)
-    shade = shade.filter(ImageFilter.GaussianBlur(14 * SS))
-    lum = Image.eval(shade, lambda v: 40 + v * 50 // 255)
-    img = Image.alpha_composite(img, Image.merge('RGBA', (Image.eval(lum, lambda v: v), Image.eval(lum, lambda v: v), Image.eval(lum, lambda v: v + 14), body)))
-    d = ImageDraw.Draw(img)
-    # white paint dripping from the top of the bomb (rainbow-free, neutral)
-    paint = Image.new('L', (S, S), 0)
-    pd = ImageDraw.Draw(paint)
-    pd.chord([cx - r, cy - r, cx + r, cy + r], 200, 340, fill=255)
-    for (dx, L, w) in [(-26, 22, 9), (-8, 30, 10), (12, 18, 8), (28, 12, 7)]:
-        x = cx + dx * SS
-        y0 = cy - r * 0.55
-        pd.rectangle([x - w * SS / 2, y0, x + w * SS / 2, y0 + L * SS], fill=255)
-        pd.ellipse([x - w * SS / 2, y0 + L * SS - w * SS / 2, x + w * SS / 2, y0 + L * SS + w * SS / 2], fill=255)
-    paint = ImageChops.multiply(paint, body)
-    plum = Image.eval(vgrad((S, S), 255, 200), lambda v: v)
-    img = Image.alpha_composite(img, Image.merge('RGBA', (plum, plum, plum, paint)))
-    d = ImageDraw.Draw(img)
-    # specular highlight
-    hl = Image.new('L', (S, S), 0)
-    ImageDraw.Draw(hl).ellipse([cx - 24 * SS, cy - 4 * SS, cx - 12 * SS, cy + 18 * SS], fill=150)
-    hl = hl.filter(ImageFilter.GaussianBlur(3 * SS))
-    img = Image.alpha_composite(img, Image.merge('RGBA', (Image.new('L', (S, S), 255),) * 3 + (hl,)))
-    d = ImageDraw.Draw(img)
-    # cap
-    d.rounded_rectangle([cx + 10 * SS, cy - r - 8 * SS, cx + 30 * SS, cy - r + 8 * SS], 3 * SS, fill=(150, 158, 172, 255), outline=(40, 44, 52, 255), width=2 * SS)
-    # fuse
-    d.line([(cx + 22 * SS, cy - r - 8 * SS), (cx + 30 * SS, cy - r - 20 * SS), (cx + 42 * SS, cy - r - 24 * SS)], fill=(196, 160, 110, 255), width=4 * SS, joint='curve')
-    # spark
-    sx, sy = cx + 44 * SS, cy - r - 25 * SS
-    sp = Image.new('L', (S, S), 0)
-    ImageDraw.Draw(sp).ellipse([sx - 12 * SS, sy - 12 * SS, sx + 12 * SS, sy + 12 * SS], fill=255)
-    sp = sp.filter(ImageFilter.GaussianBlur(5 * SS))
-    img = Image.alpha_composite(img, Image.merge('RGBA', (Image.new('L', (S, S), 255), Image.new('L', (S, S), 200), Image.new('L', (S, S), 60), sp)))
-    d = ImageDraw.Draw(img)
-    star(d, sx, sy, 9 * SS, (255, 250, 210, 255), None)
+    d.ellipse([c - r - 3 * SS, c - r - 3 * SS, c + r + 3 * SS, c + r + 3 * SS], fill=(5, 7, 11, 255))
+    d.ellipse([c - r, c - r, c + r, c + r], fill=(58, 66, 84, 255))
+    band = Image.new('RGBA', size, (0, 0, 0, 0))
+    b = ImageDraw.Draw(band)
+    for w, fill in ((13, (24, 28, 38, 255)), (10, (92, 102, 124, 255))):
+        b.rectangle([c - w * SS, 0, c + w * SS, S], fill=fill)
+    for k in (-34, -17, 17, 34):
+        y = c + k * SS
+        b.ellipse([c - 4 * SS, y - 4 * SS, c + 4 * SS, y + 4 * SS], fill=(24, 28, 38, 255))
+        b.ellipse([c - 2.6 * SS, y - 2.8 * SS, c + 2.6 * SS, y + 2.4 * SS], fill=(160, 170, 190, 255))
+    band.putalpha(ImageChops.multiply(band.getchannel('A'), body))
+    img = Image.alpha_composite(img, band)
     save(img, 'bomb.png', (96, 96))
+    # paint: splashes over a good part of the ball
+    paint = Image.new('L', size, 0)
+    d = ImageDraw.Draw(paint)
+    rnd = random.Random(12)
+    for a, dist, big in ((-2.2, 38, 27), (0.6, 40, 25), (2.6, 42, 16), (-0.7, 42, 14)):
+        x, y = c + dist * SS * math.cos(a), c + dist * SS * math.sin(a)
+        d.ellipse([x - big * SS, y - big * SS, x + big * SS, y + big * SS], fill=255)
+        for _ in range(9):
+            t, far, small = rnd.uniform(0, 2 * math.pi), rnd.uniform(0.85, 1.4) * big, rnd.uniform(2.5, 6)
+            px, py = x + far * SS * math.cos(t), y + far * SS * math.sin(t)
+            d.line([x, y, px, py], fill=255, width=int(small * 1.3 * SS))
+            d.ellipse([px - small * SS, py - small * SS, px + small * SS, py + small * SS], fill=255)
+    paint = ImageChops.multiply(paint.filter(ImageFilter.GaussianBlur(SS)), body)
+    save(Image.merge('RGBA', (Image.new('L', size, 255),) * 3 + (paint,)), 'bomb-paint.png', (96, 96))
+    # light: dark rim at the bottom right, highlight at the top left, cap and fuse
+    dark = Image.new('L', size, 215)
+    ImageDraw.Draw(dark).ellipse([c - r * 1.15, c - r * 1.2, c + r * 0.62, c + r * 0.58], fill=0)
+    dark = ImageChops.multiply(dark.filter(ImageFilter.GaussianBlur(13 * SS)), body)
+    img = Image.merge('RGBA', (Image.new('L', size, 4),) * 3 + (dark,))
+    shine = Image.new('L', size, 0)
+    ImageDraw.Draw(shine).ellipse([c - 34 * SS, c - 38 * SS, c - 8 * SS, c - 20 * SS], fill=235)
+    shine = shine.rotate(28, center=(c - 21 * SS, c - 29 * SS), resample=Image.BICUBIC).filter(ImageFilter.GaussianBlur(2.5 * SS))
+    img = Image.alpha_composite(img, Image.merge('RGBA', (Image.new('L', size, 255),) * 3 + (shine,)))
+    fuse = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(fuse)
+    x, y = c + 33 * SS, c - 36 * SS
+    d.line([(x, y), (x + 8 * SS, y - 10 * SS), (x + 17 * SS, y - 13 * SS)], fill=(20, 16, 12, 255), width=9 * SS, joint='curve')
+    d.line([(x, y), (x + 8 * SS, y - 10 * SS), (x + 17 * SS, y - 13 * SS)], fill=(214, 176, 120, 255), width=5 * SS, joint='curve')
+    cap = Image.new('RGBA', size, (0, 0, 0, 0))
+    ImageDraw.Draw(cap).rounded_rectangle([x - 13 * SS, y - 7 * SS, x + 13 * SS, y + 8 * SS], 3 * SS, fill=(170, 180, 198, 255), outline=(14, 17, 24, 255), width=3 * SS)
+    fuse = Image.alpha_composite(fuse, cap.rotate(-43, center=(x, y), resample=Image.BICUBIC))
+    save(Image.alpha_composite(img, fuse), 'bomb-light.png', (96, 96))
+    # spark of the fuse
+    img = Image.new('RGBA', size, (0, 0, 0, 0))
+    halo = Image.new('L', size, 0)
+    ImageDraw.Draw(halo).ellipse([c - 34 * SS, c - 34 * SS, c + 34 * SS, c + 34 * SS], fill=210)
+    halo = halo.filter(ImageFilter.GaussianBlur(12 * SS))
+    img = Image.merge('RGBA', (Image.new('L', size, 255), Image.new('L', size, 160), Image.new('L', size, 40), halo))
+    d = ImageDraw.Draw(img)
+    for radius, inner, fill in ((56, 17, (255, 190, 50, 255)), (36, 12, (255, 252, 225, 255))):
+        pts = []
+        for k in range(16):
+            q = (radius if k % 4 == 0 else radius * 0.72 if k % 2 == 0 else inner) * SS
+            pts.append((c + q * math.cos(k * math.pi / 8), c + q * math.sin(k * math.pi / 8)))
+        d.polygon(pts, fill=fill)
+    save(img, 'spark.png', (48, 48))
 
 def bar_gloss():
     W, H = 64, 64
@@ -537,4 +518,4 @@ def robots():
             img = img.quantize(colors=48, method=Image.FASTOCTREE, dither=Image.NONE)
             img.save(OUT + '/robot-%s-%s.png' % (name, suffix), optimize=True)
 
-paint_tile(); ground_tile(); wall_tile(); wall_shadow(); splash(); ring(); glow(); pixel(); burst(); brush(); fist(); spikes(); streak(); stroke(); stun(); swirl(); bomb(); bar_gloss(); robots()
+ground_tile(); wall_shadow(); splash(); ring(); glow(); pixel(); burst(); brush(); fist(); spikes(); streak(); stroke(); stun(); vortex(); portal(); bomb(); bar_gloss(); robots()

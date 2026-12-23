@@ -375,13 +375,13 @@ class StatementConformanceTest {
         }
 
         @Test
-        void painterDashPaintsTrailAndArrivalNeverTacklesAndUsesFive() {
+        void painterDashPaintsTrailAndArrivalNeverTacklesAndUsesSeven() {
             GameState s = state("a....");
             command(s, 0, "DASH RIGHT");
             s.playTurn(1);
             assertEquals(Point.of(2, 0), pos(s, 0));
             assertEquals(".00..", row(s), "start square not repainted (was neutral, painter left it)");
-            assertEquals(5, s.getRobot(0).getDashCooldown());
+            assertEquals(7, s.getRobot(0).getDashCooldown());
 
             GameState enemy = state("a.D");
             command(enemy, 0, "DASH RIGHT");
@@ -934,7 +934,7 @@ class StatementConformanceTest {
             int id = which.equals("PDASH") ? 0 : 6;
             String cmd = which.equals("BOMB") ? "BOMB RIGHT" : which.equals("SWAP") ? "SWAP"
                     : which.equals("DASH") ? "DASH RIGHT" : "DASH RIGHT";
-            int c = which.equals("BOMB") ? 8 : which.equals("SWAP") ? 6 : which.equals("DASH") ? 2 : 5;
+            int c = which.equals("BOMB") ? 8 : which.equals("SWAP") ? 6 : which.equals("DASH") ? 2 : Rules.PAINTER_DASH_COOLDOWN;
             command(s, id, cmd);
             s.playTurn(1); // t = 1
             command(s, id, "WAIT");
