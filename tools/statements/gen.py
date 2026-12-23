@@ -196,15 +196,15 @@ def wood(level):
 def league_alert():
     base = {
         1: t('<b>%s.</b> One robot per player on a small arena. The painter paints and moves; the attacker '
-             'moves and can %s. Bombs, %s, portals and more map styles come in %s, a second robot per player '
-             'in %s.' % (wood(1), act('DASH'), act('SWAP'), wood(2), wood(3)),
+             'moves and can %s. Bombs, %s, a %s for painters, portals and more map styles come in %s, a second robot '
+             'per player in %s.' % (wood(1), act('DASH'), act('SWAP'), act('DASH'), wood(2), wood(3)),
              '<b>%s.</b> Un robot par joueur sur une petite arène. Le peintre peint et se déplace ; '
-             'l\'attaquant se déplace et peut utiliser %s. Bombes, %s, portails et nouveaux styles de carte '
-             'arrivent en %s ; un deuxième robot par joueur en %s.' % (wood(1), act('DASH'), act('SWAP'), wood(2),
-                                                                     wood(3))),
+             'l\'attaquant se déplace et peut utiliser %s. Bombes, %s, %s pour les peintres, portails et nouveaux '
+             'styles de carte arrivent en %s ; un deuxième robot par joueur en %s.'
+             % (wood(1), act('DASH'), act('SWAP'), act('DASH'), wood(2), wood(3))),
         2: t('<b>New in %s.</b> The attacker gets %s and %s, the painter a short %s that can jump over a wall. '
              'All map styles, <b>portals</b> and bigger maps.' % (wood(2), act('BOMB'), act('SWAP'), act('DASH')),
-             '<b>Nouveau en %s.</b> L\'attaquant obtient %s et %s, le peintre un %s court qui peut sauter un mur. Tous les styles '
+             '<b>Nouveau en %s.</b> L\'attaquant obtient %s et %s, le peintre un %s court qui peut sauter par-dessus un mur. Tous les styles '
              'de carte, des <b>portails</b> et des cartes plus grandes.' % (wood(2), act('BOMB'), act('SWAP'),
                                                                             act('DASH'))),
         3: t('<b>New in %s.</b> Every player controls <b>2 robots</b> (8 on the map), on even bigger maps.' % wood(3),
@@ -270,9 +270,9 @@ def roles_section():
     ]
     if L >= 2:
         painter_cmds.append(new(2, '%s &mdash; %s' % ('%s <var>dir</var>' % act('DASH'),
-                                                      t('slide up to %s squares, painting each one (no tackle), or jump over a wall'
+                                                      t('slide up to %s squares, painting each one (no tackle), or jump over an adjacent wall'
                                                         % c(PAINTER_DASH_RANGE),
-                                                        'glisser jusqu\'à %s cases en les peignant (pas de plaquage), ou sauter un mur'
+                                                        'glisser jusqu\'à %s cases en les peignant (pas de plaquage), ou sauter par-dessus un mur voisin'
                                                         % c(PAINTER_DASH_RANGE)))))
     attacker_cmds = list(painter_cmds[:3])
     attacker_cmds.append('%s &mdash; %s' % ('%s <var>dir</var>' % act('DASH'),
@@ -501,7 +501,7 @@ def _rules_dash():
              c(DASH_COOLDOWN)),
           '%s fait glisser le robot en ligne droite, jusqu\'à %s cases, une case à la fois. Il s\'arrête avant un mur%s, '
           'le bord de la carte ou un robot (voir plus bas). Recharge : %s tours.'
-          % (act('DASH') + ' <var>dir</var>', c(4), ' (seul un peintre peut en sauter un, voir plus bas)' if attacker
+          % (act('DASH') + ' <var>dir</var>', c(4), ' (seul un peintre peut sauter par-dessus, voir plus bas)' if attacker
              else '', c(DASH_COOLDOWN))),
         t('All dashers slide at the same time, one square per sub-step.',
           'Tous les robots qui dashent glissent en même temps, une case par sous-étape.'),
@@ -551,15 +551,21 @@ def _rules_dash():
         dash.append(new(2, t(
             '<b>Only a painter can dash over a wall</b>, an attacker never can. If the square next to the painter in '
             'the direction of its %s is a wall, the painter <b>jumps over it</b> in the first sub-step and its dash '
-            'ends on the square just behind the wall. The wall is not painted. The painter does not move if that '
-            'square is another wall or outside the map; if a robot stands there, the rules above apply. If the wall '
-            'is not next to the painter but one square further, the painter stops before it.' % act('DASH'),
+            'ends on the square just behind the wall:' % act('DASH'),
             '<b>Seul un peintre peut dasher par-dessus un mur</b>, un attaquant ne le peut jamais. Si la case voisine '
             'du peintre dans la direction de son %s est un mur, le peintre <b>saute par-dessus</b> dès la première '
-            'sous-étape et son dash se termine sur la case juste derrière le mur. Le mur n\'est pas peint. Le peintre '
-            'ne bouge pas si cette case est un autre mur ou se trouve hors de la carte ; si un robot s\'y trouve, les '
-            'règles ci-dessus s\'appliquent. Si le mur n\'est pas voisin du peintre mais une case plus loin, le '
-            'peintre s\'arrête devant.' % act('DASH'))))
+            'sous-étape et son dash se termine sur la case juste derrière le mur :' % act('DASH')) + ul([
+                t('the wall is not painted;', 'le mur n\'est pas peint ;'),
+                t('the painter stays in place if the square behind the wall is another wall or outside the map;',
+                  'le peintre reste sur place si la case derrière le mur est un autre mur ou se trouve hors de la '
+                  'carte ;'),
+                t('if that square is occupied, or if another dasher tries to enter it in the same sub-step, the rules '
+                  'above apply to it as to any other square;',
+                  'si cette case est occupée, ou si un autre robot qui dashe veut y entrer à la même sous-étape, les '
+                  'règles ci-dessus s\'y appliquent comme pour toute autre case ;'),
+                t('a wall two squares away is not jumped over: the painter slides one square and stops in front of it.',
+                  'un mur situé à deux cases n\'est pas sauté : le peintre glisse d\'une case et s\'arrête devant.'),
+            ])))
     out.append(ul(dash))
     if L >= 2:
         out.append(new(2, example('jump', ['P#.'], ['b#P'],
@@ -1167,7 +1173,7 @@ def welcome():
          'étourdissent) et de %s (échanger sa place avec un peintre allié).' % (act('BOMB'), act('SWAP'))),
        t('Painters get a short %s that can jump over a wall. Maps come in <b>6 styles</b>, are bigger, and <b>portals</b> may teleport your '
          'robots!' % act('DASH'),
-         'Les peintres obtiennent un %s court qui peut sauter un mur. Les cartes, plus grandes, existent en <b>6 styles</b>, et des '
+         'Les peintres obtiennent un %s court qui peut sauter par-dessus un mur. Les cartes, plus grandes, existent en <b>6 styles</b>, et des '
          '<b>portails</b> peuvent téléporter vos robots !' % act('DASH')),
        t('See the updated statement for details.', 'Consultez l\'énoncé mis à jour pour plus de détails.'))
     return '''<div style="text-align: center">
