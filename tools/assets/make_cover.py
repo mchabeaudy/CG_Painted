@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the CodinGame cover images of Painted with Pillow.
 
-Source: tools/assets/cover_source.jpg, the board of the viewer (league 3 replay, demo.js, turn 44, rendered with
+Source: tools/assets/cover_source.jpg, the board of the viewer (league 3 replay of seed 23, turn 22, rendered with
 Playwright at deviceScaleFactor 4, HUD cropped out). The title is drawn with the game bitmap font
 (src/main/resources/view/assets/font/americanCaptain.*).
 
@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 FONT_DIR = os.path.join(ROOT, 'src/main/resources/view/assets/font')
 SOURCE = os.path.join(HERE, 'cover_source.jpg')
-BLUE, ORANGE = (47, 111, 255), (255, 106, 26)
+ASSETS = os.path.join(ROOT, 'src/main/resources/view/assets')
 
 
 class BitmapFont:
@@ -70,6 +70,15 @@ def gradient(size, left=None, bottom=None, top=None):
     return a
 
 
+def brushed_paint(player, size):
+    """A strip of the metal paint of the player, cut out of one square of its sheet (without the edges)."""
+    sheet = Image.open(os.path.join(ASSETS, 'paint-%d.png' % player)).convert('RGBA').convert('RGB')
+    cell = sheet.width // 4
+    square = sheet.crop((cell // 6, cell // 6, cell * 5 // 6, cell * 5 // 6))
+    strip = square.crop((0, 0, square.width, max(4, square.width // 5)))
+    return strip.resize(size, Image.BICUBIC)
+
+
 def title_block(title_h, tag_h):
     """RGBA block: PAINTED (white, blue/orange paint underline) and the tagline. Returns image."""
     t = FONT.mask('PAINTED', title_h, 2)
@@ -96,11 +105,13 @@ def title_block(title_h, tag_h):
     blk.paste(grad, (o, o), t)
     # paint bar, half blue half orange
     by = o + t.height + gap
-    d = ImageDraw.Draw(blk)
-    d.rounded_rectangle((o, by, o + t.width, by + bar), bar // 2, fill=BLUE)
-    d.rounded_rectangle((o + t.width // 2, by, o + t.width, by + bar), bar // 2, fill=ORANGE)
-    d.rectangle((o + t.width // 2 - bar, by, o + t.width // 2 + bar, by + bar), fill=ORANGE)
-    d.polygon([(o + t.width // 2 - bar, by), (o + t.width // 2 + bar, by), (o + t.width // 2 - bar, by + bar)], fill=BLUE)
+    bar_mask = Image.new('L', (t.width, bar))
+    ImageDraw.Draw(bar_mask).rounded_rectangle((0, 0, t.width - 1, bar - 1), bar // 2, fill=255)
+    paint = brushed_paint(0, (t.width, bar))
+    split = Image.new('L', (t.width, bar))
+    ImageDraw.Draw(split).polygon([(t.width // 2 + bar, 0), (t.width, 0), (t.width, bar), (t.width // 2 - bar, bar)], fill=255)
+    paint.paste(brushed_paint(1, (t.width, bar)), (0, 0), split)
+    blk.paste(paint, (o, by), bar_mask)
     blk.paste((255, 255, 255, 255), (o, by + bar + gap), tag)
     return blk, t.width
 
@@ -116,12 +127,15 @@ def make(name, size, crop, title_h, tag_h, anchor, shade, out):
     else:  # centred
         pos = ((w - blk.width) // 2, h - blk.height + 30 - anchor[2])
     img = img.convert('RGBA')
+    # soft dark area behind the title, so that nothing of the board shows between its letters
+    veil = Image.new('L', size, 0)
+    ImageDraw.Draw(veil).rectangle((0, pos[1] + 30, pos[0] + blk.width - 40, h), fill=235)
+    img.paste((4, 6, 16, 255), (0, 0), veil.filter(ImageFilter.GaussianBlur(45)))
     img.alpha_composite(blk, pos)
     img = img.convert('RGB')
     path = os.path.join(out, name)
     img.save(path, optimize=True)
-    if os.path.getsize(path) > 1_400_000:  # keep files light: palette quantisation
-        img.quantize(256, method=Image.MEDIANCUT, dither=Image.NONE).save(path, optimize=True)
+    # no palette: 256 colours turn the portals grey
     print(path, os.path.getsize(path) // 1024, 'KB')
     return img
 
@@ -129,8 +143,8 @@ def make(name, size, crop, title_h, tag_h, anchor, shade, out):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'covers')
     os.makedirs(out, exist_ok=True)
-    # 2590x1457 source: the action (stunned robots, bomb) is in the upper middle, the blue lower left is quiet.
-    make('cover_1920x1080.png', (1920, 1080), (0, 0, 2590, 1457), 230, 58, ('left', 96, 80),
+    # the crop starts on the third row: the explosion, the portals and the robots are above the title.
+    make('cover_1920x1080.png', (1920, 1080), (8, 278, 2592, 1732), 230, 58, ('left', 96, 80),
          dict(left=(0.93, 0.7), bottom=(0.9, 0.55)), out)
 
 

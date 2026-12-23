@@ -215,7 +215,7 @@ public class Referee extends AbstractReferee {
         int[] scores = gameManager.getPlayers().stream().mapToInt(Player::getScore).toArray();
         String[] texts = gameManager.getPlayers().stream().map(this::endScreenText).toArray(String[]::new);
         endScreenModule.setScores(scores, texts);
-        endScreenModule.setTitleRankingsSprite("logo.png");
+        endScreenModule.setTitleRankingsSprite("title.png");
     }
 
     /** "TEAM 0 WINS 40 - 32", "TEAM 1 LOSES 32 - 40", "TEAM 1 DRAW 35 - 35", "TEAM 1 OUT (crashed)"... */

@@ -16,14 +16,16 @@ python3 tools/assets/make_assets.py src/main/resources/view/assets
 python3 tools/assets/make_metal.py src/main/resources/view/assets
 ```
 
-The other files of `src/main/resources/view/assets` are not generated: the frame of the board in `background.png`, `logo.png` and the bitmap font
-`font/americanCaptain.*`. `config/level2/wall.png` and `tp.png`, the images of the league 2 welcome page, are drawn by
+The other files of `src/main/resources/view/assets` are not generated: the frame of the board in `background.png`,
+`title.png` (title of the end screen) and the bitmap font `font/americanCaptain.*`. `logo.png` is transparent on purpose:
+the CodinGame player shows it in the middle of the demo, and reports an error when it is missing.
+`config/level2/wall.png` and `tp.png`, the images of the league 2 welcome page, are drawn by
 `tools/statements/gen.py` like the images of the statements.
 
 ## Covers
 
 `make_cover.py` builds the CodinGame cover `covers/cover_1920x1080.png` (16:9, the recommended size) from `cover_source.jpg`, a board crop of the real viewer (league 3
-`demo.js` replay, turn 44, Playwright screenshot at deviceScaleFactor 4, HUD cropped). The title and tagline use the
+replay of seed 23, turn 22, Playwright screenshot at deviceScaleFactor 4, HUD cropped). The title and tagline use the
 game bitmap font `americanCaptain` over a dark gradient.
 
 ```
