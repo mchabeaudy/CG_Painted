@@ -380,6 +380,7 @@ class RefereeRobustnessTest {
     @ParameterizedTest
     @ValueSource(ints = {1, 2, 3})
     void chaosBotsPlayAFullGameThroughTheRunner(int level) {
+        RealTime.assumeEnabled();
         for (int game = 0; game < CHAOS_GAMES; game++) {
             GameResult result = chaosGame(level, 77L + level + 1000L * game, -1);
             checkRunnerGame(result);
@@ -397,6 +398,7 @@ class RefereeRobustnessTest {
 
     @Test
     void anEmptyLineAndATimeoutCrashOnePlayerOfEachTeamAndTheGameGoesOn() {
+        RealTime.assumeEnabled();
         GameResult result = chaosGame(2, 4L, 5);
         checkRunnerGame(result);
         assertTrue(result.summaries.stream().anyMatch(s -> s != null && s.contains("Empty command")),

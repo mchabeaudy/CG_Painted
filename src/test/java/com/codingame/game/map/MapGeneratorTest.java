@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.codingame.game.League;
+import com.codingame.game.RealTime;
 import com.codingame.game.model.Point;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -399,6 +400,7 @@ class MapGeneratorTest {
 
     @Test
     void generationIsFast() {
+        RealTime.assumeEnabled();
         for (int seed = 0; seed < 200; seed++) {
             generate(L3, seed); // warm up
         }

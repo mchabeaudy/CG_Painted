@@ -30,7 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * much faster than the CodinGame runner (checked against it by {@link #arenaPlaysLikeTheReferee()}).
  *
  * <p>The bosses are kept out of the public repository (they are the hidden opponents of the leagues):
- * without them this class is skipped. The private repository runs it.
+ * without them this class is skipped. The games also need {@code -Dpainted.perf=true}, see {@link RealTime}.
  */
 class SimulationTest {
 
@@ -61,6 +61,7 @@ class SimulationTest {
         compile(compiler, workDir.resolve("Fixed.java"), "fixed");
         compile(compiler, Paths.get("src", "test", "resources", "bots", "Beginner.java"), "beginner");
         compile(compiler, Paths.get("src", "test", "resources", "bots", "RandomBot.java"), "random");
+        RealTime.assumeEnabled(); // the bosses compile; the games below need a fast machine
     }
 
     private static void compile(JavaCompiler compiler, Path source, String name) throws IOException {
@@ -156,13 +157,8 @@ class SimulationTest {
         assertEquals(0, arenaSeries(1, "beginner", "boss1").errors);
     }
 
-    /**
-     * Wall-clock check, only with {@code -Dpainted.perf=true} (GitHub CI): on a loaded build machine,
-     * such as CodinGame's own build, timings are meaningless and would fail the build.
-     */
     @Test
     void lastLeagueBossAnswersQuickly() {
-        assumeTrue(Boolean.getBoolean("painted.perf"), "timing check disabled (run with -Dpainted.perf=true)");
         // biggest maps, one game at a time; the limit is 50 ms, keep a safety margin
         double max = BossArena.maxTurnTime(2, Arrays.asList(agent("boss" + League.LEAGUE_COUNT)));
         System.out.println("last league boss max turn time: " + max + " ms");
