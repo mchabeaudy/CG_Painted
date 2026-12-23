@@ -20,14 +20,14 @@ import javax.tools.ToolProvider;
  * gets its own random stream (noiseSeed * 10 + seat) and plays a random step instead of its plan with that
  * probability, so the demo is not a mirror image.
  * To keep the file small and the replay clean, the exported views drop the tooltip module data (hover
- * texts) and the end screen module data of the last frame (full-screen logo and ranking), see {@link #strip}.
+ * texts) and the scores of the end screen of the last frame (full-screen title and ranking), see {@link #strip}.
  * </pre>
  */
 public class DemoExporter {
 
     /**
      * Removes the data the demo does not need from a view frame: the tooltip module data and, on the last
-     * frame, the end screen module data. A frame is a header line ("KEY_FRAME n") followed by a JSON object.
+     * frame, the scores of the end screen. A frame is a header line ("KEY_FRAME n") followed by a JSON object.
      */
     static String strip(String view, boolean last) {
         Gson gson = new com.google.gson.GsonBuilder().disableHtmlEscaping().create();
@@ -39,7 +39,11 @@ public class DemoExporter {
                 JsonObject o = gson.fromJson(line, JsonObject.class);
                 o.remove("tooltips");
                 if (last) {
-                    o.remove("endScreen");
+                    // no scores: the end screen never shows, but its module still finds its title image
+                    JsonArray title = new JsonArray();
+                    title.add(com.google.gson.JsonNull.INSTANCE);
+                    title.add("title.png");
+                    o.add("endScreen", title);
                 }
                 line = gson.toJson(o);
             }
