@@ -99,6 +99,9 @@ class MapInvariantTest {
                 }
             }
         }
+        // the walls alone may have both symmetries, but the starting squares always tell which one the map uses
+        assertTrue(spawns.get(0).stream().anyMatch(p -> 2 * p.getY() != h - 1)
+                || spawns.get(2).stream().anyMatch(p -> 2 * p.getY() != h - 1), where + ": ambiguous symmetry");
         for (int team = 0; team < 2; team++) {
             int min = Integer.MAX_VALUE;
             int max = Integer.MIN_VALUE;

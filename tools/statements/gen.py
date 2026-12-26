@@ -418,24 +418,29 @@ def _rules_movement():
                                  'tour.' if L == 1 else
                                  'phase par phase dans l\'ordre donné dans <i>Ordre de résolution d\'un tour</i> : les déplacements '
                                  'd\'abord, puis les dashs, les échanges et les bombes.')))
+    move_xy = act('MOVE') + ' <var>x</var> <var>y</var>'
+    order = lambda *dirs: ', '.join(act(d) for d in dirs)
+    out.append('<p>%s</p>' % t(
+        '%s moves a robot one step along a shortest path to the target position (<var>x</var>, <var>y</var>), '
+        'determined as follows:' % move_xy,
+        '%s déplace un robot d\'un pas le long d\'un plus court chemin vers la position cible (<var>x</var>, '
+        '<var>y</var>), déterminé ainsi :' % move_xy))
     out.append(ul([
-        t('%s <var>x</var> <var>y</var>: one step along a shortest path to (<var>x</var>, <var>y</var>): walls '
-          'block, robots are ignored%s. No move if the target is a wall, outside the map, unreachable or the '
-          'robot\'s own square.' % (act('MOVE'), ', portals are used' if L >= 2 else ''),
-          '%s <var>x</var> <var>y</var> : un pas le long d\'un plus court chemin vers (<var>x</var>, <var>y</var>) '
-          '(les murs bloquent, les robots sont ignorés%s). Pas de déplacement si la cible est un mur, hors de la '
-          'carte, inaccessible ou la case où se trouve déjà le robot.' % (act('MOVE'), ', les portails sont utilisés' if L >= 2 else '')),
-        t('When using %s <var>x</var> <var>y</var>, ties between paths follow a fixed neighbour order: %s, %s, %s, '
-          '%s for team %s, mirrored for team %s (%s, %s, %s, %s on a reflectional map, %s, %s, %s, %s on a '
-          'rotational map).'
-          % (act('MOVE'), act('LEFT'), act('RIGHT'), act('UP'), act('DOWN'), c(0), c(1),
-             act('RIGHT'), act('LEFT'), act('UP'), act('DOWN'), act('RIGHT'), act('LEFT'), act('DOWN'), act('UP')),
-          'Avec %s <var>x</var> <var>y</var>, les égalités entre chemins sont départagées par un ordre fixe des '
-          'voisins : %s, %s, '
-          '%s, %s pour l\'équipe %s, en miroir pour l\'équipe %s (%s, %s, %s, %s sur une carte symétrique par '
-          'réflexion, %s, %s, %s, %s sur une carte symétrique par rotation).'
-          % (act('MOVE'), act('LEFT'), act('RIGHT'), act('UP'), act('DOWN'), c(0), c(1),
-             act('RIGHT'), act('LEFT'), act('UP'), act('DOWN'), act('RIGHT'), act('LEFT'), act('DOWN'), act('UP'))),
+        t('No move is made if the target is a wall, outside the map, unreachable, or the robot\'s current position.',
+          'Aucun déplacement n\'a lieu si la cible est un mur, hors de la carte, inaccessible ou la position actuelle '
+          'du robot.'),
+        t('The shortest-path calculation takes walls%s into account, but ignores other robots.'
+          % (' and portals' if L >= 2 else ''),
+          'Le calcul du plus court chemin tient compte des murs%s, mais ignore les autres robots.'
+          % (' et des portails' if L >= 2 else '')),
+        t('If multiple shortest paths exist, the path is chosen using a fixed neighbour order:',
+          'S\'il existe plusieurs plus courts chemins, le chemin est choisi selon un ordre fixe des voisins :') + ul([
+            t('Team %s: %s', 'Équipe %s : %s') % (c(0), order('LEFT', 'RIGHT', 'UP', 'DOWN')),
+            t('Team %s:', 'Équipe %s :') % c(1) + ul([
+                order('RIGHT', 'LEFT', 'UP', 'DOWN') + t(' on a reflectional map', ' sur une carte symétrique par réflexion'),
+                order('RIGHT', 'LEFT', 'DOWN', 'UP') + t(' on a rotational map', ' sur une carte symétrique par rotation'),
+            ]),
+        ]),
     ]))
     out.append('<p>%s</p>' % t('A move fails (the robot stays) when:',
                                'Un déplacement échoue (le robot reste sur place) si :'))
@@ -552,11 +557,11 @@ def _rules_dash():
             'Recharge : %s tours.' % (act('DASH'), c(PAINTER_DASH_RANGE), c(PAINTER_DASH_COOLDOWN)))))
         dash.append(new(2, t(
             '<b>Only a painter can dash over a wall</b>, an attacker never can. If the square next to the painter in '
-            'the direction of its %s is a wall, the painter <b>jumps over it</b> in the first sub-step and its dash '
-            'ends on the square just behind the wall:' % act('DASH'),
+            'the direction of its %s is a wall, the painter <b>jumps over it</b> and lands on the square just '
+            'behind the wall in the first sub-step. The dash then ends.' % act('DASH'),
             '<b>Seul un peintre peut dasher par-dessus un mur</b>, un attaquant ne le peut jamais. Si la case voisine '
-            'du peintre dans la direction de son %s est un mur, le peintre <b>saute par-dessus</b> dès la première '
-            'sous-étape et son dash se termine sur la case juste derrière le mur :' % act('DASH')) + ul([
+            'du peintre dans la direction de son %s est un mur, le peintre <b>saute par-dessus</b> et '
+            'atterrit sur la case juste derrière le mur dans la première sous-étape. Le dash se termine alors.' % act('DASH')) + ul([
                 t('the wall is not painted;', 'le mur n\'est pas peint ;'),
                 t('the painter stays in place if the square behind the wall is another wall or outside the map;',
                   'le peintre reste sur place si la case derrière le mur est un autre mur ou se trouve hors de la '
@@ -649,17 +654,11 @@ def _rules_bomb():
           '%s : l\'attaquant et le peintre allié dont l\'id est <var>robotId</var> échangent leurs places, où qu\'ils '
           'soient (ni la distance ni les murs ne comptent). Recharge : %s tours.'
           % (act('SWAP') + ' <var>robotId</var>', c(6))),
-        new(3, t('<var>robotId</var> is the id given in the input, on a line whose <var>owner</var> is %s%s.'
-          % (c(1), ' (your ally): choose either of its two painters' if k > 1 else
-             ' (your ally). In this league, your ally has only one robot'),
-          '<var>robotId</var> est l\'id donné en entrée, sur une ligne où <var>owner</var> vaut %s%s.'
-          % (c(1), ' (votre allié) : choisissez l\'un ou l\'autre de ses deux peintres' if k > 1 else
-             ' (votre allié). Dans cette ligue, votre allié n\'a qu\'un seul robot'))),
         t('If no ally painter on the map has this id, nobody moves but the cooldown is used.',
           'Si aucun peintre allié présent sur la carte n\'a cet id, personne ne bouge mais la recharge est utilisée.'),
-        t('Use it to pull a stunned painter out of a bomb\'s path, or to send it to a fresh area.',
-          'Utilisez-le pour sortir un peintre étourdi du chemin d\'une bombe, ou pour l\'envoyer vers une zone '
-          'encore vierge.'),
+        t('Use %s to pull a stunned painter out of a bomb\'s path, or to send it to a fresh area.' % act('SWAP'),
+          'Utilisez %s pour sortir un peintre étourdi du chemin d\'une bombe, ou pour l\'envoyer vers une zone '
+          'encore vierge.' % act('SWAP')),
     ]))
     bomb.append(example('swap', ['P..A'], ['A..P'], t('The painter paints its new square (unless it is stunned or '
                                                       'knocked out).',

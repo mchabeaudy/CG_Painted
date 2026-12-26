@@ -310,6 +310,7 @@ colour changes.
 | `model/PaintPhase` | step 7: painter claims |
 | `model/PaintBatch` | step 8: simultaneous painting and conflicts |
 | `model/TimerPhase` | step 9: cooldowns and stuns |
+| `model/IgnoredCommands` | console lines for the valid commands that did nothing, with the reason (stun, cooldown, impossible MOVE target, wrong SWAP id, knocked out, blocked DASH) |
 | `model/TurnResult`, `model/event/*` | what happened during a turn, for the viewer and the summary |
 | `model/Board`, `Cell`, `Robot`, `Bomb`, `Portal`, `Point`, `Direction` | state and value types |
 | `map/*` | map generation (section 6) |

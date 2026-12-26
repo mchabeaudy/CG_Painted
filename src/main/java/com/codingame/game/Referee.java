@@ -1,11 +1,11 @@
 package com.codingame.game;
 
 import com.codingame.game.action.Action;
-import com.codingame.game.action.ActionType;
 import com.codingame.game.action.InvalidAction;
 import com.codingame.game.map.GeneratedMap;
 import com.codingame.game.map.MapGenerator;
 import com.codingame.game.model.GameState;
+import com.codingame.game.model.IgnoredCommands;
 import com.codingame.game.model.Robot;
 import com.codingame.game.model.Rules;
 import com.codingame.game.model.TurnResult;
@@ -21,7 +21,6 @@ import com.codingame.gameengine.module.entities.GraphicEntityModule;
 import com.codingame.gameengine.module.toggle.ToggleModule;
 import com.codingame.gameengine.module.tooltip.TooltipModule;
 import com.google.inject.Inject;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -96,12 +95,12 @@ public class Referee extends AbstractReferee {
             return;
         }
 
-        List<String> ignoredCommands = ignoredCommands(); // before the turn changes stuns and cooldowns
+        IgnoredCommands ignoredCommands = new IgnoredCommands(state); // before the turn changes the robots
         TurnResult result = state.playTurn(turn);
         viewer.update(result);
         summarizeStunsAndTackles(result);
         // last: the SDK drops the lines that exceed its quota per turn
-        ignoredCommands.forEach(this::summary);
+        ignoredCommands.lines(result, this::nickname).forEach(this::summary);
         if (turn >= Rules.MAX_TURNS) {
             endGame();
         }
@@ -168,22 +167,6 @@ public class Referee extends AbstractReferee {
                         nickname(victim.getOwner()), victim.getId()));
             }
         }
-    }
-
-    /** One game summary line per command that the turn to come ignores: stunned robot, or action on cooldown. */
-    private List<String> ignoredCommands() {
-        List<String> lines = new ArrayList<>();
-        for (Robot robot : state.getRobots()) {
-            ActionType type = robot.getAction().getType();
-            int cooldown = robot.getCooldown(type);
-            if (type == ActionType.WAIT || !robot.isStunned() && cooldown == 0) {
-                continue;
-            }
-            String reason = robot.isStunned() ? "stunned" : "cooldown " + cooldown;
-            lines.add(String.format("%s's robot %d: %s ignored (%s)", nickname(robot.getOwner()), robot.getId(), type,
-                    reason));
-        }
-        return lines;
     }
 
     private String nickname(int player) {

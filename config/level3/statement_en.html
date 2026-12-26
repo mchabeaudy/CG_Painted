@@ -75,9 +75,17 @@ A grid of <const>17</const>&ndash;<const>21</const> columns (odd) by <const>12</
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Movement and collisions</h3>
 <p>Every turn, every robot gets one command and <b>all commands are resolved simultaneously</b>, phase by phase in the order given in <i>Turn order</i>: moves first, then dashes, swaps and bombs.</p>
+<p><action>MOVE</action> <var>x</var> <var>y</var> moves a robot one step along a shortest path to the target position (<var>x</var>, <var>y</var>), determined as follows:</p>
 <ul>
-<li><action>MOVE</action> <var>x</var> <var>y</var>: one step along a shortest path to (<var>x</var>, <var>y</var>): walls block, robots are ignored, portals are used. No move if the target is a wall, outside the map, unreachable or the robot's own square.</li>
-<li>When using <action>MOVE</action> <var>x</var> <var>y</var>, ties between paths follow a fixed neighbour order: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action> for team <const>0</const>, mirrored for team <const>1</const> (<action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> on a reflectional map, <action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> on a rotational map).</li>
+<li>No move is made if the target is a wall, outside the map, unreachable, or the robot's current position.</li>
+<li>The shortest-path calculation takes walls and portals into account, but ignores other robots.</li>
+<li>If multiple shortest paths exist, the path is chosen using a fixed neighbour order:<ul>
+<li>Team <const>0</const>: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action></li>
+<li>Team <const>1</const>:<ul>
+<li><action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> on a reflectional map</li>
+<li><action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> on a rotational map</li>
+</ul></li>
+</ul></li>
 </ul>
 <p>A move fails (the robot stays) when:</p>
 <ul>
@@ -104,7 +112,7 @@ A grid of <const>17</const>&ndash;<const>21</const> columns (odd) by <const>12</
 <li>A tackled enemy is <b>knocked out</b> for the rest of the turn (if it was dashing, it stops at once) and <b>stunned</b> next turn (see <i>Knocked out and stunned</i>).</li>
 <li>A dash ignores portals and bombs: the robot slides over them without any effect. Only the square where it stops matters (see <i>BOMB (attacker)</i>).</li>
 <li>A <b>painter</b>'s <action>DASH</action> works the same way but slides up to <const>2</const> squares, never tackles (an enemy is just an obstacle) and <b>paints every square it crosses</b>, the arrival square included. Cooldown: <const>7</const> turns.</li>
-<li><b>Only a painter can dash over a wall</b>, an attacker never can. If the square next to the painter in the direction of its <action>DASH</action> is a wall, the painter <b>jumps over it</b> in the first sub-step and its dash ends on the square just behind the wall:<ul>
+<li><b>Only a painter can dash over a wall</b>, an attacker never can. If the square next to the painter in the direction of its <action>DASH</action> is a wall, the painter <b>jumps over it</b> and lands on the square just behind the wall in the first sub-step. The dash then ends.<ul>
 <li>the wall is not painted;</li>
 <li>the painter stays in place if the square behind the wall is another wall or outside the map;</li>
 <li>if that square is occupied, or if another dasher tries to enter it in the same sub-step, the rules above apply to it as to any other square;</li>
@@ -128,11 +136,8 @@ A grid of <const>17</const>&ndash;<const>21</const> columns (odd) by <const>12</
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">SWAP (attacker)</h3>
 <ul>
 <li><action>SWAP</action> <var>robotId</var>: the attacker and the ally painter whose id is <var>robotId</var> exchange places, wherever they are (distance and walls do not matter). Cooldown: <const>6</const> turns.</li>
-<li><div class="statement-new-league-rule">
-<var>robotId</var> is the id given in the input, on a line whose <var>owner</var> is <const>1</const> (your ally): choose either of its two painters.
-</div></li>
 <li>If no ally painter on the map has this id, nobody moves but the cooldown is used.</li>
-<li>Use it to pull a stunned painter out of a bomb's path, or to send it to a fresh area.</li>
+<li>Use <action>SWAP</action> to pull a stunned painter out of a bomb's path, or to send it to a fresh area.</li>
 </ul>
 <div style="text-align: center"><img src="https://raw.githubusercontent.com/mchabeaudy/CG_Painted/main/statement-assets/diagram_swap.png" width="389" height="46" alt="SWAP diagram"><div style="font-size: 12px; font-style: italic;">The painter paints its new square (unless it is stunned or knocked out).</div></div>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Knocked out and stunned</h3>

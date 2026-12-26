@@ -63,9 +63,17 @@ Two teams of two fight to cover the map with paint. In each team one player is a
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Movement and collisions</h3>
 <p>Every turn, every robot gets one command and <b>all commands are resolved simultaneously</b>, with moves first, then dashes: a dasher sees the other robots where their moves took them. Painters paint at the end of the turn.</p>
+<p><action>MOVE</action> <var>x</var> <var>y</var> moves a robot one step along a shortest path to the target position (<var>x</var>, <var>y</var>), determined as follows:</p>
 <ul>
-<li><action>MOVE</action> <var>x</var> <var>y</var>: one step along a shortest path to (<var>x</var>, <var>y</var>): walls block, robots are ignored. No move if the target is a wall, outside the map, unreachable or the robot's own square.</li>
-<li>When using <action>MOVE</action> <var>x</var> <var>y</var>, ties between paths follow a fixed neighbour order: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action> for team <const>0</const>, mirrored for team <const>1</const> (<action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> on a reflectional map, <action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> on a rotational map).</li>
+<li>No move is made if the target is a wall, outside the map, unreachable, or the robot's current position.</li>
+<li>The shortest-path calculation takes walls into account, but ignores other robots.</li>
+<li>If multiple shortest paths exist, the path is chosen using a fixed neighbour order:<ul>
+<li>Team <const>0</const>: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action></li>
+<li>Team <const>1</const>:<ul>
+<li><action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> on a reflectional map</li>
+<li><action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> on a rotational map</li>
+</ul></li>
+</ul></li>
 </ul>
 <p>A move fails (the robot stays) when:</p>
 <ul>

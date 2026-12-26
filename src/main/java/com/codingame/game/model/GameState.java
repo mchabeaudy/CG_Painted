@@ -36,6 +36,7 @@ public final class GameState {
     /** Bombs on the board, by increasing id. */
     private final List<Bomb> bombs = new ArrayList<>();
     private final MovementPhase movementPhase;
+    private final PathFinder pathFinder;
     private final PortalPhase portalPhase;
     private final DashPhase dashPhase;
     private final List<Crash> pendingCrashes = new ArrayList<>();
@@ -52,7 +53,8 @@ public final class GameState {
                 .collect(Collectors.toCollection(ArrayList::new));
         this.portals = List.copyOf(portals);
         robots.forEach(r -> robotsById.put(r.getId(), r));
-        this.movementPhase = new MovementPhase(board, new PathFinder(board, portals, halfTurn));
+        this.pathFinder = new PathFinder(board, portals, halfTurn);
+        this.movementPhase = new MovementPhase(board, pathFinder);
         this.portalPhase = new PortalPhase(portals);
         this.dashPhase = new DashPhase(board);
     }
@@ -85,6 +87,11 @@ public final class GameState {
 
     public Optional<Robot> robotAt(Point p) {
         return robots.stream().filter(r -> r.getPosition().equals(p)).findFirst();
+    }
+
+    /** True when {@code MOVE x y} toward the target gives the robot a step. */
+    boolean hasPath(Robot robot, Point target) {
+        return pathFinder.firstStep(robot.getTeam(), robot.getPosition(), target) != null;
     }
 
     public List<Portal> getPortals() {

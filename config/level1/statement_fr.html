@@ -63,9 +63,17 @@ Deux équipes de deux se battent pour recouvrir la carte de peinture. Dans chaqu
 </ul>
 <h3 style="font-size: 16px; font-weight: 700; padding-top: 18px; color: #838891; padding-bottom: 10px;">Déplacements et collisions</h3>
 <p>À chaque tour, chaque robot reçoit une commande et <b>toutes les commandes sont résolues simultanément</b>, les déplacements d’abord, puis les dashs&nbsp;: un robot qui dashe voit les autres robots là où leurs déplacements les ont menés. Les peintres peignent à la fin du tour.</p>
+<p><action>MOVE</action> <var>x</var> <var>y</var> déplace un robot d’un pas le long d’un plus court chemin vers la position cible (<var>x</var>, <var>y</var>), déterminé ainsi&nbsp;:</p>
 <ul>
-<li><action>MOVE</action> <var>x</var> <var>y</var>&nbsp;: un pas le long d’un plus court chemin vers (<var>x</var>, <var>y</var>) (les murs bloquent, les robots sont ignorés). Pas de déplacement si la cible est un mur, hors de la carte, inaccessible ou la case où se trouve déjà le robot.</li>
-<li>Avec <action>MOVE</action> <var>x</var> <var>y</var>, les égalités entre chemins sont départagées par un ordre fixe des voisins&nbsp;: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action> pour l’équipe <const>0</const>, en miroir pour l’équipe <const>1</const> (<action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> sur une carte symétrique par réflexion, <action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> sur une carte symétrique par rotation).</li>
+<li>Aucun déplacement n’a lieu si la cible est un mur, hors de la carte, inaccessible ou la position actuelle du robot.</li>
+<li>Le calcul du plus court chemin tient compte des murs, mais ignore les autres robots.</li>
+<li>S’il existe plusieurs plus courts chemins, le chemin est choisi selon un ordre fixe des voisins&nbsp;:<ul>
+<li>Équipe <const>0</const>&nbsp;: <action>LEFT</action>, <action>RIGHT</action>, <action>UP</action>, <action>DOWN</action></li>
+<li>Équipe <const>1</const>&nbsp;:<ul>
+<li><action>RIGHT</action>, <action>LEFT</action>, <action>UP</action>, <action>DOWN</action> sur une carte symétrique par réflexion</li>
+<li><action>RIGHT</action>, <action>LEFT</action>, <action>DOWN</action>, <action>UP</action> sur une carte symétrique par rotation</li>
+</ul></li>
+</ul></li>
 </ul>
 <p>Un déplacement échoue (le robot reste sur place) si&nbsp;:</p>
 <ul>
